@@ -4,12 +4,16 @@
 // BC versions: 27.5+
 // Area: the conversions of "REC FRef Convert Number Tests" at the places next to a plain call on a fresh RecordRef.
 //   FilterTexts_: eight filter texts with one value, three with two values, and SetRange with two values.
+//   ValueCount_: SetFilter with three, ten and a hundred values, the value that raises at each place, a text for a Guid field in
+//   two, three and ten Variants and beside a typed text, other filter texts, values the text does not name. BC converts the values in the order the filter text names them. On BC 27.5 only the readings of
+//   ValueCount_TwoRaise with a Guid and a text show the order: there the error of a text names no text.
 //   State_: a new, a temporary and a stored record, GetTable, filter groups -1, 1, 2 and 6, a FieldRef of a KeyRef, the primary key
 //   field, a Count and a Lookup FlowField, a FlowFilter and a field of a table extension.
 //   RecordCalls_: Record.SetRange, Record.SetFilter and Record.Validate with a Variant.
 //   TextInto_Guid_: a text for a Guid field from a literal, a Label, a function, a field, FieldRef.Value and a Variant.
 // Not covered: a Sum FlowField, where Validate writes a row, which a TryFunction does not allow.
 // Measured on BC 28.5 (build 28.5.54976.60507) and BC 27.5 (build 27.5.54899.60456); every reading is asserted verbatim.
+//   ValueCount_ on build 28.5.54976.60678 and build 27.5.54899.60456.
 // BC 27.5 raises other error texts for the same cells (#else branches); which cells raise an error, and every value, are the same.
 
 // local object: helper codeunit "REC FRef Convert Cells" holds the calls all four test codeunits share.
@@ -3379,6 +3383,1386 @@ codeunit 96108 "REC FRef Convert Call Tests"
         Observer.Expect('Value', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
         Observer.Expect('Validate', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
 #endif
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TrySetFilterThree(var F: FieldRef; FilterText: Text; A: Variant; B: Variant; C: Variant)
+    begin
+        F.SetFilter(FilterText, A, B, C);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFilterTen(var F: FieldRef; FilterText: Text; V: array[10] of Variant)
+    begin
+        F.SetFilter(FilterText, V[1], V[2], V[3], V[4], V[5], V[6], V[7], V[8], V[9], V[10]);
+    end;
+
+    [TryFunction]
+    local procedure TryThreeTexts(var F: FieldRef; FilterText: Text; A: Text; B: Text; C: Text)
+    begin
+        F.SetFilter(FilterText, A, B, C);
+    end;
+
+    [TryFunction]
+    local procedure TryTenTexts(var F: FieldRef; FilterText: Text; X: array[10] of Text)
+    begin
+        F.SetFilter(FilterText, X[1], X[2], X[3], X[4], X[5], X[6], X[7], X[8], X[9], X[10]);
+    end;
+
+    [TryFunction]
+    local procedure TryThreeDecimals(var F: FieldRef; FilterText: Text; A: Decimal; B: Decimal; C: Decimal)
+    begin
+        F.SetFilter(FilterText, A, B, C);
+    end;
+
+    [TryFunction]
+    local procedure TryIntegerAndDates(var F: FieldRef; FilterText: Text; Place: Integer; N: Integer; D: Date)
+    begin
+        case Place of
+            1:
+                F.SetFilter(FilterText, N, D, D);
+            2:
+                F.SetFilter(FilterText, D, N, D);
+            3:
+                F.SetFilter(FilterText, D, D, N);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryRecordThree(var Row: Record "ALT Universal"; FilterText: Text; A: Variant; B: Variant; C: Variant)
+    begin
+        Row.SetFilter("Integer Field", FilterText, A, B, C);
+    end;
+
+    [TryFunction]
+    local procedure TryRecordTen(var Row: Record "ALT Universal"; FilterText: Text; V: array[10] of Variant)
+    begin
+        Row.SetFilter("Integer Field", FilterText, V[1], V[2], V[3], V[4], V[5], V[6], V[7], V[8], V[9], V[10]);
+    end;
+
+    local procedure ThreeValues(FieldName: Text; FilterText: Text; A: Variant; B: Variant; C: Variant): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        Ok: Boolean;
+    begin
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo(FieldName));
+        ClearLastError();
+        Ok := TrySetFilterThree(F, FilterText, A, B, C);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
+    // Ten values: Value at Place, Other at the nine other places.
+    local procedure TenValues(FieldName: Text; FilterText: Text; Value: Variant; Place: Integer; Other: Variant): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        V: array[10] of Variant;
+        I: Integer;
+        Ok: Boolean;
+    begin
+        for I := 1 to 10 do
+            V[I] := Other;
+        V[Place] := Value;
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo(FieldName));
+        ClearLastError();
+        Ok := TrySetFilterTen(F, FilterText, V);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
+    local procedure TypedTexts(FieldName: Text; FilterText: Text; A: Text; B: Text; C: Text): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        Ok: Boolean;
+    begin
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo(FieldName));
+        ClearLastError();
+        Ok := TryThreeTexts(F, FilterText, A, B, C);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
+    local procedure TenTypedTexts(FieldName: Text; FilterText: Text; Value: Text; Place: Integer; Other: Text): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        X: array[10] of Text;
+        I: Integer;
+        Ok: Boolean;
+    begin
+        for I := 1 to 10 do
+            X[I] := Other;
+        X[Place] := Value;
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo(FieldName));
+        ClearLastError();
+        Ok := TryTenTexts(F, FilterText, X);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
+    local procedure TypedIntegerAndDates(FilterText: Text; Place: Integer): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        Ok: Boolean;
+    begin
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo('Date'));
+        ClearLastError();
+        Ok := TryIntegerAndDates(F, FilterText, Place, 5, 20260117D);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
+    local procedure TypedDecimals(FilterText: Text; A: Decimal; B: Decimal; C: Decimal): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        Ok: Boolean;
+    begin
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo('Integer'));
+        ClearLastError();
+        Ok := TryThreeDecimals(F, FilterText, A, B, C);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
+    local procedure RecordThree(FilterText: Text; A: Variant; B: Variant; C: Variant): Text
+    var
+        Row: Record "ALT Universal";
+    begin
+        ClearLastError();
+        if not TryRecordThree(Row, FilterText, A, B, C) then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        exit('ok: ' + Row.GetFilter("Integer Field"));
+    end;
+
+    local procedure RecordTen(FilterText: Text; Value: Variant; Place: Integer; Other: Variant): Text
+    var
+        Row: Record "ALT Universal";
+        V: array[10] of Variant;
+        I: Integer;
+    begin
+        for I := 1 to 10 do
+            V[I] := Other;
+        V[Place] := Value;
+        ClearLastError();
+        if not TryRecordTen(Row, FilterText, V) then
+            exit('E: ' + GetLastErrorText() + ' | ' + GetLastErrorCode());
+        exit('ok: ' + Row.GetFilter("Integer Field"));
+    end;
+
+    [TryFunction]
+    local procedure TryTextAndVariant(var F: FieldRef; FilterText: Text; TextFirst: Boolean; T: Text; V: Variant)
+    begin
+        if TextFirst then
+            F.SetFilter(FilterText, T, V)
+        else
+            F.SetFilter(FilterText, V, T);
+    end;
+
+    [TryFunction]
+    local procedure TryHundred(var F: FieldRef; FilterText: Text; V: array[100] of Variant)
+    begin
+        F.SetFilter(FilterText,
+            V[1], V[2], V[3], V[4], V[5], V[6], V[7], V[8], V[9], V[10],
+            V[11], V[12], V[13], V[14], V[15], V[16], V[17], V[18], V[19], V[20],
+            V[21], V[22], V[23], V[24], V[25], V[26], V[27], V[28], V[29], V[30],
+            V[31], V[32], V[33], V[34], V[35], V[36], V[37], V[38], V[39], V[40],
+            V[41], V[42], V[43], V[44], V[45], V[46], V[47], V[48], V[49], V[50],
+            V[51], V[52], V[53], V[54], V[55], V[56], V[57], V[58], V[59], V[60],
+            V[61], V[62], V[63], V[64], V[65], V[66], V[67], V[68], V[69], V[70],
+            V[71], V[72], V[73], V[74], V[75], V[76], V[77], V[78], V[79], V[80],
+            V[81], V[82], V[83], V[84], V[85], V[86], V[87], V[88], V[89], V[90],
+            V[91], V[92], V[93], V[94], V[95], V[96], V[97], V[98], V[99], V[100]);
+    end;
+
+    // On a Guid field: a typed text T and a Variant V, T the first or the second value.
+    local procedure TextAndVariant(FilterText: Text; TextFirst: Boolean; T: Text; V: Variant): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        Ok: Boolean;
+    begin
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo('Guid'));
+        ClearLastError();
+        Ok := TryTextAndVariant(F, FilterText, TextFirst, T, V);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
+    // On an Integer field: a hundred values, Value at Place, Other at the other places.
+    local procedure HundredValues(FilterText: Text; Place: Integer; Value: Variant; Other: Variant): Text
+    var
+        Rec: RecordRef;
+        F: FieldRef;
+        V: array[100] of Variant;
+        I: Integer;
+        Ok: Boolean;
+    begin
+        for I := 1 to 100 do
+            V[I] := Other;
+        V[Place] := Value;
+        Rec.Open(Database::"ALT Universal");
+        F := Rec.Field(Cells.FieldNo('Integer'));
+        ClearLastError();
+        Ok := TryHundred(F, FilterText, V);
+        exit(Cells.Outcome(F, 'f', Ok));
+    end;
+
+    [Test]
+    procedure ValueCount_Three_Text_IntoInteger()
+    // CLAIM: a text that is no number for an Integer field, as the first, the second or the third of three values of SetFilter,
+    //   raises as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', ThreeValues('Integer', '%1|%2|%3', 'XY', '5', '5'));
+        Observer.Observe('or, middle', ThreeValues('Integer', '%1|%2|%3', '5', 'XY', '5'));
+        Observer.Observe('or, last', ThreeValues('Integer', '%1|%2|%3', '5', '5', 'XY'));
+        Observer.Observe('not equal, first', ThreeValues('Integer', '<>%1&<>%2&<>%3', 'XY', '5', '5'));
+        Observer.Observe('not equal, middle', ThreeValues('Integer', '<>%1&<>%2&<>%3', '5', 'XY', '5'));
+        Observer.Observe('not equal, last', ThreeValues('Integer', '<>%1&<>%2&<>%3', '5', '5', 'XY'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('or, middle', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('not equal, first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('not equal, middle', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('or, first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('or, middle', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('or, last', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('not equal, first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('not equal, middle', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('not equal, last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Ten_Text_IntoInteger()
+    // CLAIM: a text that is no number for an Integer field, as the first, the fifth or the last of ten values of SetFilter, raises
+    //   as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', TenValues('Integer', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 1, '5'));
+        Observer.Observe('or, fifth', TenValues('Integer', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 5, '5'));
+        Observer.Observe('or, last', TenValues('Integer', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 10, '5'));
+        Observer.Observe('not equal, last', TenValues('Integer', '<>%1&<>%2&<>%3&<>%4&<>%5&<>%6&<>%7&<>%8&<>%9&<>%10', 'XY', 10, '5'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('or, fifth', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('or, first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('or, fifth', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('or, last', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('not equal, last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Three_Text_IntoDecimal()
+    // CLAIM: a text that is no number for a Decimal field, as the first, the second or the third of three values of SetFilter,
+    //   raises as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', ThreeValues('Decimal', '%1|%2|%3', 'XY', '5', '5'));
+        Observer.Observe('or, middle', ThreeValues('Decimal', '%1|%2|%3', '5', 'XY', '5'));
+        Observer.Observe('or, last', ThreeValues('Decimal', '%1|%2|%3', '5', '5', 'XY'));
+        Observer.Observe('not equal, first', ThreeValues('Decimal', '<>%1&<>%2&<>%3', 'XY', '5', '5'));
+        Observer.Observe('not equal, middle', ThreeValues('Decimal', '<>%1&<>%2&<>%3', '5', 'XY', '5'));
+        Observer.Observe('not equal, last', ThreeValues('Decimal', '<>%1&<>%2&<>%3', '5', '5', 'XY'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type Decimal. | Evaluate:Format');
+        Observer.Expect('or, middle', 'E: The value "XY" can''t be evaluated into type Decimal. | Evaluate:Format');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type Decimal. | Evaluate:Format');
+        Observer.Expect('not equal, first', 'E: The value "XY" can''t be evaluated into type Decimal. | Evaluate:Format');
+        Observer.Expect('not equal, middle', 'E: The value "XY" can''t be evaluated into type Decimal. | Evaluate:Format');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type Decimal. | Evaluate:Format');
+#else
+        Observer.Expect('or, first', 'E: The type NavDecimal is unknown. | NotSupportedType');
+        Observer.Expect('or, middle', 'E: The type NavDecimal is unknown. | NotSupportedType');
+        Observer.Expect('or, last', 'E: The type NavDecimal is unknown. | NotSupportedType');
+        Observer.Expect('not equal, first', 'E: The type NavDecimal is unknown. | NotSupportedType');
+        Observer.Expect('not equal, middle', 'E: The type NavDecimal is unknown. | NotSupportedType');
+        Observer.Expect('not equal, last', 'E: The type NavDecimal is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Ten_Text_IntoDecimal()
+    // CLAIM: a text that is no number for a Decimal field, as the first, the fifth or the last of ten values of SetFilter, raises
+    //   as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', TenValues('Decimal', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 1, '5'));
+        Observer.Observe('or, fifth', TenValues('Decimal', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 5, '5'));
+        Observer.Observe('or, last', TenValues('Decimal', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 10, '5'));
+        Observer.Observe('not equal, last', TenValues('Decimal', '<>%1&<>%2&<>%3&<>%4&<>%5&<>%6&<>%7&<>%8&<>%9&<>%10', 'XY', 10, '5'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type Decimal. | Evaluate:Format');
+        Observer.Expect('or, fifth', 'E: The value "XY" can''t be evaluated into type Decimal. | Evaluate:Format');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type Decimal. | Evaluate:Format');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type Decimal. | Evaluate:Format');
+#else
+        Observer.Expect('or, first', 'E: The type NavDecimal is unknown. | NotSupportedType');
+        Observer.Expect('or, fifth', 'E: The type NavDecimal is unknown. | NotSupportedType');
+        Observer.Expect('or, last', 'E: The type NavDecimal is unknown. | NotSupportedType');
+        Observer.Expect('not equal, last', 'E: The type NavDecimal is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Three_Text_IntoOption()
+    // CLAIM: a text that is no number for an Option field, as the first, the second or the third of three values of SetFilter,
+    //   raises as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', ThreeValues('Option', '%1|%2|%3', 'XY', '1', '1'));
+        Observer.Observe('or, middle', ThreeValues('Option', '%1|%2|%3', '1', 'XY', '1'));
+        Observer.Observe('or, last', ThreeValues('Option', '%1|%2|%3', '1', '1', 'XY'));
+        Observer.Observe('not equal, first', ThreeValues('Option', '<>%1&<>%2&<>%3', 'XY', '1', '1'));
+        Observer.Observe('not equal, middle', ThreeValues('Option', '<>%1&<>%2&<>%3', '1', 'XY', '1'));
+        Observer.Observe('not equal, last', ThreeValues('Option', '<>%1&<>%2&<>%3', '1', '1', 'XY'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('or, middle', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('not equal, first', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('not equal, middle', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+#else
+        Observer.Expect('or, first', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('or, middle', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('or, last', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('not equal, first', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('not equal, middle', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('not equal, last', 'E: The type NavOption is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Ten_Text_IntoOption()
+    // CLAIM: a text that is no number for an Option field, as the first, the fifth or the last of ten values of SetFilter, raises
+    //   as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', TenValues('Option', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 1, '1'));
+        Observer.Observe('or, fifth', TenValues('Option', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 5, '1'));
+        Observer.Observe('or, last', TenValues('Option', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 10, '1'));
+        Observer.Observe('not equal, last', TenValues('Option', '<>%1&<>%2&<>%3&<>%4&<>%5&<>%6&<>%7&<>%8&<>%9&<>%10', 'XY', 10, '1'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('or, fifth', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+#else
+        Observer.Expect('or, first', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('or, fifth', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('or, last', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('not equal, last', 'E: The type NavOption is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Three_Text_IntoEnum()
+    // CLAIM: a text that is no number for an Enum field, as the first, the second or the third of three values of SetFilter,
+    //   raises as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', ThreeValues('Enum', '%1|%2|%3', 'XY', '1', '1'));
+        Observer.Observe('or, middle', ThreeValues('Enum', '%1|%2|%3', '1', 'XY', '1'));
+        Observer.Observe('or, last', ThreeValues('Enum', '%1|%2|%3', '1', '1', 'XY'));
+        Observer.Observe('not equal, first', ThreeValues('Enum', '<>%1&<>%2&<>%3', 'XY', '1', '1'));
+        Observer.Observe('not equal, middle', ThreeValues('Enum', '<>%1&<>%2&<>%3', '1', 'XY', '1'));
+        Observer.Observe('not equal, last', ThreeValues('Enum', '<>%1&<>%2&<>%3', '1', '1', 'XY'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('or, middle', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('not equal, first', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('not equal, middle', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+#else
+        Observer.Expect('or, first', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('or, middle', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('or, last', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('not equal, first', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('not equal, middle', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('not equal, last', 'E: The type NavOption is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Ten_Text_IntoEnum()
+    // CLAIM: a text that is no number for an Enum field, as the first, the fifth or the last of ten values of SetFilter, raises as
+    //   a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', TenValues('Enum', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 1, '1'));
+        Observer.Observe('or, fifth', TenValues('Enum', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 5, '1'));
+        Observer.Observe('or, last', TenValues('Enum', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 10, '1'));
+        Observer.Observe('not equal, last', TenValues('Enum', '<>%1&<>%2&<>%3&<>%4&<>%5&<>%6&<>%7&<>%8&<>%9&<>%10', 'XY', 10, '1'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('or, fifth', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+#else
+        Observer.Expect('or, first', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('or, fifth', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('or, last', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('not equal, last', 'E: The type NavOption is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Three_Integer_IntoDate()
+    // CLAIM: an Integer for a Date field, as the first, the second or the third of three values of SetFilter, raises as a single
+    //   value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', ThreeValues('Date', '%1|%2|%3', 5, 20260117D, 20260117D));
+        Observer.Observe('or, middle', ThreeValues('Date', '%1|%2|%3', 20260117D, 5, 20260117D));
+        Observer.Observe('or, last', ThreeValues('Date', '%1|%2|%3', 20260117D, 20260117D, 5));
+        Observer.Observe('not equal, first', ThreeValues('Date', '<>%1&<>%2&<>%3', 5, 20260117D, 20260117D));
+        Observer.Observe('not equal, middle', ThreeValues('Date', '<>%1&<>%2&<>%3', 20260117D, 5, 20260117D));
+        Observer.Observe('not equal, last', ThreeValues('Date', '<>%1&<>%2&<>%3', 20260117D, 20260117D, 5));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('or, middle', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('or, last', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('not equal, first', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('not equal, middle', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('not equal, last', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else
+        Observer.Expect('or, first', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('or, middle', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('or, last', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('not equal, first', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('not equal, middle', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('not equal, last', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Ten_Integer_IntoDate()
+    // CLAIM: an Integer for a Date field, as the first, the fifth or the last of ten values of SetFilter, raises as a single value
+    //   does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', TenValues('Date', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 5, 1, 20260117D));
+        Observer.Observe('or, fifth', TenValues('Date', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 5, 5, 20260117D));
+        Observer.Observe('or, last', TenValues('Date', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 5, 10, 20260117D));
+        Observer.Observe('not equal, last', TenValues('Date', '<>%1&<>%2&<>%3&<>%4&<>%5&<>%6&<>%7&<>%8&<>%9&<>%10', 5, 10, 20260117D));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('or, fifth', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('or, last', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('not equal, last', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else
+        Observer.Expect('or, first', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('or, fifth', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('or, last', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('not equal, last', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Three_Integer_IntoGuid()
+    // CLAIM: an Integer for a Guid field, as the first, the second or the third of three values of SetFilter, raises as a single
+    //   value does.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('or, first', ThreeValues('Guid', '%1|%2|%3', 5, G, G));
+        Observer.Observe('or, middle', ThreeValues('Guid', '%1|%2|%3', G, 5, G));
+        Observer.Observe('or, last', ThreeValues('Guid', '%1|%2|%3', G, G, 5));
+        Observer.Observe('not equal, first', ThreeValues('Guid', '<>%1&<>%2&<>%3', 5, G, G));
+        Observer.Observe('not equal, middle', ThreeValues('Guid', '<>%1&<>%2&<>%3', G, 5, G));
+        Observer.Observe('not equal, last', ThreeValues('Guid', '<>%1&<>%2&<>%3', G, G, 5));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, middle', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, last', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, first', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, middle', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, last', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('or, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, middle', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, middle', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Ten_Integer_IntoGuid()
+    // CLAIM: an Integer for a Guid field, as the first, the fifth or the last of ten values of SetFilter, raises as a single value
+    //   does.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('or, first', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 5, 1, G));
+        Observer.Observe('or, fifth', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 5, 5, G));
+        Observer.Observe('or, last', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 5, 10, G));
+        Observer.Observe('not equal, last', TenValues('Guid', '<>%1&<>%2&<>%3&<>%4&<>%5&<>%6&<>%7&<>%8&<>%9&<>%10', 5, 10, G));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, fifth', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, last', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, last', 'E: The value "5" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('or, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, fifth', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Three_Text_IntoGuid()
+    // CLAIM: a text that is no Guid for a Guid field, as the first, the second or the third of three values of SetFilter, raises
+    //   as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('or, first', ThreeValues('Guid', '%1|%2|%3', 'XY', G, G));
+        Observer.Observe('or, middle', ThreeValues('Guid', '%1|%2|%3', G, 'XY', G));
+        Observer.Observe('or, last', ThreeValues('Guid', '%1|%2|%3', G, G, 'XY'));
+        Observer.Observe('not equal, first', ThreeValues('Guid', '<>%1&<>%2&<>%3', 'XY', G, G));
+        Observer.Observe('not equal, middle', ThreeValues('Guid', '<>%1&<>%2&<>%3', G, 'XY', G));
+        Observer.Observe('not equal, last', ThreeValues('Guid', '<>%1&<>%2&<>%3', G, G, 'XY'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, middle', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, first', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, middle', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('or, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, middle', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, middle', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Ten_Text_IntoGuid()
+    // CLAIM: a text that is no Guid for a Guid field, as the first, the fifth or the last of ten values of SetFilter, raises as a
+    //   single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('or, first', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 1, G));
+        Observer.Observe('or, fifth', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 5, G));
+        Observer.Observe('or, last', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 10, G));
+        Observer.Observe('not equal, last', TenValues('Guid', '<>%1&<>%2&<>%3&<>%4&<>%5&<>%6&<>%7&<>%8&<>%9&<>%10', 'XY', 10, G));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('or, first', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, fifth', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('or, last', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('not equal, last', 'E: The value "XY" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('or, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, fifth', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('or, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('not equal, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Three_Decimal_IntoInteger()
+    // CLAIM: a Decimal beyond Int32 for an Integer field, as the first, the second or the third of three values of SetFilter,
+    //   raises as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', ThreeValues('Integer', '%1|%2|%3', 3000000000.0, 5.0, 5.0));
+        Observer.Observe('or, middle', ThreeValues('Integer', '%1|%2|%3', 5.0, 3000000000.0, 5.0));
+        Observer.Observe('or, last', ThreeValues('Integer', '%1|%2|%3', 5.0, 5.0, 3000000000.0));
+        Observer.Observe('not equal, first', ThreeValues('Integer', '<>%1&<>%2&<>%3', 3000000000.0, 5.0, 5.0));
+        Observer.Observe('not equal, middle', ThreeValues('Integer', '<>%1&<>%2&<>%3', 5.0, 3000000000.0, 5.0));
+        Observer.Observe('not equal, last', ThreeValues('Integer', '<>%1&<>%2&<>%3', 5.0, 5.0, 3000000000.0));
+        Observer.Expect('or, first', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Expect('or, middle', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Expect('or, last', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Expect('not equal, first', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Expect('not equal, middle', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Expect('not equal, last', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Ten_Decimal_IntoInteger()
+    // CLAIM: a Decimal beyond Int32 for an Integer field, as the first, the fifth or the last of ten values of SetFilter, raises
+    //   as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', TenValues('Integer', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 3000000000.0, 1, 5.0));
+        Observer.Observe('or, fifth', TenValues('Integer', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 3000000000.0, 5, 5.0));
+        Observer.Observe('or, last', TenValues('Integer', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 3000000000.0, 10, 5.0));
+        Observer.Observe('not equal, last', TenValues('Integer', '<>%1&<>%2&<>%3&<>%4&<>%5&<>%6&<>%7&<>%8&<>%9&<>%10', 3000000000.0, 10, 5.0));
+        Observer.Expect('or, first', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Expect('or, fifth', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Expect('or, last', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Expect('not equal, last', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Three_BigInteger_IntoOption()
+    // CLAIM: a BigInteger beyond Int32 for an Option field, as the first, the second or the third of three values of SetFilter,
+    //   raises as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', ThreeValues('Option', '%1|%2|%3', 5000000000L, 1, 1));
+        Observer.Observe('or, middle', ThreeValues('Option', '%1|%2|%3', 1, 5000000000L, 1));
+        Observer.Observe('or, last', ThreeValues('Option', '%1|%2|%3', 1, 1, 5000000000L));
+        Observer.Observe('not equal, first', ThreeValues('Option', '<>%1&<>%2&<>%3', 5000000000L, 1, 1));
+        Observer.Observe('not equal, middle', ThreeValues('Option', '<>%1&<>%2&<>%3', 1, 5000000000L, 1));
+        Observer.Observe('not equal, last', ThreeValues('Option', '<>%1&<>%2&<>%3', 1, 1, 5000000000L));
+        Observer.Expect('or, first', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('or, middle', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('or, last', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('not equal, first', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('not equal, middle', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('not equal, last', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Ten_BigInteger_IntoOption()
+    // CLAIM: a BigInteger beyond Int32 for an Option field, as the first, the fifth or the last of ten values of SetFilter, raises
+    //   as a single value does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('or, first', TenValues('Option', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 5000000000L, 1, 1));
+        Observer.Observe('or, fifth', TenValues('Option', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 5000000000L, 5, 1));
+        Observer.Observe('or, last', TenValues('Option', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 5000000000L, 10, 1));
+        Observer.Observe('not equal, last', TenValues('Option', '<>%1&<>%2&<>%3&<>%4&<>%5&<>%6&<>%7&<>%8&<>%9&<>%10', 5000000000L, 10, 1));
+        Observer.Expect('or, first', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('or, fifth', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('or, last', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Expect('not equal, last', 'E: Arithmetic operation resulted in an overflow. | AL:Overflow');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Converts_Date_IntoDecimal()
+    // CLAIM: a Date for a Decimal field converts at every place of three and of ten values of SetFilter.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three', ThreeValues('Decimal', '%1|%2|%3', 20260117D, 20260117D, 20260117D));
+        Observer.Observe('three, not equal', ThreeValues('Decimal', '<>%1&<>%2&<>%3', 20260117D, 20260117D, 20260117D));
+        Observer.Observe('ten', TenValues('Decimal', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 20260117D, 1, 20260117D));
+        Observer.Expect('three', 'ok: 1,479,997|1,479,997|1,479,997');
+        Observer.Expect('three, not equal', 'ok: <>1,479,997&<>1,479,997&<>1,479,997');
+        Observer.Expect('ten', 'ok: 1,479,997|1,479,997|1,479,997|1,479,997|1,479,997|1,479,997|1,479,997|1,479,997|1,479,997|1,479,997');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Converts_Boolean_IntoCode()
+    // CLAIM: a Boolean for a Code field converts at every place of three and of ten values of SetFilter.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three', ThreeValues('Code', '%1|%2|%3', true, true, true));
+        Observer.Observe('three, not equal', ThreeValues('Code', '<>%1&<>%2&<>%3', true, true, true));
+        Observer.Observe('ten', TenValues('Code', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', true, 1, true));
+        Observer.Expect('three', 'ok: YES|YES|YES');
+        Observer.Expect('three, not equal', 'ok: <>YES&<>YES&<>YES');
+        Observer.Expect('ten', 'ok: YES|YES|YES|YES|YES|YES|YES|YES|YES|YES');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Converts_Integer_IntoBoolean()
+    // CLAIM: an Integer for a Boolean field converts at every place of three and of ten values of SetFilter.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three', ThreeValues('Boolean', '%1|%2|%3', 5, 5, 5));
+        Observer.Observe('three, not equal', ThreeValues('Boolean', '<>%1&<>%2&<>%3', 5, 5, 5));
+        Observer.Observe('ten', TenValues('Boolean', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 5, 1, 5));
+        Observer.Expect('three', 'ok: Yes|Yes|Yes');
+        Observer.Expect('three, not equal', 'ok: <>Yes&<>Yes&<>Yes');
+        Observer.Expect('ten', 'ok: Yes|Yes|Yes|Yes|Yes|Yes|Yes|Yes|Yes|Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Converts_Text_IntoInteger()
+    // CLAIM: a text of digits for an Integer field converts at every place of three and of ten values of SetFilter.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three', ThreeValues('Integer', '%1|%2|%3', '7', '7', '7'));
+        Observer.Observe('three, not equal', ThreeValues('Integer', '<>%1&<>%2&<>%3', '7', '7', '7'));
+        Observer.Observe('ten', TenValues('Integer', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', '7', 1, '7'));
+        Observer.Expect('three', 'ok: 7|7|7');
+        Observer.Expect('three, not equal', 'ok: <>7&<>7&<>7');
+        Observer.Expect('ten', 'ok: 7|7|7|7|7|7|7|7|7|7');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Converts_Date_IntoInteger()
+    // CLAIM: a Date for an Integer field converts at every place of three and of ten values of SetFilter.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three', ThreeValues('Integer', '%1|%2|%3', 20260117D, 20260117D, 20260117D));
+        Observer.Observe('three, not equal', ThreeValues('Integer', '<>%1&<>%2&<>%3', 20260117D, 20260117D, 20260117D));
+        Observer.Observe('ten', TenValues('Integer', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 20260117D, 1, 20260117D));
+        Observer.Expect('three', 'ok: 1479997|1479997|1479997');
+        Observer.Expect('three, not equal', 'ok: <>1479997&<>1479997&<>1479997');
+        Observer.Expect('ten', 'ok: 1479997|1479997|1479997|1479997|1479997|1479997|1479997|1479997|1479997|1479997');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Converts_Boolean_IntoOption()
+    // CLAIM: a Boolean for an Option field converts at every place of three and of ten values of SetFilter.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three', ThreeValues('Option', '%1|%2|%3', true, true, true));
+        Observer.Observe('three, not equal', ThreeValues('Option', '<>%1&<>%2&<>%3', true, true, true));
+        Observer.Observe('ten', TenValues('Option', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', true, 1, true));
+        Observer.Expect('three', 'ok: Draft|Draft|Draft');
+        Observer.Expect('three, not equal', 'ok: <>Draft&<>Draft&<>Draft');
+        Observer.Expect('ten', 'ok: Draft|Draft|Draft|Draft|Draft|Draft|Draft|Draft|Draft|Draft');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Converts_Enum_IntoText()
+    // CLAIM: an Enum value for a Text field converts at every place of three and of ten values of SetFilter.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three', ThreeValues('Text', '%1|%2|%3', "ALT Status"::Active, "ALT Status"::Active, "ALT Status"::Active));
+        Observer.Observe('three, not equal', ThreeValues('Text', '<>%1&<>%2&<>%3', "ALT Status"::Active, "ALT Status"::Active, "ALT Status"::Active));
+        Observer.Observe('ten', TenValues('Text', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', "ALT Status"::Active, 1, "ALT Status"::Active));
+        Observer.Expect('three', 'ok: Active|Active|Active');
+        Observer.Expect('three, not equal', 'ok: <>Active&<>Active&<>Active');
+        Observer.Expect('ten', 'ok: Active|Active|Active|Active|Active|Active|Active|Active|Active|Active');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Converts_Text_IntoOption()
+    // CLAIM: a text of digits for an Option field converts at every place of three and of ten values of SetFilter.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three', ThreeValues('Option', '%1|%2|%3', '2', '2', '2'));
+        Observer.Observe('three, not equal', ThreeValues('Option', '<>%1&<>%2&<>%3', '2', '2', '2'));
+        Observer.Observe('ten', TenValues('Option', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', '2', 1, '2'));
+        Observer.Expect('three', 'ok: Active|Active|Active');
+        Observer.Expect('three, not equal', 'ok: <>Active&<>Active&<>Active');
+        Observer.Expect('ten', 'ok: Active|Active|Active|Active|Active|Active|Active|Active|Active|Active');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_FilterText_RangeOr()
+    // CLAIM: under the filter text %1..%2|%3 a text that is no number raises at every place of three values; digits convert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('all digits', ThreeValues('Integer', '%1..%2|%3', '5', '7', '9'));
+        Observer.Observe('first', ThreeValues('Integer', '%1..%2|%3', 'XY', '7', '9'));
+        Observer.Observe('middle', ThreeValues('Integer', '%1..%2|%3', '5', 'XY', '9'));
+        Observer.Observe('last', ThreeValues('Integer', '%1..%2|%3', '5', '7', 'XY'));
+        Observer.Expect('all digits', 'ok: 5..7|9');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('middle', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('middle', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_FilterText_SignsOr()
+    // CLAIM: under the filter text >%1&<%2|%3 a text that is no number raises at every place of three values; digits convert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('all digits', ThreeValues('Integer', '>%1&<%2|%3', '5', '7', '9'));
+        Observer.Observe('first', ThreeValues('Integer', '>%1&<%2|%3', 'XY', '7', '9'));
+        Observer.Observe('middle', ThreeValues('Integer', '>%1&<%2|%3', '5', 'XY', '9'));
+        Observer.Observe('last', ThreeValues('Integer', '>%1&<%2|%3', '5', '7', 'XY'));
+        Observer.Expect('all digits', 'ok: >5&<7|9');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('middle', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('middle', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_FilterText_SignsAnd()
+    // CLAIM: under the filter text >=%1&<=%2&<>%3 a text that is no number raises at every place of three values; digits convert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('all digits', ThreeValues('Integer', '>=%1&<=%2&<>%3', '5', '7', '9'));
+        Observer.Observe('first', ThreeValues('Integer', '>=%1&<=%2&<>%3', 'XY', '7', '9'));
+        Observer.Observe('middle', ThreeValues('Integer', '>=%1&<=%2&<>%3', '5', 'XY', '9'));
+        Observer.Observe('last', ThreeValues('Integer', '>=%1&<=%2&<>%3', '5', '7', 'XY'));
+        Observer.Expect('all digits', 'ok: >=5&<=7&<>9');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('middle', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('middle', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_FilterText_OrAnd()
+    // CLAIM: under the filter text %1|%2&%3 a text that is no number raises at every place of three values; digits convert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('all digits', ThreeValues('Integer', '%1|%2&%3', '5', '7', '9'));
+        Observer.Observe('first', ThreeValues('Integer', '%1|%2&%3', 'XY', '7', '9'));
+        Observer.Observe('middle', ThreeValues('Integer', '%1|%2&%3', '5', 'XY', '9'));
+        Observer.Observe('last', ThreeValues('Integer', '%1|%2&%3', '5', '7', 'XY'));
+        Observer.Expect('all digits', 'ok: 5|7&9');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('middle', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('middle', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_FilterText_OpenRanges()
+    // CLAIM: under the filter text ..%1|%2|%3.. a text that is no number raises at every place of three values; digits convert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('all digits', ThreeValues('Integer', '..%1|%2|%3..', '5', '7', '9'));
+        Observer.Observe('first', ThreeValues('Integer', '..%1|%2|%3..', 'XY', '7', '9'));
+        Observer.Observe('middle', ThreeValues('Integer', '..%1|%2|%3..', '5', 'XY', '9'));
+        Observer.Observe('last', ThreeValues('Integer', '..%1|%2|%3..', '5', '7', 'XY'));
+        Observer.Expect('all digits', 'ok: ..5|7|9..');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('middle', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('middle', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_FilterText_Reversed()
+    // CLAIM: under the filter text %3|%2|%1 a text that is no number raises at every place of three values; digits convert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('all digits', ThreeValues('Integer', '%3|%2|%1', '5', '7', '9'));
+        Observer.Observe('first', ThreeValues('Integer', '%3|%2|%1', 'XY', '7', '9'));
+        Observer.Observe('middle', ThreeValues('Integer', '%3|%2|%1', '5', 'XY', '9'));
+        Observer.Observe('last', ThreeValues('Integer', '%3|%2|%1', '5', '7', 'XY'));
+        Observer.Expect('all digits', 'ok: 9|7|5');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('middle', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('middle', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_NotNamed()
+    // CLAIM: a value that the filter text does not name is not converted, so it raises nothing.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%1 of three, all digits', ThreeValues('Integer', '%1', '5', '7', '9'));
+        Observer.Observe('%1 of three, second', ThreeValues('Integer', '%1', '5', 'XY', '9'));
+        Observer.Observe('%1 of three, third', ThreeValues('Integer', '%1', '5', '7', 'XY'));
+        Observer.Observe('%3 of three, first', ThreeValues('Integer', '%3', 'XY', '7', '9'));
+        Observer.Observe('%1|%1|%2, third', ThreeValues('Integer', '%1|%1|%2', '5', '7', 'XY'));
+        Observer.Observe('%1 of two, second', TwoValues('Integer', '%1', '5', 'XY'));
+        Observer.Observe('%2 of two, first', TwoValues('Integer', '%2', 'XY', '5'));
+        Observer.Observe('no placeholder', ThreeValues('Integer', '4', 'XY', '7', '9'));
+        Observer.Expect('%1 of three, all digits', 'ok: 5');
+        Observer.Expect('%1 of three, second', 'ok: 5');
+        Observer.Expect('%1 of three, third', 'ok: 5');
+        Observer.Expect('%3 of three, first', 'ok: 9');
+        Observer.Expect('%1|%1|%2, third', 'ok: 5|5|7');
+        Observer.Expect('%1 of two, second', 'ok: 5');
+        Observer.Expect('%2 of two, first', 'ok: 5');
+        Observer.Expect('no placeholder', 'ok: 4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_TwoRaise()
+    // CLAIM: of two values that do not convert, the one whose placeholder comes first in the filter text raises. On BC 27.5 the
+    //   error of a text names no text; there the readings with a Guid and a text show the order.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('%1|%2|%3', ThreeValues('Integer', '%1|%2|%3', 'XY', 'AB', '5'));
+        Observer.Observe('%2|%1|%3', ThreeValues('Integer', '%2|%1|%3', 'XY', 'AB', '5'));
+        Observer.Observe('%3|%2|%1', ThreeValues('Integer', '%3|%2|%1', 'XY', 'AB', '5'));
+        Observer.Observe('second and third', ThreeValues('Integer', '%1|%2|%3', '5', 'AB', 'XY'));
+        Observer.Observe('%1|%2|%3, Guid and text', ThreeValues('Integer', '%1|%2|%3', G, 'XY', '5'));
+        Observer.Observe('%2|%1|%3, Guid and text', ThreeValues('Integer', '%2|%1|%3', G, 'XY', '5'));
+        Observer.Observe('%3|%2|%1, Guid and text', ThreeValues('Integer', '%3|%2|%1', G, 'XY', '5'));
+        Observer.Observe('%1|%2|%3, text and Guid', ThreeValues('Integer', '%1|%2|%3', 'XY', G, '5'));
+        Observer.Observe('%2|%1|%3, text and Guid', ThreeValues('Integer', '%2|%1|%3', 'XY', G, '5'));
+        Observer.Observe('Record, %1|%2|%3, Guid and text', RecordThree('%1|%2|%3', G, 'XY', '5'));
+        Observer.Observe('Record, %2|%1|%3, Guid and text', RecordThree('%2|%1|%3', G, 'XY', '5'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('%1|%2|%3', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%2|%1|%3', 'E: The value "AB" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%3|%2|%1', 'E: The value "AB" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('second and third', 'E: The value "AB" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%1|%2|%3, Guid and text', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type Integer. | Evaluate:Conversion');
+        Observer.Expect('%2|%1|%3, Guid and text', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%3|%2|%1, Guid and text', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%1|%2|%3, text and Guid', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('%2|%1|%3, text and Guid', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type Integer. | Evaluate:Conversion');
+        Observer.Expect('Record, %1|%2|%3, Guid and text', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type Integer. | Evaluate:Conversion');
+        Observer.Expect('Record, %2|%1|%3, Guid and text', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('%1|%2|%3', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%2|%1|%3', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%3|%2|%1', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('second and third', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%1|%2|%3, Guid and text', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavGuid to System.Int32. | Conversion');
+        Observer.Expect('%2|%1|%3, Guid and text', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%3|%2|%1, Guid and text', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%1|%2|%3, text and Guid', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('%2|%1|%3, text and Guid', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavGuid to System.Int32. | Conversion');
+        Observer.Expect('Record, %1|%2|%3, Guid and text', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavGuid to System.Int32. | Conversion');
+        Observer.Expect('Record, %2|%1|%3, Guid and text', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_MixedTypes()
+    // CLAIM: three values of three types for one field convert each by its own type.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('Integer', ThreeValues('Integer', '%1|%2|%3', '5', 20260117D, true));
+        Observer.Observe('Decimal', ThreeValues('Decimal', '%1|%2|%3', '1.5', 20260117D, 7));
+        Observer.Observe('Integer, the Guid raises', ThreeValues('Integer', '%1|%2|%3', '5', 20260117D, G));
+        Observer.Expect('Integer', 'ok: 5|1479997|1');
+        Observer.Expect('Decimal', 'ok: 1.5|1,479,997|7');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('Integer, the Guid raises', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type Integer. | Evaluate:Conversion');
+#else
+        Observer.Expect('Integer, the Guid raises', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavGuid to System.Int32. | Conversion');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Typed_TextIntoInteger()
+    // CLAIM: typed texts for an Integer field, not in a Variant, convert or raise at every place of three values and at the first
+    //   and the last of ten.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three, digits', TypedTexts('Integer', '%1|%2|%3', '5', '5', '5'));
+        Observer.Observe('three, first', TypedTexts('Integer', '%1|%2|%3', 'XY', '5', '5'));
+        Observer.Observe('three, middle', TypedTexts('Integer', '%1|%2|%3', '5', 'XY', '5'));
+        Observer.Observe('three, last', TypedTexts('Integer', '%1|%2|%3', '5', '5', 'XY'));
+        Observer.Observe('ten, digits', TenTypedTexts('Integer', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', '5', 1, '5'));
+        Observer.Observe('ten, first', TenTypedTexts('Integer', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 1, '5'));
+        Observer.Observe('ten, last', TenTypedTexts('Integer', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 10, '5'));
+        Observer.Expect('three, digits', 'ok: 5|5|5');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('three, first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('three, middle', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('three, last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('three, first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('three, middle', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('three, last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Expect('ten, digits', 'ok: 5|5|5|5|5|5|5|5|5|5');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('ten, first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('ten, last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('ten, first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('ten, last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Typed_TextIntoOption()
+    // CLAIM: typed texts for an Option field, not in a Variant, convert or raise at every place of three values and at the first
+    //   and the last of ten.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three, digits', TypedTexts('Option', '%1|%2|%3', '1', '1', '1'));
+        Observer.Observe('three, first', TypedTexts('Option', '%1|%2|%3', 'XY', '1', '1'));
+        Observer.Observe('three, middle', TypedTexts('Option', '%1|%2|%3', '1', 'XY', '1'));
+        Observer.Observe('three, last', TypedTexts('Option', '%1|%2|%3', '1', '1', 'XY'));
+        Observer.Observe('ten, digits', TenTypedTexts('Option', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', '1', 1, '1'));
+        Observer.Observe('ten, first', TenTypedTexts('Option', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 1, '1'));
+        Observer.Observe('ten, last', TenTypedTexts('Option', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 10, '1'));
+        Observer.Expect('three, digits', 'ok: Draft|Draft|Draft');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('three, first', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('three, middle', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('three, last', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+#else
+        Observer.Expect('three, first', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('three, middle', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('three, last', 'E: The type NavOption is unknown. | NotSupportedType');
+#endif
+        Observer.Expect('ten, digits', 'ok: Draft|Draft|Draft|Draft|Draft|Draft|Draft|Draft|Draft|Draft');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('ten, first', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+        Observer.Expect('ten, last', 'E: The value "XY" can''t be evaluated into type Option. | Evaluate:Format');
+#else
+        Observer.Expect('ten, first', 'E: The type NavOption is unknown. | NotSupportedType');
+        Observer.Expect('ten, last', 'E: The type NavOption is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Typed_IntegerIntoDate()
+    // CLAIM: a typed Integer for a Date field raises at every place of three values.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('first', TypedIntegerAndDates('%1|%2|%3', 1));
+        Observer.Observe('middle', TypedIntegerAndDates('%1|%2|%3', 2));
+        Observer.Observe('last', TypedIntegerAndDates('%1|%2|%3', 3));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('first', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('middle', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+        Observer.Expect('last', 'E: The format of the Date ''5'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''. | Evaluate:Conversion');
+#else
+        Observer.Expect('first', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('middle', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+        Observer.Expect('last', 'E: Unable to convert from Microsoft.Dynamics.Nav.Runtime.NavInteger to System.DateTime. | Conversion');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Typed_DecimalIntoInteger()
+    // CLAIM: a typed Decimal beyond Int32 for an Integer field raises at every place of three values; 5.0 converts.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('converts', TypedDecimals('%1|%2|%3', 5.0, 5.0, 5.0));
+        Observer.Observe('first', TypedDecimals('%1|%2|%3', 3000000000.0, 5.0, 5.0));
+        Observer.Observe('middle', TypedDecimals('%1|%2|%3', 5.0, 3000000000.0, 5.0));
+        Observer.Observe('last', TypedDecimals('%1|%2|%3', 5.0, 5.0, 3000000000.0));
+        Observer.Expect('converts', 'ok: 5|5|5');
+        Observer.Expect('first', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Expect('middle', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Expect('last', 'E: Overflow under conversion of Microsoft.Dynamics.Nav.Runtime.Decimal18 value 3000000000.0 to System.Int32. | ConversionCast');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Record_IntoInteger()
+    // CLAIM: Record.SetFilter with three and with ten Variants converts or raises as FieldRef.SetFilter does.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three, digits', RecordThree('%1|%2|%3', '5', '7', '9'));
+        Observer.Observe('three, dates', RecordThree('%1|%2|%3', 20260117D, 20260118D, 20260119D));
+        Observer.Observe('three, first', RecordThree('%1|%2|%3', 'XY', '7', '9'));
+        Observer.Observe('three, middle', RecordThree('%1|%2|%3', '5', 'XY', '9'));
+        Observer.Observe('three, last', RecordThree('%1|%2|%3', '5', '7', 'XY'));
+        Observer.Observe('ten, digits', RecordTen('%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', '7', 1, '5'));
+        Observer.Observe('ten, first', RecordTen('%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 1, '5'));
+        Observer.Observe('ten, last', RecordTen('%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 10, '5'));
+        Observer.Expect('three, digits', 'ok: 5|7|9');
+        Observer.Expect('three, dates', 'ok: 1479997|1479999|1480001');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('three, first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('three, middle', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('three, last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('three, first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('three, middle', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('three, last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Expect('ten, digits', 'ok: 7|5|5|5|5|5|5|5|5|5');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('ten, first', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+        Observer.Expect('ten, last', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('ten, first', 'E: The type NavInteger is unknown. | NotSupportedType');
+        Observer.Expect('ten, last', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_TextOfGuid()
+    // CLAIM: the text of a Guid in a Variant raises for a Guid field at every place of two, three and ten values of SetFilter.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('two, first', TwoValues('Guid', '%1|%2', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', G));
+        Observer.Observe('two, last', TwoValues('Guid', '%1|%2', G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('two, both', TwoValues('Guid', '%1|%2', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('three, first', ThreeValues('Guid', '%1|%2|%3', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', G, G));
+        Observer.Observe('three, middle', ThreeValues('Guid', '%1|%2|%3', G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', G));
+        Observer.Observe('three, last', ThreeValues('Guid', '%1|%2|%3', G, G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('three, not equal', ThreeValues('Guid', '<>%1&<>%2&<>%3', G, G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('ten, first', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 1, G));
+        Observer.Observe('ten, last', TenValues('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 10, G));
+        Observer.Observe('not named', ThreeValues('Guid', '%1', G, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'XY'));
+        Observer.Observe('Guids', ThreeValues('Guid', '%1|%2|%3', G, G, G));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('two, first', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('two, last', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('two, both', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('three, first', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('three, middle', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('three, last', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('three, not equal', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('ten, first', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('ten, last', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('two, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('two, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('two, both', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('three, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('three, middle', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('three, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('three, not equal', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('ten, first', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('ten, last', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Expect('not named', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Guids', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Typed_TextIntoGuid()
+    // CLAIM: a typed text for a Guid field is read as a Guid at every place of three and of ten values; a text that is no Guid
+    //   raises.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('three, Guids', TypedTexts('Guid', '%1|%2|%3', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('three, first', TypedTexts('Guid', '%1|%2|%3', 'XY', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('three, last', TypedTexts('Guid', '%1|%2|%3', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 'XY'));
+        Observer.Observe('ten, Guids', TenTypedTexts('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', 1, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('ten, last', TenTypedTexts('Guid', '%1|%2|%3|%4|%5|%6|%7|%8|%9|%10', 'XY', 10, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Expect('three, Guids', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('three, first', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('three, last', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Expect('ten, Guids', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('ten, last', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_TypedAndVariant_TextIntoGuid()
+    // CLAIM: of a typed text and a text in a Variant for a Guid field, the typed one is read as a Guid and the one in the Variant
+    //   raises.
+    var
+        Observer: Codeunit "Probe Observer";
+        G: Guid;
+    begin
+        Initialize();
+        G := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
+        Observer.Observe('text first, Guid texts', TextAndVariant('%1|%2', true, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('text first, a Guid text and a Guid', TextAndVariant('%1|%2', true, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', G));
+        Observer.Observe('text first, no Guid and a Guid', TextAndVariant('%1|%2', true, 'XY', G));
+        Observer.Observe('text first, range, Guid texts', TextAndVariant('%1..%2', true, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('Variant first, Guid texts', TextAndVariant('%1|%2', false, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+        Observer.Observe('Variant first, a Guid text and a Guid', TextAndVariant('%1|%2', false, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', G));
+        Observer.Observe('Variant first, no Guid and a Guid', TextAndVariant('%1|%2', false, 'XY', G));
+        Observer.Observe('Variant first, range, Guid texts', TextAndVariant('%1..%2', false, '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('text first, Guid texts', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('text first, Guid texts', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Expect('text first, a Guid text and a Guid', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('text first, no Guid and a Guid', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('text first, range, Guid texts', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+        Observer.Expect('Variant first, Guid texts', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('text first, range, Guid texts', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+        Observer.Expect('Variant first, Guid texts', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Expect('Variant first, a Guid text and a Guid', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}');
+        Observer.Expect('Variant first, no Guid and a Guid', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('Variant first, range, Guid texts', 'E: The value "{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}" can''t be evaluated into type GUID. | Evaluate:Argument');
+#else
+        Observer.Expect('Variant first, range, Guid texts', 'E: Invalid Conversion. Source: NavVariant, Destination: NavGuid. | Argument');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ValueCount_Hundred()
+    // CLAIM: SetFilter with a hundred values: %100 is the hundredth value and %10 the tenth.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('%100', HundredValues('%100', 100, '7', '5'));
+        Observer.Observe('%10', HundredValues('%10', 10, '7', '5'));
+        Observer.Observe('%1 and %100', HundredValues('%1|%100', 100, '7', '5'));
+        Observer.Observe('%100 and %1', HundredValues('%100|%1', 1, '7', '5'));
+        Observer.Observe('%99', HundredValues('<>%99', 99, '7', '5'));
+        Observer.Observe('%100 raises', HundredValues('%1|%100', 100, 'XY', '5'));
+        Observer.Observe('%100 not named', HundredValues('%1|%10', 100, 'XY', '5'));
+        Observer.Expect('%100', 'ok: 7');
+        Observer.Expect('%10', 'ok: 7');
+        Observer.Expect('%1 and %100', 'ok: 5|7');
+        Observer.Expect('%100 and %1', 'ok: 5|7');
+        Observer.Expect('%99', 'ok: <>7');
+#if BC28PLUS // BC 27.5 raises other error texts
+        Observer.Expect('%100 raises', 'E: The value "XY" can''t be evaluated into type Integer. | Evaluate:Format');
+#else
+        Observer.Expect('%100 raises', 'E: The type NavInteger is unknown. | NotSupportedType');
+#endif
+        Observer.Expect('%100 not named', 'ok: 5|5');
         Observer.Verify();
     end;
 }
