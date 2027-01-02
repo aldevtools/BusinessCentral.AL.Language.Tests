@@ -1,14 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/decimal/decimal-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), ALTFixtureCleanup; own tables 85371 to 85374, table extension and query 85371,
+// Fixtures used: Probe Observer (69160), ALTFixtureCleanup; own tables 85371 to 85375, table extension and query 85371,
 //   codeunits 85371 (log), 85372 and 85373 (run by a cell), 85374 (subscribers), 85375 (cells), 85376 (tests)
 // local object: the tables differ in the fields and the code that decide when the write is sent (none, a Blob field, an AutoIncrement
-//   field, a trigger with subscribers), which is under test; the cells commit, and the log shows the order.
+//   field, a trigger with subscribers, a unique key), which is under test; the cells commit, and the log shows the order.
 // Area: a value past the range of a Decimal field, -999,999,999,999,999.99 .. 999,999,999,999,999.99, that CalcSums put into the record
 //   without an error, and what then writes the record: Insert, Modify, Rename and TransferFields in all forms, which statement after
 //   a queued Insert raises, which of two errors comes first, and code that changes the value during the write. Also OutStream.Write.
 //   A result is the steps that ran and then `raises <value>` for the range error, another error as it is, or `done`, for a positive value, a
 //   negative one and one in range. Behind it in brackets: `past` or the amount the record holds afterwards, and `id` when it has a SystemId.
+//   The end of a test without TransactionModel AutoRollback is in tests/al-language-isolation-probe/src/PendingRangeErrorAtTestEnd.al.
 //   Skipped: page controls and XMLports (other writers than AL code), DataTransfer (runs only in install and upgrade code).
 //   Measured on a local BC 28.5 (Linux, W1, en-US session).
 // BC versions: 27, 28, 29 by CI
@@ -68,6 +69,25 @@ table 85373 "DEC StoredShape Auto"
     keys
     {
         key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 85375 "DEC StoredShape Two"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Amount; Decimal) { }
+        field(3; Other; Decimal) { }
+        field(4; "Unique No."; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+        key(Uq; "Unique No.") { Unique = true; }
     }
 }
 
@@ -235,7 +255,9 @@ codeunit 85375 "DEC StoredShape Probe"
         GBlob: Record "DEC StoredShape Blob";
         GAuto: Record "DEC StoredShape Auto";
         GCode: Record "DEC StoredShape Code";
+        GTwo: Record "DEC StoredShape Two";
         TempRow: Record "DEC StoredShape Row" temporary;
+        TempTwo: Record "DEC StoredShape Two" temporary;
         StepLog: Codeunit "DEC StoredShape Log";
 
     procedure Cell(var Observer: Codeunit "Probe Observer"; Name: Text)
@@ -261,6 +283,8 @@ codeunit 85375 "DEC StoredShape Probe"
         Clear(GBlob);
         Clear(GAuto);
         Clear(GCode);
+        Clear(GTwo);
+        Clear(TempTwo);
         TempRow.Reset();
         TempRow.DeleteAll();
         Clear(TempRow);
@@ -272,6 +296,12 @@ codeunit 85375 "DEC StoredShape Probe"
         end;
         T := StepLog.AsText() + ErrorText();
         case true of
+            Name = 'transferfields two temporary':
+                T += Fields(TempTwo.Id, TempTwo.Amount, TempTwo.Other);
+            Name.StartsWith('transferfields two'):
+                T += Fields(GTwo.Id, GTwo.Amount, GTwo.Other);
+            Name.Contains('two tables') or Name.Contains('unique key'):
+                T += State(GTwo.Amount, NoId);
             Name.StartsWith('transferfields other'):
                 T += ' target ' + Format(GBlob.Id, 0, 9) + State(GBlob.Amount, GBlob.SystemId);
             Name.StartsWith('blob'):
@@ -303,14 +333,60 @@ codeunit 85375 "DEC StoredShape Probe"
         exit(' [' + T + ']');
     end;
 
+    local procedure Fields(Id: Integer; Amount: Decimal; Other: Decimal): Text
+    begin
+        exit(' target ' + Format(Id, 0, 9) + State(Amount, ZeroId()) + State(Other, ZeroId()));
+    end;
+
+    local procedure ZeroId() Id: Guid
+    begin
+    end;
+
+    [TryFunction]
+    local procedure TryCount(var O: Record "DEC StoredShape Row")
+    begin
+        if O.Count() > 0 then;
+    end;
+
+    [TryFunction]
+    local procedure TryCountTwo()
+    begin
+        if GTwo.Count() > 0 then;
+    end;
+
+    [TryFunction]
+    local procedure TryInsert()
+    begin
+        GRow.Insert();
+        StepLog.Add('inside');
+    end;
+
+    [TryFunction]
+    local procedure TryUsedInsert()
+    begin
+        if GRow.Insert() then
+            StepLog.Add('inside');
+    end;
+
+    [TryFunction]
+    local procedure TryModify()
+    begin
+        GRow.Id := 1;
+        GRow.SystemId := Src.SystemId;
+        GRow.Modify();
+        StepLog.Add('inside');
+    end;
+
     local procedure DeleteRows()
     var
+        T: Record "DEC StoredShape Two";
         B: Record "DEC StoredShape Blob";
         A: Record "DEC StoredShape Auto";
         C: Record "DEC StoredShape Code";
         R: Record "DEC StoredShape Row";
     begin
         R.DeleteAll();
+        T.DeleteAll();
         B.DeleteAll();
         A.DeleteAll();
         C.DeleteAll();
@@ -352,6 +428,11 @@ codeunit 85375 "DEC StoredShape Probe"
                 GAuto.Amount := W;
                 GCode.Amount := W;
             end;
+            Clear(GTwo);
+            GTwo.Id := I;
+            GTwo.Amount := GBlob.Amount;
+            GTwo."Unique No." := I;
+            GTwo.Insert();
             GBlob.Insert();
             GAuto.Insert();
             GCode.Insert();
@@ -363,12 +444,28 @@ codeunit 85375 "DEC StoredShape Probe"
         PastBlob();
         PastAuto();
         PastCode();
+        GTwo.CalcSums(Amount);
+        GTwo.Id := 3;
+        GTwo."Unique No." := 3;
+        Clear(GTwo.SystemId);
         StepLog.Start();
     end;
 
     local procedure PastBlob()
     begin
         GBlob.CalcSums(Amount);
+    end;
+
+    // A third row: the sum of this table differs from the one of the first table.
+    local procedure MoreTwo()
+    var
+        Keep: Record "DEC StoredShape Two";
+    begin
+        Keep.Id := 9;
+        Keep.Amount := Src.Amount;
+        Keep."Unique No." := 9;
+        Keep.Insert();
+        GTwo.CalcSums(Amount);
     end;
 
     local procedure PastAuto()
@@ -400,6 +497,7 @@ codeunit 85375 "DEC StoredShape Probe"
         O: Record "DEC StoredShape Row";
         RR: RecordRef;
         Qry: Query "DEC StoredShape Query";
+        Rid: RecordId;
         Ok: Boolean;
     begin
         case Name of
@@ -630,6 +728,23 @@ codeunit 85375 "DEC StoredShape Probe"
                     O.Insert();
                     StepLog.Add('second');
                     O.Get(4);
+                    StepLog.Add('next');
+                end;
+            'next get recordid':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    Evaluate(Rid, Format(Src.RecordId));
+                    if O.Get(Rid) then;
+                    StepLog.Add('next');
+                end;
+            'next get recordid missing':
+                begin
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    O.Id := 99;
+                    Rid := O.RecordId;
+                    if O.Get(Rid) then;
                     StepLog.Add('next');
                 end;
             'queue third':
@@ -1058,6 +1173,152 @@ codeunit 85375 "DEC StoredShape Probe"
                     GRow.CalcSums("DEC Ext Amount");
                     GRow.Modify();
                 end;
+            'two tables read second':
+                begin
+                    MoreTwo();
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if GTwo.Count() > 0 then;
+                    StepLog.Add('next');
+                    if O.Count() > 0 then;
+                end;
+            'two tables read first':
+                begin
+                    MoreTwo();
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if O.Count() > 0 then;
+                end;
+            'two tables commit':
+                begin
+                    MoreTwo();
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    Commit();
+                end;
+            'two tables first caught':
+                begin
+                    MoreTwo();
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if not TryCount(O) then
+                        StepLog.Add('caught ' + ErrorText());
+                    if GTwo.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'two tables second caught':
+                begin
+                    MoreTwo();
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if not TryCountTwo() then
+                        StepLog.Add('caught ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'two tables second valid':
+                begin
+                    GTwo.Amount := 1;
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if GTwo.Get(3) then
+                        StepLog.Add('stored');
+                    if O.Count() > 0 then;
+                end;
+            'two tables taken key first read second':
+                begin
+                    MoreTwo();
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if GTwo.Count() > 0 then;
+                    StepLog.Add('next');
+                    if O.Count() > 0 then;
+                end;
+            'two tables taken key first read first':
+                begin
+                    MoreTwo();
+                    O := Src;
+                    O.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if O.Count() > 0 then;
+                end;
+            'two tables taken key second read second':
+                begin
+                    MoreTwo();
+                    GTwo.Id := 1;
+                    GTwo.Amount := 1;
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if GTwo.Count() > 0 then;
+                    StepLog.Add('next');
+                    if O.Count() > 0 then;
+                end;
+            'two tables taken key second read first':
+                begin
+                    MoreTwo();
+                    GTwo.Id := 1;
+                    GTwo.Amount := 1;
+                    GRow.Insert();
+                    StepLog.Add('returned');
+                    GTwo.Insert();
+                    StepLog.Add('second');
+                    if O.Count() > 0 then;
+                end;
+            'try insert used':
+                begin
+                    Ok := TryInsert();
+                    StepLog.Add(Format(Ok, 0, 9) + ' ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'try insert':
+                begin
+                    TryInsert();
+                    StepLog.Add('returned');
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'try used insert used':
+                begin
+                    Ok := TryUsedInsert();
+                    StepLog.Add(Format(Ok, 0, 9) + ' ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'try modify used':
+                begin
+                    Ok := TryModify();
+                    StepLog.Add(Format(Ok, 0, 9) + ' ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
+            'try read used':
+                begin
+                    GRow.Insert();
+                    Ok := TryCount(O);
+                    StepLog.Add(Format(Ok, 0, 9) + ' ' + ErrorText());
+                    if O.Count() > 0 then;
+                    StepLog.Add('next');
+                end;
             'modify':
                 begin
                     GRow.Id := 1;
@@ -1185,6 +1446,47 @@ codeunit 85375 "DEC StoredShape Probe"
                     else
                         StepLog.Add('false');
                 end;
+            'insert taken unique key used':
+                begin
+                    GTwo."Unique No." := 1;
+                    if GTwo.Insert() then
+                        StepLog.Add('true')
+                    else
+                        StepLog.Add('false');
+                end;
+            'modify taken unique key':
+                begin
+                    GTwo.Id := 2;
+                    GTwo."Unique No." := 1;
+                    GTwo.Modify();
+                    StepLog.Add('returned');
+                end;
+            'stale committed modify':
+                begin
+                    Commit();
+                    GRow.Get(1);
+                    O.Get(1);
+                    O.Other := 3;
+                    O.Modify();
+                    Commit();
+                    GRow.CalcSums(Amount);
+                    GRow.Modify();
+                    StepLog.Add('returned');
+                end;
+            'stale committed modify used':
+                begin
+                    Commit();
+                    GRow.Get(1);
+                    O.Get(1);
+                    O.Other := 3;
+                    O.Modify();
+                    Commit();
+                    GRow.CalcSums(Amount);
+                    if GRow.Modify() then
+                        StepLog.Add('true')
+                    else
+                        StepLog.Add('false');
+                end;
             'blob insert taken key':
                 begin
                     O.Reset();
@@ -1192,6 +1494,25 @@ codeunit 85375 "DEC StoredShape Probe"
                     GBlob.Insert();
                     PastBlob();
                     GBlob.Insert();
+                    StepLog.Add('returned');
+                end;
+            'insert taken unique key':
+                begin
+                    GTwo."Unique No." := 1;
+                    GTwo.Insert();
+                    StepLog.Add('returned');
+                    if GTwo.Count() > 0 then;
+                end;
+            'stale committed rename':
+                begin
+                    Commit();
+                    GRow.Get(1);
+                    O.Get(1);
+                    O.Other := 3;
+                    O.Modify();
+                    Commit();
+                    GRow.CalcSums(Amount);
+                    GRow.Rename(5);
                     StepLog.Add('returned');
                 end;
             'insert trigger sets in range':
@@ -1362,6 +1683,33 @@ codeunit 85375 "DEC StoredShape Probe"
                     if O.Get(5) then
                         StepLog.Add(Format(O.Amount, 0, 9));
                 end;
+            'recordref rename':
+                begin
+                    GRow.Id := 1;
+                    RR.GetTable(GRow);
+                    RR.Rename(5);
+                    StepLog.Add('returned');
+                end;
+            'recordref rename used':
+                begin
+                    GRow.Id := 1;
+                    RR.GetTable(GRow);
+                    if RR.Rename(5) then
+                        StepLog.Add('true')
+                    else
+                        StepLog.Add('false');
+                end;
+            'rename taken key':
+                begin
+                    GRow.Id := 1;
+                    GRow.Rename(2);
+                    StepLog.Add('returned');
+                end;
+            'rename no row':
+                begin
+                    GRow.Rename(5);
+                    StepLog.Add('returned');
+                end;
             'delete':
                 begin
                     GRow.Id := 1;
@@ -1423,6 +1771,53 @@ codeunit 85375 "DEC StoredShape Probe"
                     GBlob.Amount := 1;
                     GBlob.TransferFields(GRow, false);
                     StepLog.Add('carried ' + Format(GBlob.Amount = GRow.Amount, 0, 9));
+                end;
+            'transferfields two amount':
+                begin
+                    GTwo.Id := 50;
+                    GTwo.Amount := 7;
+                    GTwo.Other := 8;
+                    GRow.Other := 9;
+                    GTwo.TransferFields(GRow);
+                    StepLog.Add('returned');
+                end;
+            'transferfields two other':
+                begin
+                    GTwo.Id := 50;
+                    GTwo.Amount := 7;
+                    GTwo.Other := 8;
+                    GRow.Amount := 1;
+                    GRow.CalcSums(Other);
+                    GTwo.TransferFields(GRow);
+                    StepLog.Add('returned');
+                end;
+            'transferfields two without key':
+                begin
+                    GTwo.Id := 50;
+                    GTwo.Amount := 7;
+                    GTwo.Other := 8;
+                    GRow.Other := 9;
+                    GTwo.TransferFields(GRow, false);
+                    StepLog.Add('returned');
+                end;
+            'transferfields two temporary':
+                begin
+                    TempTwo.Id := 50;
+                    TempTwo.Amount := 7;
+                    TempTwo.Other := 8;
+                    GRow.Other := 9;
+                    TempTwo.TransferFields(GRow);
+                    StepLog.Add('returned');
+                end;
+            'transferfields two from temporary':
+                begin
+                    GTwo.Id := 50;
+                    GTwo.Amount := 7;
+                    GTwo.Other := 8;
+                    TempRow := GRow;
+                    TempRow.Other := 9;
+                    GTwo.TransferFields(TempRow);
+                    StepLog.Add('returned');
                 end;
             'assign record':
                 begin
@@ -1605,7 +2000,7 @@ codeunit 85376 "DEC StoredShape Tests"
     end;
 
     [Test]
-    // CLAIM: a Get or a Count of one stored row leaves the range error pending when the session read that row before, and raises it when it did not.
+    // CLAIM: a Get, also by a RecordId, or a Count of one stored row leaves the range error pending when the session read that row before, and raises it when it did not read it or the row does not exist.
     procedure Insert_NextReadOfOneRow_PastRange()
     var
         Probe: Codeunit "DEC StoredShape Probe";
@@ -1617,11 +2012,15 @@ codeunit 85376 "DEC StoredShape Tests"
         Probe.Cell(Observer, 'next get unread');
         Probe.Cell(Observer, 'next count of a read row');
         Probe.Cell(Observer, 'next insert twice');
+        Probe.Cell(Observer, 'next get recordid');
+        Probe.Cell(Observer, 'next get recordid missing');
 
         Observer.Expect('next get', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
         Observer.Expect('next get unread', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
         Observer.Expect('next count of a read row', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
         Observer.Expect('next insert twice', 'returned;second;raises 1,999,999,999,999,999.98 [past,id] | returned;second;raises -1,999,999,999,999,999.98 [past,id] | returned;second;next;done [2,id]');
+        Observer.Expect('next get recordid', 'returned;next;done [past,id] | returned;next;done [past,id] | returned;next;done [2,id]');
+        Observer.Expect('next get recordid missing', 'returned;raises 1,999,999,999,999,999.98 [past,id] | returned;raises -1,999,999,999,999,999.98 [past,id] | returned;next;done [2,id]');
         Observer.Verify();
     end;
 
@@ -1768,6 +2167,62 @@ codeunit 85376 "DEC StoredShape Tests"
     end;
 
     [Test]
+    // CLAIM: each table has its own pending error: the range errors of two tables come out at the next read of their own table, in any order, a Commit raises the older one, and the error of a taken key in the other table stays beside them.
+    procedure Insert_TwoTables_PastRange()
+    var
+        Probe: Codeunit "DEC StoredShape Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'two tables read second');
+        Probe.Cell(Observer, 'two tables read first');
+        Probe.Cell(Observer, 'two tables commit');
+        Probe.Cell(Observer, 'two tables first caught');
+        Probe.Cell(Observer, 'two tables second caught');
+        Probe.Cell(Observer, 'two tables second valid');
+        Probe.Cell(Observer, 'two tables taken key first read second');
+        Probe.Cell(Observer, 'two tables taken key first read first');
+        Probe.Cell(Observer, 'two tables taken key second read second');
+        Probe.Cell(Observer, 'two tables taken key second read first');
+
+        Observer.Expect('two tables read second', 'returned;second;raises 2,999,999,999,999,999.97 [past] | returned;second;raises -2,999,999,999,999,999.97 [past] | returned;second;next;done [3]');
+        Observer.Expect('two tables read first', 'returned;second;raises 1,999,999,999,999,999.98 [past] | returned;second;raises -1,999,999,999,999,999.98 [past] | returned;second;done [3]');
+        Observer.Expect('two tables commit', 'returned;second;raises 1,999,999,999,999,999.98 [past] | returned;second;raises -1,999,999,999,999,999.98 [past] | returned;second;done [3]');
+        Observer.Expect('two tables first caught', 'returned;second;caught raises 1,999,999,999,999,999.98;raises 2,999,999,999,999,999.97 [past] | returned;second;caught raises -1,999,999,999,999,999.98;raises -2,999,999,999,999,999.97 [past] | returned;second;next;done [3]');
+        Observer.Expect('two tables second caught', 'returned;second;caught raises 2,999,999,999,999,999.97;raises 1,999,999,999,999,999.98 [past] | returned;second;caught raises -2,999,999,999,999,999.97;raises -1,999,999,999,999,999.98 [past] | returned;second;next;done [3]');
+        Observer.Expect('two tables second valid', 'returned;second;stored;raises 1,999,999,999,999,999.98 [1] | returned;second;stored;raises -1,999,999,999,999,999.98 [1] | returned;second;stored;done [1]');
+        Observer.Expect('two tables taken key first read second', 'returned;second;raises 2,999,999,999,999,999.97 [past] | returned;second;raises -2,999,999,999,999,999.97 [past] | returned;second;next;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [3]');
+        Observer.Expect('two tables taken key first read first', 'returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [past] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [past] | returned;second;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [3]');
+        Observer.Expect('two tables taken key second read second', 'returned;second;DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1] | returned;second;DB:RecordExists The record in table DEC StoredShape Two already exists. Identification fields and values: Id=''1'' [1]');
+        Observer.Expect('two tables taken key second read first', 'returned;second;raises 1,999,999,999,999,999.98 [1] | returned;second;raises -1,999,999,999,999,999.98 [1] | returned;second;done [1]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: a range error that a TryFunction with its result used catches at the read does not come again; a TryFunction called as a statement leaves the error of its Insert pending; a write inside a TryFunction with its result used is not allowed.
+    procedure Insert_TryFunction_PastRange()
+    var
+        Probe: Codeunit "DEC StoredShape Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'try insert used');
+        Probe.Cell(Observer, 'try insert');
+        Probe.Cell(Observer, 'try used insert used');
+        Probe.Cell(Observer, 'try modify used');
+        Probe.Cell(Observer, 'try read used');
+
+        Observer.Expect('try insert used', 'TryFunctionWrite Call to the function ''INSERT'' is not allowed inside the call to ''Run'' when it is used as a TryFunction. [past] | TryFunctionWrite Call to the function ''INSERT'' is not allowed inside the call to ''Run'' when it is used as a TryFunction. [past] | TryFunctionWrite Call to the function ''INSERT'' is not allowed inside the call to ''Run'' when it is used as a TryFunction. [2]');
+        Observer.Expect('try insert', 'inside;returned;raises 1,999,999,999,999,999.98 [past,id] | inside;returned;raises -1,999,999,999,999,999.98 [past,id] | inside;returned;next;done [2,id]');
+        Observer.Expect('try used insert used', 'TryFunctionWrite Call to the function ''INSERT'' is not allowed inside the call to ''Run'' when it is used as a TryFunction. [past] | TryFunctionWrite Call to the function ''INSERT'' is not allowed inside the call to ''Run'' when it is used as a TryFunction. [past] | TryFunctionWrite Call to the function ''INSERT'' is not allowed inside the call to ''Run'' when it is used as a TryFunction. [2]');
+        Observer.Expect('try modify used', 'TryFunctionWrite Call to the function ''MODIFY'' is not allowed inside the call to ''Run'' when it is used as a TryFunction. [past,id] | TryFunctionWrite Call to the function ''MODIFY'' is not allowed inside the call to ''Run'' when it is used as a TryFunction. [past,id] | TryFunctionWrite Call to the function ''MODIFY'' is not allowed inside the call to ''Run'' when it is used as a TryFunction. [2,id]');
+        Observer.Expect('try read used', 'false raises 1,999,999,999,999,999.98;next;done [past,id] | false raises -1,999,999,999,999,999.98;next;done [past,id] | true done;next;done [2,id]');
+        Observer.Verify();
+    end;
+
+    [Test]
     // CLAIM: Modify of a value past the range raises the range error at once in every form, through a Record and a RecordRef, also with its result used; the record keeps the value.
     procedure Modify_Forms_PastRange()
     var
@@ -1803,7 +2258,7 @@ codeunit 85376 "DEC StoredShape Tests"
     end;
 
     [Test]
-    // CLAIM: the range error comes before the error of a missing row, a changed row and a taken key, also with the result used.
+    // CLAIM: the range error comes before the error of a missing row, a changed row, a taken key and a taken unique key, also with the result used.
     procedure Order_OtherErrors_PastRange()
     var
         Probe: Codeunit "DEC StoredShape Probe";
@@ -1816,6 +2271,10 @@ codeunit 85376 "DEC StoredShape Tests"
         Probe.Cell(Observer, 'modify stale');
         Probe.Cell(Observer, 'insert taken key');
         Probe.Cell(Observer, 'insert taken key used');
+        Probe.Cell(Observer, 'insert taken unique key used');
+        Probe.Cell(Observer, 'modify taken unique key');
+        Probe.Cell(Observer, 'stale committed modify');
+        Probe.Cell(Observer, 'stale committed modify used');
         Probe.Cell(Observer, 'blob insert taken key');
 
         Observer.Expect('modify no row', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | DB:RecordNotFound The DEC StoredShape Row does not exist. Identification fields and values: Id=''3'' [2]');
@@ -1823,7 +2282,41 @@ codeunit 85376 "DEC StoredShape Tests"
         Observer.Expect('modify stale', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | returned;done [2,id]');
         Observer.Expect('insert taken key', 'returned;raises 1,999,999,999,999,999.98 [past] | returned;raises -1,999,999,999,999,999.98 [past] | returned;DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''1'' [2]');
         Observer.Expect('insert taken key used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | false;done [2]');
+        Observer.Expect('insert taken unique key used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | false;done [2]');
+        Observer.Expect('modify taken unique key', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | DB:RecordExists There is already a record in table DEC StoredShape Two that has the same values in a unique index for the following fields: Unique No.=''1'' [2]');
+        Observer.Expect('stale committed modify', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | DB:RecordChanged The changes to the DEC StoredShape Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1'' [2,id]');
+        Observer.Expect('stale committed modify used', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | DB:RecordChanged The changes to the DEC StoredShape Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1'' [2,id]');
         Observer.Expect('blob insert taken key', 'raises 2,000,000,000,000,000.98 [past,id] | raises -1,999,999,999,999,998.98 [past,id] | DB:RecordExists The record in table DEC StoredShape Blob already exists. Identification fields and values: Id=''3'' [3,id]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: a statement-form Insert of a value past the range with a taken unique key returns, and the next read raises the range error; in range it raises the error of the unique key there.
+    procedure Order_UniqueKeyOfAQueuedInsert_PastRange()
+    var
+        Probe: Codeunit "DEC StoredShape Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'insert taken unique key');
+
+        Observer.Expect('insert taken unique key', 'returned;raises 1,999,999,999,999,999.98 [past] | returned;raises -1,999,999,999,999,999.98 [past] | returned;DB:RecordExists There is already a record in table DEC StoredShape Two that has the same values in a unique index for the following fields: Unique No.=''1'' [2]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: Rename of a record that holds a value past the range raises the range error before the one of a row another record changed and committed.
+    procedure Order_ChangedRowOfARename_PastRange()
+    var
+        Probe: Codeunit "DEC StoredShape Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'stale committed rename');
+
+        Observer.Expect('stale committed rename', 'raises 1,999,999,999,999,999.98 [past,id] | raises -1,999,999,999,999,999.98 [past,id] | DB:RecordChanged The changes to the DEC StoredShape Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1'' [2,id]');
         Observer.Verify();
     end;
 
@@ -1865,7 +2358,7 @@ codeunit 85376 "DEC StoredShape Tests"
     end;
 
     [Test]
-    // CLAIM: Rename of a record that holds a value past the range raises the range error, also with its result used; Delete does not, a temporary record takes the value, and a Modify with the field set back in range stores it. TransferFields to a record of the same table, a record assignment and Copy carry the value; TransferFields to another table raises, and the target field keeps its value.
+    // CLAIM: Rename of a record that holds a value past the range raises the range error, through a Record and a RecordRef, also with its result used, and before the error of a missing row or a taken key; Delete does not, a temporary record takes the value, and a Modify with the field set back in range stores it. TransferFields to a record of the same table, a record assignment and Copy carry the value; TransferFields to another table, also to a temporary record, raises: the fields before the one past the range have moved, that field and the ones behind it keep their value.
     procedure Carried_OtherWrites_PastRange()
     var
         Probe: Codeunit "DEC StoredShape Probe";
@@ -1875,6 +2368,10 @@ codeunit 85376 "DEC StoredShape Tests"
 
         Probe.Cell(Observer, 'rename');
         Probe.Cell(Observer, 'rename used');
+        Probe.Cell(Observer, 'recordref rename');
+        Probe.Cell(Observer, 'recordref rename used');
+        Probe.Cell(Observer, 'rename taken key');
+        Probe.Cell(Observer, 'rename no row');
         Probe.Cell(Observer, 'delete');
         Probe.Cell(Observer, 'modify back in range');
         Probe.Cell(Observer, 'temporary insert');
@@ -1884,6 +2381,11 @@ codeunit 85376 "DEC StoredShape Tests"
         Probe.Cell(Observer, 'transferfields same table without key');
         Probe.Cell(Observer, 'transferfields other table');
         Probe.Cell(Observer, 'transferfields other table without key');
+        Probe.Cell(Observer, 'transferfields two amount');
+        Probe.Cell(Observer, 'transferfields two other');
+        Probe.Cell(Observer, 'transferfields two without key');
+        Probe.Cell(Observer, 'transferfields two temporary');
+        Probe.Cell(Observer, 'transferfields two from temporary');
         Probe.Cell(Observer, 'assign record');
         Probe.Cell(Observer, 'copy record');
         Probe.Cell(Observer, 'transferfields insert');
@@ -1891,6 +2393,10 @@ codeunit 85376 "DEC StoredShape Tests"
 
         Observer.Expect('rename', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | returned;2;done [2]');
         Observer.Expect('rename used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | true;2;done [2]');
+        Observer.Expect('recordref rename', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | returned;done [2]');
+        Observer.Expect('recordref rename used', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | true;done [2]');
+        Observer.Expect('rename taken key', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | DB:RecordExists The record in table DEC StoredShape Row already exists. Identification fields and values: Id=''2'' [2]');
+        Observer.Expect('rename no row', 'raises 1,999,999,999,999,999.98 [past] | raises -1,999,999,999,999,999.98 [past] | DB:RecordNotFound The DEC StoredShape Row does not exist. Identification fields and values: Id=''3'' [2]');
         Observer.Expect('delete', 'returned;done [past] | returned;done [past] | returned;done [2]');
         Observer.Expect('modify back in range', '2;done [2,id] | 2;done [2,id] | 2;done [2,id]');
         Observer.Expect('temporary insert', 'returned;done [past] | returned;done [past] | returned;done [2]');
@@ -1900,6 +2406,11 @@ codeunit 85376 "DEC StoredShape Tests"
         Observer.Expect('transferfields same table without key', 'carried true;done [past] | carried true;done [past] | carried true;done [2]');
         Observer.Expect('transferfields other table', 'raises 1,999,999,999,999,999.98 target 3 [1] | raises -1,999,999,999,999,999.98 target 3 [1] | carried true;done target 3 [2]');
         Observer.Expect('transferfields other table without key', 'raises 1,999,999,999,999,999.98 target 3 [1] | raises -1,999,999,999,999,999.98 target 3 [1] | carried true;done target 3 [2]');
+        Observer.Expect('transferfields two amount', 'raises 1,999,999,999,999,999.98 target 3 [7] [8] | raises -1,999,999,999,999,999.98 target 3 [7] [8] | returned;done target 3 [2] [9]');
+        Observer.Expect('transferfields two other', 'raises 1,999,999,999,999,999.98 target 3 [1] [8] | raises -1,999,999,999,999,999.98 target 3 [1] [8] | returned;done target 3 [1] [2]');
+        Observer.Expect('transferfields two without key', 'raises 1,999,999,999,999,999.98 target 50 [7] [8] | raises -1,999,999,999,999,999.98 target 50 [7] [8] | returned;done target 50 [2] [9]');
+        Observer.Expect('transferfields two temporary', 'raises 1,999,999,999,999,999.98 target 3 [7] [8] | raises -1,999,999,999,999,999.98 target 3 [7] [8] | returned;done target 3 [2] [9]');
+        Observer.Expect('transferfields two from temporary', 'raises 1,999,999,999,999,999.98 target 3 [7] [8] | raises -1,999,999,999,999,999.98 target 3 [7] [8] | returned;done target 3 [2] [9]');
         Observer.Expect('assign record', 'carried true;done [past] | carried true;done [past] | carried true;done [2]');
         Observer.Expect('copy record', 'carried true;done [past] | carried true;done [past] | carried true;done [2]');
         Observer.Expect('transferfields insert', 'returned;raises 1,999,999,999,999,999.98 [past] | returned;raises -1,999,999,999,999,999.98 [past] | returned;done [2]');
