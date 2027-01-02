@@ -59,7 +59,7 @@ codeunit 68986 "PERR Sentence Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     local procedure Initialize()
     var
