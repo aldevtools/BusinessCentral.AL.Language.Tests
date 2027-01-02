@@ -1,17 +1,19 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
 // local object: the table field's OnValidate that inserts the page's new line, the code of the control's OnValidate and the
-//   page's row triggers are what is under test; the eight pages differ in one property each
-// Fixtures used: own tables 85523 and 85524, codeunits 85525 and 85526, pages 85527 and 85529 to 85536, test codeunit 85528
+//   page's row triggers are what is under test; the nine pages differ in one property each
+// Fixtures used: own tables 85523, 85524 and 85537, codeunits 85525 and 85526, pages 85527 and 85529 to 85536 and 85538, test
+//   codeunit 85528
 // Area: the new line of a list that the table field's OnValidate inserted, when an error the control's OnValidate catches with
 //   asserterror takes that insert back. Codeunit 95643 "LT NC Tests" has the four cells with SaveRecord and Update(false).
 //   steps: an error caught directly, in a procedure, around Codeunit.Run; then SaveRecord, Update(false), Update(), Update(true),
 //     alone, in pairs, before the error, or none; Commit before and after the error; Rec changed in the control or in the table
 //     field; another row inserted; an error nobody catches
 //   pages: List without and with row triggers, Worksheet, DelayedInsert, no AutoSplitKey, a descending view, a CardPart FactBox, a
-//     table whose code numbers the key instead of AutoIncrement
+//     table whose code numbers the key instead of AutoIncrement, a table with the number as its only key field
 //   views: 0, 1, 2, 3 and 60 rows; the line started from the first and from the last row
-//   opens: Page.Run of a filtered record, OpenEdit, RunModal with and without a filter, a filter set by the test
+//   opens: Page.Run of a filtered record, OpenEdit, RunModal with and without a filter, a filter set by the test (also one the lost line is outside of)
+//   before: nothing, or the Value typed first
 //   next calls: Value and Name SetValue, Next, Previous, First, Last, New, close
 //   The reads of the open and of the first move are left out: they depend on what the test before left in the table.
 //   Steps of a test are the letters of its Initialize call, run in order by the page.
@@ -850,6 +852,141 @@ page 85536 "PAG LostLine OwnKey"
     PageType = List;
     SourceTable = "PAG LostLine Key Line";
     AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    var
+                        I: Integer;
+                    begin
+                        for I := 1 to StrLen(Log.Plan()) do
+                            case Log.Plan()[I] of
+                                'E':
+                                    asserterror Error('taken back');
+                                'H':
+                                    TakeBack();
+                                'R':
+                                    asserterror Codeunit.Run(Codeunit::"PAG LostLine Fails");
+                                'S':
+                                    CurrPage.SaveRecord();
+                                'F':
+                                    CurrPage.Update(false);
+                                'U':
+                                    CurrPage.Update();
+                                'T':
+                                    CurrPage.Update(true);
+                                'C':
+                                    Commit();
+                                'V':
+                                    Rec.Value := 'x';
+                                'W':
+                                    Log.InsertOther();
+                                'X':
+                                    Error('not caught');
+                            end;
+                    end;
+                }
+                field(Value; Rec.Value) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        TestNo := Log.CurrentTest();
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    begin
+        Log.AddFrom(TestNo, 'New(' + Rec.Name + '/' + Rec.Value + ')');
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    begin
+        Log.AddFrom(TestNo, 'Ins(' + Rec.Name + '/' + Rec.Value + ')');
+        exit(true);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    begin
+        Log.AddFrom(TestNo, 'Mod(' + Rec.Name + '/' + Rec.Value + ')');
+        exit(true);
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.AddFrom(TestNo, 'AGR(' + Rec.Name + '/' + Rec.Value + ')');
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        Log.AddFrom(TestNo, 'AGCR(' + Rec.Name + '/' + Rec.Value + ')');
+    end;
+
+    local procedure TakeBack()
+    begin
+        asserterror Error('taken back');
+    end;
+
+    var
+        Log: Codeunit "PAG LostLine Log";
+        TestNo: Integer;
+}
+
+table 85537 "PAG LostLine Single"
+{
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Entry No."; Integer) { AutoIncrement = true; }
+        field(3; Name; Text[30])
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "PAG LostLine Log";
+            begin
+                if "Entry No." = 0 then
+                    Insert(true);
+                if StrPos(Log.Plan(), 'c') > 0 then
+                    Value := 'c';
+            end;
+        }
+        field(4; Value; Text[30]) { }
+    }
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "PAG LostLine Log";
+    begin
+        Log.Add('T.Ins');
+    end;
+
+    trigger OnModify()
+    var
+        Log: Codeunit "PAG LostLine Log";
+    begin
+        Log.Add('T.Mod');
+    end;
+}
+
+page 85538 "PAG LostLine OneKey"
+{
+    PageType = List;
+    SourceTable = "PAG LostLine Single";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -4830,14 +4967,1042 @@ codeunit 85528 "PAG LostLine Tests"
         Verify('new=/  | name=B2/ T.Ins; | value=B2/V  | rows=B1/;B2/V; T.Mod;');
     end;
 
+    [Test]
+    procedure LostLine_OneKey_ErrorUpdateFalse_EmptyView()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows '/' and the table holds '*/V;'.
+    var
+        Single: Record "PAG LostLine Single";
+        P: TestPage "PAG LostLine OneKey";
+    begin
+        Initialize('EF', 0);
+        Single.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine OneKey", Single);
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=*/V; Ins(/V);T.Ins;');
+    end;
+
+    [Test]
+    procedure LostLine_OneKey_ErrorUpdateFalse_OneRow()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows 'B1/' and the table holds 'B1/;*B1/V;'.
+    var
+        Single: Record "PAG LostLine Single";
+        P: TestPage "PAG LostLine OneKey";
+    begin
+        Initialize('EF', 1);
+        Single.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine OneKey", Single);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/;*B1/V; Mod(B1/V);T.Mod;');
+    end;
+
+    [Test]
+    procedure LostLine_OneKey_ErrorUpdateFalse_TwoRows()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows 'B2/' and the table holds 'B1/;B2/;*B2/V;'.
+    var
+        Single: Record "PAG LostLine Single";
+        P: TestPage "PAG LostLine OneKey";
+    begin
+        Initialize('EF', 2);
+        Single.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine OneKey", Single);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
+            'value=B2/V  | ' +
+            'rows=B1/;B2/;*B2/V; Mod(B2/V);T.Mod;');
+    end;
+
+    [Test]
+    procedure LostLine_OneKey_ErrorUpdate_EmptyView()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(): the page then shows '/' and the table holds '*/V;'.
+    var
+        Single: Record "PAG LostLine Single";
+        P: TestPage "PAG LostLine OneKey";
+    begin
+        Initialize('EU', 0);
+        Single.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine OneKey", Single);
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=*/V; Ins(/V);T.Ins;');
+    end;
+
+    [Test]
+    procedure LostLine_OneKey_ErrorUpdate_OneRow()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(): the page then shows 'B1/' and the table holds 'B1/;*B1/V;'.
+    var
+        Single: Record "PAG LostLine Single";
+        P: TestPage "PAG LostLine OneKey";
+    begin
+        Initialize('EU', 1);
+        Single.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine OneKey", Single);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/;*B1/V; Mod(B1/V);T.Mod;');
+    end;
+
+    [Test]
+    procedure LostLine_OneKey_ErrorUpdate_TwoRows()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(): the page then shows 'B2/' and the table holds 'B1/;B2/;*B2/V;'.
+    var
+        Single: Record "PAG LostLine Single";
+        P: TestPage "PAG LostLine OneKey";
+    begin
+        Initialize('EU', 2);
+        Single.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine OneKey", Single);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
+            'value=B2/V  | ' +
+            'rows=B1/;B2/;*B2/V; Mod(B2/V);T.Mod;');
+    end;
+
+    [Test]
+    procedure LostLine_OneKey_ErrorSaveUpdateFalse_EmptyView()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, SaveRecord, Update(false): the page then shows '/' and the table holds '*/V;'.
+    var
+        Single: Record "PAG LostLine Single";
+        P: TestPage "PAG LostLine OneKey";
+    begin
+        Initialize('ESF', 0);
+        Single.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine OneKey", Single);
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=*/V; Ins(/V);T.Ins;');
+    end;
+
+    [Test]
+    procedure LostLine_OneKey_ErrorSaveUpdateFalse_OneRow()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, SaveRecord, Update(false): the page then shows 'B1/' and the table holds 'B1/;*B1/V;'.
+    var
+        Single: Record "PAG LostLine Single";
+        P: TestPage "PAG LostLine OneKey";
+    begin
+        Initialize('ESF', 1);
+        Single.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine OneKey", Single);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/;*B1/V; Mod(B1/V);T.Mod;');
+    end;
+
+    [Test]
+    procedure LostLine_OneKey_ErrorSaveUpdateFalse_TwoRows()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, SaveRecord, Update(false): the page then shows 'B2/' and the table holds 'B1/;B2/;*B2/V;'.
+    var
+        Single: Record "PAG LostLine Single";
+        P: TestPage "PAG LostLine OneKey";
+    begin
+        Initialize('ESF', 2);
+        Single.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine OneKey", Single);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
+            'value=B2/V  | ' +
+            'rows=B1/;B2/;*B2/V; Mod(B2/V);T.Mod;');
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdateFalse_TwoRows_NameFilter()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows 'B1/' and the table holds 'B1/V;B2/;'.
+    var
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EF', 2);
+        P.OpenEdit();
+        P.Filter.SetFilter(Name, 'B*');
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=B1/ T.Ins;AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
+            'value=B1/V  | ' +
+            'rows=B1/V;B2/; Mod(B1/V);T.Mod;');
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdate_TwoRows_NameFilter()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(): the page then shows 'B1/' and the table holds 'B1/V;B2/;'.
+    var
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EU', 2);
+        P.OpenEdit();
+        P.Filter.SetFilter(Name, 'B*');
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
+            'value=B1/V  | ' +
+            'rows=B1/V;B2/; Mod(B1/V);T.Mod;');
+    end;
+
+    [Test]
+    procedure LostLine_Quiet_ErrorUpdateFalse_EmptyView_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows '/' and the table holds '/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine Quiet";
+    begin
+        Initialize('EF', 0);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine Quiet", Line);
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify('new=/  | value first=/v  | name=/ T.Ins; | value=/V  | rows=/V; T.Ins;');
+    end;
+
+    [Test]
+    procedure LostLine_Quiet_ErrorUpdateFalse_OneRow_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows 'B1/' and the table holds 'B1/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine Quiet";
+    begin
+        Initialize('EF', 1);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine Quiet", Line);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify('new=/  | value first=/v  | name=B1/ T.Ins; | value=B1/V  | rows=B1/V; T.Mod;');
+    end;
+
+    [Test]
+    [HandlerFunctions('Quiet_ErrorSaveUpdateFalse_EmptyView_RunModal_ValueFirst_Handler')]
+    procedure LostLine_Quiet_ErrorSaveUpdateFalse_EmptyView_RunModal_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, SaveRecord, Update(false): the Name SetValue raises the error, and the table holds ''.
+    var
+        Line: Record "PAG LostLine Line";
+    begin
+        Initialize('ESF', 0);
+        Line.SetRange("Group Code", 'G1');
+        Page.RunModal(Page::"PAG LostLine Quiet", Line);
+        Verify(
+            'new=/  | ' +
+            'value first=/v  | ' +
+            'error=Validation error for Field: Name,  Message = ''The PAG LostLine Line does not e T.Ins;T.Mod; | ' +
+            'name=/v  | ' +
+            'rows=');
+    end;
+
+    [ModalPageHandler]
+    procedure Quiet_ErrorSaveUpdateFalse_EmptyView_RunModal_ValueFirst_Handler(var P: TestPage "PAG LostLine Quiet")
+    begin
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        asserterror P.Name.SetValue('A');
+        See('error', CopyStr(GetLastErrorText(), 1, 78));
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('Quiet_ErrorSaveUpdateFalse_OneRow_RunModal_ValueFirst_Handler')]
+    procedure LostLine_Quiet_ErrorSaveUpdateFalse_OneRow_RunModal_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, SaveRecord, Update(false): the Name SetValue raises the error, and the table holds 'B1/;'.
+    var
+        Line: Record "PAG LostLine Line";
+    begin
+        Initialize('ESF', 1);
+        Line.SetRange("Group Code", 'G1');
+        Page.RunModal(Page::"PAG LostLine Quiet", Line);
+        Verify(
+            'new=/  | ' +
+            'value first=/v  | ' +
+            'error=Validation error for Field: Name,  Message = ''The PAG LostLine Line does not e T.Ins;T.Mod; | ' +
+            'name=/v  | ' +
+            'rows=B1/;');
+    end;
+
+    [ModalPageHandler]
+    procedure Quiet_ErrorSaveUpdateFalse_OneRow_RunModal_ValueFirst_Handler(var P: TestPage "PAG LostLine Quiet")
+    begin
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        asserterror P.Name.SetValue('A');
+        See('error', CopyStr(GetLastErrorText(), 1, 78));
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('Quiet_Error_EmptyView_RunModal_ValueFirst_Handler')]
+    procedure LostLine_Quiet_Error_EmptyView_RunModal_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error: the page then shows 'A/v' and the table holds ''.
+    var
+        Line: Record "PAG LostLine Line";
+    begin
+        Initialize('E', 0);
+        Line.SetRange("Group Code", 'G1');
+        Page.RunModal(Page::"PAG LostLine Quiet", Line);
+        Verify('new=/  | value first=/v  | name=A/v T.Ins; | value=A/V  | rows= T.Mod;');
+    end;
+
+    [ModalPageHandler]
+    procedure Quiet_Error_EmptyView_RunModal_ValueFirst_Handler(var P: TestPage "PAG LostLine Quiet")
+    begin
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('Quiet_Error_OneRow_RunModal_ValueFirst_Handler')]
+    procedure LostLine_Quiet_Error_OneRow_RunModal_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error: the page then shows 'A/v' and the table holds 'B1/;'.
+    var
+        Line: Record "PAG LostLine Line";
+    begin
+        Initialize('E', 1);
+        Line.SetRange("Group Code", 'G1');
+        Page.RunModal(Page::"PAG LostLine Quiet", Line);
+        Verify('new=/  | value first=/v  | name=A/v T.Ins; | value=A/V  | rows=B1/; T.Mod;');
+    end;
+
+    [ModalPageHandler]
+    procedure Quiet_Error_OneRow_RunModal_ValueFirst_Handler(var P: TestPage "PAG LostLine Quiet")
+    begin
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdateFalse_EmptyView_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows '/' and the table holds '/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EF', 0);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify('new=/ New(/);AGCR(/); | value first=/v  | name=/ Ins(/v);T.Ins;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdateFalse_OneRow_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows 'B1/' and the table holds 'B1/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EF', 1);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine List", Line);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'value first=/v  | ' +
+            'name=B1/ Ins(/v);T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
+            'value=B1/V  | ' +
+            'rows=B1/V; Mod(B1/V);T.Mod;');
+    end;
+
+    [Test]
+    [HandlerFunctions('List_ErrorSaveUpdateFalse_EmptyView_RunModal_ValueFirst_Handler')]
+    procedure LostLine_List_ErrorSaveUpdateFalse_EmptyView_RunModal_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, SaveRecord, Update(false): the Name SetValue raises the error, and the table holds ''.
+    var
+        Line: Record "PAG LostLine Line";
+    begin
+        Initialize('ESF', 0);
+        Line.SetRange("Group Code", 'G1');
+        Page.RunModal(Page::"PAG LostLine List", Line);
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'value first=/v  | ' +
+            'error=Validation error for Field: Name,  Message = ''The PAG LostLine Line does not e Ins(/v);T.Ins;Mod(A/v);T.Mod; | ' +
+            'name=/v  | ' +
+            'rows=');
+    end;
+
+    [ModalPageHandler]
+    procedure List_ErrorSaveUpdateFalse_EmptyView_RunModal_ValueFirst_Handler(var P: TestPage "PAG LostLine List")
+    begin
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        asserterror P.Name.SetValue('A');
+        See('error', CopyStr(GetLastErrorText(), 1, 78));
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('List_ErrorSaveUpdateFalse_OneRow_RunModal_ValueFirst_Handler')]
+    procedure LostLine_List_ErrorSaveUpdateFalse_OneRow_RunModal_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, SaveRecord, Update(false): the Name SetValue raises the error, and the table holds 'B1/;'.
+    var
+        Line: Record "PAG LostLine Line";
+    begin
+        Initialize('ESF', 1);
+        Line.SetRange("Group Code", 'G1');
+        Page.RunModal(Page::"PAG LostLine List", Line);
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'value first=/v  | ' +
+            'error=Validation error for Field: Name,  Message = ''The PAG LostLine Line does not e Ins(/v);T.Ins;Mod(A/v);T.Mod; | ' +
+            'name=/v  | ' +
+            'rows=B1/;');
+    end;
+
+    [ModalPageHandler]
+    procedure List_ErrorSaveUpdateFalse_OneRow_RunModal_ValueFirst_Handler(var P: TestPage "PAG LostLine List")
+    begin
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        asserterror P.Name.SetValue('A');
+        See('error', CopyStr(GetLastErrorText(), 1, 78));
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('List_Error_EmptyView_RunModal_ValueFirst_Handler')]
+    procedure LostLine_List_Error_EmptyView_RunModal_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error: the page then shows 'A/v' and the table holds ''.
+    var
+        Line: Record "PAG LostLine Line";
+    begin
+        Initialize('E', 0);
+        Line.SetRange("Group Code", 'G1');
+        Page.RunModal(Page::"PAG LostLine List", Line);
+        Verify('new=/ New(/);AGCR(/); | value first=/v  | name=A/v Ins(/v);T.Ins; | value=A/V  | rows= Mod(A/V);T.Mod;');
+    end;
+
+    [ModalPageHandler]
+    procedure List_Error_EmptyView_RunModal_ValueFirst_Handler(var P: TestPage "PAG LostLine List")
+    begin
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('List_Error_OneRow_RunModal_ValueFirst_Handler')]
+    procedure LostLine_List_Error_OneRow_RunModal_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error: the page then shows 'A/v' and the table holds 'B1/;'.
+    var
+        Line: Record "PAG LostLine Line";
+    begin
+        Initialize('E', 1);
+        Line.SetRange("Group Code", 'G1');
+        Page.RunModal(Page::"PAG LostLine List", Line);
+        Verify('new=/ New(/);AGCR(/); | value first=/v  | name=A/v Ins(/v);T.Ins; | value=A/V  | rows=B1/; Mod(A/V);T.Mod;');
+    end;
+
+    [ModalPageHandler]
+    procedure List_Error_OneRow_RunModal_ValueFirst_Handler(var P: TestPage "PAG LostLine List")
+    begin
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    procedure LostLine_Delayed_ErrorUpdateFalse_EmptyView_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows '/' and the table holds '/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine Delayed";
+    begin
+        Initialize('EF', 0);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine Delayed", Line);
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify('new=/ New(/);AGCR(/); | value first=/v  | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
+    end;
+
+    [Test]
+    procedure LostLine_Delayed_ErrorUpdateFalse_OneRow_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows 'B1/' and the table holds 'B1/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine Delayed";
+    begin
+        Initialize('EF', 1);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine Delayed", Line);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify('new=/ New(/);AGCR(/); | value first=/v  | name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
+    end;
+
+    [Test]
+    procedure LostLine_Delayed_ErrorSaveUpdateFalse_EmptyView_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, SaveRecord, Update(false): the page then shows '/' and the table holds '/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine Delayed";
+    begin
+        Initialize('ESF', 0);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine Delayed", Line);
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'value first=/v  | ' +
+            'name=/ T.Ins;Mod(A/v);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'value=/V  | ' +
+            'rows=/V; Ins(/V);T.Ins;');
+    end;
+
+    [Test]
+    procedure LostLine_Delayed_ErrorSaveUpdateFalse_OneRow_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, SaveRecord, Update(false): the page then shows 'B1/' and the table holds 'B1/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine Delayed";
+    begin
+        Initialize('ESF', 1);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine Delayed", Line);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'value first=/v  | ' +
+            'name=B1/ T.Ins;Mod(A/v);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
+            'value=B1/V  | ' +
+            'rows=B1/V; Mod(B1/V);T.Mod;');
+    end;
+
+    [Test]
+    [HandlerFunctions('Delayed_Error_EmptyView_RunModal_ValueFirst_Handler')]
+    procedure LostLine_Delayed_Error_EmptyView_RunModal_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error: the page then shows 'A/v' and the table holds ''.
+    var
+        Line: Record "PAG LostLine Line";
+    begin
+        Initialize('E', 0);
+        Line.SetRange("Group Code", 'G1');
+        Page.RunModal(Page::"PAG LostLine Delayed", Line);
+        Verify('new=/ New(/);AGCR(/); | value first=/v  | name=A/v T.Ins; | value=A/V  | rows=');
+    end;
+
+    [ModalPageHandler]
+    procedure Delayed_Error_EmptyView_RunModal_ValueFirst_Handler(var P: TestPage "PAG LostLine Delayed")
+    begin
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    [HandlerFunctions('Delayed_Error_OneRow_RunModal_ValueFirst_Handler')]
+    procedure LostLine_Delayed_Error_OneRow_RunModal_ValueFirst()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error: the page then shows 'A/v' and the table holds 'B1/;'.
+    var
+        Line: Record "PAG LostLine Line";
+    begin
+        Initialize('E', 1);
+        Line.SetRange("Group Code", 'G1');
+        Page.RunModal(Page::"PAG LostLine Delayed", Line);
+        Verify('new=/ New(/);AGCR(/); | value first=/v  | name=A/v T.Ins; | value=A/V  | rows=B1/;');
+    end;
+
+    [ModalPageHandler]
+    procedure Delayed_Error_OneRow_RunModal_ValueFirst_Handler(var P: TestPage "PAG LostLine Delayed")
+    begin
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('v');
+        See('value first', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.OK().Invoke();
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdateFalse_EmptyView_ThenNewNameAgain()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows '/' and the table holds ''.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EF', 0);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('Z');
+        See('name again', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
+            'name again=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'rows=');
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdateFalse_EmptyView_ThenNewNameAgainValue()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows '/' and the table holds '/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EF', 0);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('Z');
+        See('name again', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
+            'name again=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'value=/V  | ' +
+            'rows=/V; Ins(/V);T.Ins;');
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdateFalse_TwoRows_ThenNewNameAgain()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows 'B2/' and the table holds 'B1/;B2/;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EF', 2);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine List", Line);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('Z');
+        See('name again', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
+            'name again=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
+            'rows=B1/;B2/;');
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdateFalse_TwoRows_ThenNewNameAgainValue()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(false): the page then shows 'B2/' and the table holds 'B1/;B2/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EF', 2);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine List", Line);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('Z');
+        See('name again', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
+            'name again=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
+            'value=B2/V  | ' +
+            'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdate_EmptyView_ThenNewNameAgain()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(): the page then shows '/' and the table holds ''.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EU', 0);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('Z');
+        See('name again', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
+            'name again=/ T.Ins;Mod(Z/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'rows=');
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdate_EmptyView_ThenNewNameAgainValue()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(): the page then shows '/' and the table holds '/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EU', 0);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('Z');
+        See('name again', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
+            'name again=/ T.Ins;Mod(Z/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'value=/V  | ' +
+            'rows=/V; Ins(/V);T.Ins;');
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdate_TwoRows_ThenNewNameAgain()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(): the page then shows 'B2/' and the table holds 'B1/;B2/;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EU', 2);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine List", Line);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('Z');
+        See('name again', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
+            'name again=B2/ T.Ins;Mod(Z/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
+            'rows=B1/;B2/;');
+    end;
+
+    [Test]
+    procedure LostLine_List_ErrorUpdate_TwoRows_ThenNewNameAgainValue()
+    // CLAIM: the table field inserts the new line, the control's OnValidate runs a caught error, Update(): the page then shows 'B2/' and the table holds 'B1/;B2/V;'.
+    var
+        Line: Record "PAG LostLine Line";
+        P: TestPage "PAG LostLine List";
+    begin
+        Initialize('EU', 2);
+        Line.SetRange("Group Code", 'G1');
+        P.Trap();
+        Page.Run(Page::"PAG LostLine List", Line);
+        P.First();
+        Log.Take();
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('A');
+        See('name', P.Name.Value() + '/' + P.Value.Value());
+        P.New();
+        See('new', P.Name.Value() + '/' + P.Value.Value());
+        P.Name.SetValue('Z');
+        See('name again', P.Name.Value() + '/' + P.Value.Value());
+        P.Value.SetValue('V');
+        See('value', P.Name.Value() + '/' + P.Value.Value());
+        P.Close();
+        Verify(
+            'new=/ New(/);AGCR(/); | ' +
+            'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
+            'name again=B2/ T.Ins;Mod(Z/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
+            'value=B2/V  | ' +
+            'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
+    end;
+
     local procedure Initialize(Steps: Text; Rows: Integer)
     var
         Line: Record "PAG LostLine Line";
         KeyLine: Record "PAG LostLine Key Line";
+        Single: Record "PAG LostLine Single";
         I: Integer;
     begin
         Line.DeleteAll();
         KeyLine.DeleteAll();
+        Single.DeleteAll();
         Line."Group Code" := 'G0';
         Line.Name := 'Other';
         Line.Insert();
@@ -4849,6 +6014,8 @@ codeunit 85528 "PAG LostLine Tests"
             Line.Insert();
             KeyLine.TransferFields(Line);
             KeyLine.Insert();
+            Single.TransferFields(Line);
+            Single.Insert();
         end;
         Commit();
         Log.Start(Steps);
@@ -4873,6 +6040,7 @@ codeunit 85528 "PAG LostLine Tests"
     var
         Line: Record "PAG LostLine Line";
         KeyLine: Record "PAG LostLine Key Line";
+        Single: Record "PAG LostLine Single";
     begin
         Line.SetRange("Group Code", 'G1');
         if Line.Count() > 10 then begin
@@ -4891,5 +6059,10 @@ codeunit 85528 "PAG LostLine Tests"
             repeat
                 Result += '#' + KeyLine.Name + '/' + KeyLine.Value + ';';
             until KeyLine.Next() = 0;
+        Single.SetFilter(Value, '<>%1', '');
+        if Single.FindSet() then
+            repeat
+                Result += '*' + Single.Name + '/' + Single.Value + ';';
+            until Single.Next() = 0;
     end;
 }
