@@ -61,11 +61,35 @@ table 68891 "VE Two Row"
             end;
         }
         field(10; Trace; Text[50]) { }
+        field(11; Data; Blob) { }
     }
 
     keys
     {
         key(PK; K) { Clustered = true; }
+    }
+}
+
+// local object: the XmlPort import route.
+xmlport 68891 "VE Two Port"
+{
+    schema
+    {
+        textelement(root)
+        {
+            tableelement(Row; "VE Two Row")
+            {
+                fieldelement(K; Row.K) { }
+                fieldelement(Q; Row.Q)
+                {
+                    MinOccurs = Zero;
+                }
+                fieldelement(QQ; Row.QQ)
+                {
+                    MinOccurs = Zero;
+                }
+            }
+        }
     }
 }
 
@@ -215,6 +239,62 @@ codeunit 68892 "VE One Char Other App Tests"
         Card.Close();
         Observer.Expect('Q', 'T');
         Observer.Expect('QQ', 'B4TA4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TemporaryAndNoValue_OneCharacterRaisesNoEvents()
+    // CLAIM: A temporary record, Validate(Q) without a value and FieldRef.Validate() run the trigger of Q only.
+    var
+        Temp: Record "VE Two Row" temporary;
+        Row: Record "VE Two Row";
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+    begin
+        Temp.Validate(Q, 7);
+        Observer.Observe('temporary Q', Temp.Trace);
+        Temp.Trace := '';
+        Temp.Validate(QQ, 7);
+        Observer.Observe('temporary QQ', Temp.Trace);
+        Row.Validate(Q);
+        Observer.Observe('Validate(Q)', Row.Trace);
+        Row.Trace := '';
+        RecRef.GetTable(Row);
+        FldRef := RecRef.Field(Row.FieldNo(Q));
+        FldRef.Validate();
+        RecRef.SetTable(Row);
+        Observer.Observe('FieldRef.Validate()', Row.Trace);
+        Observer.Expect('temporary Q', 'T');
+        Observer.Expect('temporary QQ', 'B0TA0');
+        Observer.Expect('Validate(Q)', 'T');
+        Observer.Expect('FieldRef.Validate()', 'T');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlPortImport_OneCharacterRaisesNoEvents()
+    // CLAIM: An XmlPort import runs the trigger of Q only; for QQ it also raises both events.
+    var
+        Source: Record "VE Two Row";
+        Row: Record "VE Two Row";
+        Port: XmlPort "VE Two Port";
+        Input: InStream;
+        Output: OutStream;
+    begin
+        Source.K := 'SOURCE';
+        Source.Data.CreateOutStream(Output);
+        Output.WriteText('<root><Row><K>X1</K><Q>7</Q></Row><Row><K>X2</K><QQ>7</QQ></Row></root>');
+        Source.Insert();
+        Source.CalcFields(Data);
+        Source.Data.CreateInStream(Input);
+        Port.SetSource(Input);
+        Port.Import();
+        Row.Get('X1');
+        Observer.Observe('Q', Row.Trace);
+        Row.Get('X2');
+        Observer.Observe('QQ', Row.Trace);
+        Observer.Expect('Q', 'T');
+        Observer.Expect('QQ', 'B0TA0');
         Observer.Verify();
     end;
 }
