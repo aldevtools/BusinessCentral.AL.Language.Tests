@@ -1,0 +1,7 @@
+// Cross-app fixture for al-runner issue 10582, chain order cells: this app is K1, the top of the chain K1 > K2 > K3 > XApp Q.
+
+reportextension 98263 "RXI K1 K09" extends "RXI K09" { dataset { modify(Head) { trigger OnAfterAfterGetRecord() begin T.Add('aK1'); end; } } trigger OnPreReport() begin T.Add('pK1'); end; trigger OnPostReport() begin T.Add('zK1'); end; var T: Codeunit "RXI Log"; }
+reportextension 98264 "RXI K1 K09A" extends "RXI K09A" { dataset { modify(Head) { trigger OnAfterAfterGetRecord() begin T.Add('aK1'); end; } } trigger OnPreReport() begin T.Add('pK1'); end; trigger OnPostReport() begin T.Add('zK1'); end; var T: Codeunit "RXI Log"; }
+reportextension 98265 "RXI K1 K09C" extends "RXI K09C" { dataset { modify(Head) { trigger OnAfterAfterGetRecord() begin T.Add('aK1'); end; } } trigger OnPreReport() begin T.Add('pK1'); end; trigger OnPostReport() begin T.Add('zK1'); end; var T: Codeunit "RXI Log"; }
+reportextension 98266 "RXI K1 K09E" extends "RXI K09E" { dataset { modify(Head) { trigger OnAfterAfterGetRecord() begin T.Add('aK1'); end; } } trigger OnPreReport() begin T.Add('pK1'); end; trigger OnPostReport() begin T.Add('zK1'); end; var T: Codeunit "RXI Log"; }
+reportextension 98267 "RXI K1 K09F" extends "RXI K09F" { dataset { modify(Head) { trigger OnAfterAfterGetRecord() begin T.Add('aK1'); end; } } trigger OnPreReport() begin T.Add('pK1'); end; trigger OnPostReport() begin T.Add('zK1'); end; var T: Codeunit "RXI Log"; }

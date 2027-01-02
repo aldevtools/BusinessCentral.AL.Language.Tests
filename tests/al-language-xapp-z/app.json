@@ -1,0 +1,66 @@
+{
+    "id": "0a582000-0000-4000-8000-000000010582",
+    "name": "AL Language XApp Z",
+    "publisher": "Zulu Two Probe Publisher",
+    "version": "1.0.0.0",
+    "brief": "Cross-app fixture Z: report extensions; depends on XApp A, C, L and V.",
+    "description": "Cross-app fixture Z: report extensions; depends on XApp A, C, L and V. The app id is fixed on purpose: it decides the order of the report extensions (al-runner issue 10582). No app depends on it.",
+    "privacyStatement": "",
+    "EULA": "",
+    "help": "",
+    "url": "",
+    "logo": "",
+    "platform": "27.0.0.0",
+    "dependencies": [
+        {
+            "id": "cd6a4292-f27b-4af9-89bc-15a5956f5c71",
+            "name": "AL Language XApp A",
+            "publisher": "AL Language",
+            "version": "1.0.0.0"
+        },
+        {
+            "id": "0df0fadc-d339-4b0f-a1d5-51dc51f10900",
+            "name": "AL Language XApp C",
+            "publisher": "Bravo Probe Publisher",
+            "version": "1.0.0.0"
+        },
+        {
+            "id": "9a582000-0000-4000-8000-000000010582",
+            "name": "AL Language XApp L",
+            "publisher": "Lima Probe Publisher",
+            "version": "1.0.0.0"
+        },
+        {
+            "id": "5b0e7c3d-91a4-4f6e-b2d8-3c7a1e9f4d26",
+            "name": "AL Language XApp V",
+            "publisher": "Vantage Probe Publisher",
+            "version": "1.0.0.0"
+        },
+        {
+            "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+            "name": "System Application",
+            "publisher": "Microsoft",
+            "version": "27.0.0.0"
+        },
+        {
+            "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+            "name": "Base Application",
+            "publisher": "Microsoft",
+            "version": "27.0.0.0"
+        }
+    ],
+    "screenshots": [],
+    "idRanges": [
+        {
+            "from": 98231,
+            "to": 98231
+        },
+        {
+            "from": 66894,
+            "to": 66897
+        }
+    ],
+    "features": [],
+    "runtime": "18.0",
+    "target": "Cloud"
+}
