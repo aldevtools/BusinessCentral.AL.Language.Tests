@@ -5,12 +5,13 @@ Profiles and page customizations.
 ## Topics
 
 - (area folder itself): 9 AL files that are about the area as a whole or were not given a topic yet.
+- `profile-page-metadata/`: the rows of the system table "All Profile Page Metadata", one per page customization in a profile.
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 1 file
+- codeunit 69160 "Probe Observer": 2 files
 
 ## Other apps
 
