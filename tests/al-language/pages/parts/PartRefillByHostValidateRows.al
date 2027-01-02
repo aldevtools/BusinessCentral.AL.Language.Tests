@@ -5,10 +5,11 @@
 // Probe, measured the same on BC 27.5, 28.5 and 29.0 (follow-up of PartRefillByHostValidate.al in pull request 3349; al-runner issue 13065): a Card host's control over a page variable fills the
 //   temporary rows of its ListPart again with another number of rows. Which rows does the part show next?
 // Cells: a host whose OnAfterGetRecord fills the part and a host with a SubPageLink; row counts 3 to 0, 0 to 2, 3 to 2,
-//   3 to 25, 25 to 2, 25 to 30, and a lookup instead of SetValue.
+//   3 to 25, 25 to 2, 25 to 30, and a lookup instead of SetValue,
+//   also on a host with neither.
 // Not measured: CurrPage.Update, a stored part, a part with other read triggers, a host that is not a Card, a fill from an
 //   action, a part standing on another row than the first when it is filled, a fill that leaves the rows as they were, a host with both an
-//   OnAfterGetRecord and a SubPageLink, or with neither, at these counts, a read of the part between two fills of one test.
+//   OnAfterGetRecord and a SubPageLink at these counts, SetValue on a host with neither, a read of the part between two fills of one test.
 
 table 67940 "PAG RN Header"
 {
@@ -565,7 +566,8 @@ codeunit 67944 "PAG RN Tests"
     end;
 
     [Test]
-    procedure BareMany()
+    procedure Bare_LookupTwentyFive_ShowsAll()
+    // CLAIM: after a Lookup() on a host with neither OnAfterGetRecord nor SubPageLink, the part shows the 25 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Bare Many Card";
     begin
@@ -575,11 +577,14 @@ codeunit 67944 "PAG RN Tests"
         Observer.Observe('count', Card.RowCount.Value());
         if not TryRowsBareMany(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('count', '25');
+        Observer.Expect('rows', '1=25010 2=25020 3=25030 4=25040 5=25050 6=25060 7=25070 8=25080 9=25090 10=25100 11=25110 12=25120 13=25130 14=25140 15=25150 16=25160 17=25170 18=25180 19=25190 20=25200 21=25210 22=25220 23=25230 24=25240 25=25250 ');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure BareNone()
+    procedure Bare_LookupNoRows_ShowsNone()
+    // CLAIM: after a Lookup() on a host with neither OnAfterGetRecord nor SubPageLink, the part shows no row.
     var
         Card: TestPage "PAG RN Bare None Card";
     begin
@@ -589,7 +594,9 @@ codeunit 67944 "PAG RN Tests"
         Observer.Observe('count', Card.RowCount.Value());
         if not TryRowsBareNone(Card) then
             Observer.ObserveError('error');
-        Observer.Finish();
+        Observer.Expect('count', '0');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     local procedure Initialize()
