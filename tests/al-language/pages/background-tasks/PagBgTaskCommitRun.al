@@ -3,6 +3,8 @@
 // Fixtures used: Assert (60021)
 // In a page background task Commit runs, and so does Codeunit.Run with and without its return value, statically or on a
 // codeunit variable, which keeps its state; errors reach the task as they do in any session.
+// Related in W2BackgroundTasks.al (codeunit 68703 "W2 Bg Tests"): Worker_Commit pins that a RunPageBackgroundTask worker can Commit,
+// Worker_UnguardedRunSucceeds and Worker_UnguardedRunFails an unguarded static Codeunit.Run without a record that succeeds or fails.
 // BC versions: 27.5+
 
 // local object: the page needs a source table whose committed row the worker reads.
@@ -223,15 +225,6 @@ codeunit 68875 "PAG BgTx Tests"
     end;
 
     [Test]
-    procedure RunPageBackgroundTask_WorkerCommits_ReadsOn()
-    // CLAIM: a worker run by RunPageBackgroundTask can Commit and read a row afterwards.
-    begin
-        Initialize();
-
-        Assert.AreEqual('after commit note=seeded', RunTask('commit'), 'result of the worker');
-    end;
-
-    [Test]
     procedure CodeunitRun_VariableInBackgroundTask_KeepsItsState()
     // CLAIM: Run of a codeunit variable, without using the return value, runs that instance: a counter set to 10 reads 11 and then 12.
     begin
@@ -291,7 +284,7 @@ codeunit 68875 "PAG BgTx Tests"
 
     [Test]
     procedure Commit_UnderCommitBehaviorIgnore_Returns()
-    // CLAIM: a Commit under CommitBehavior::Ignore raises nothing in a background task.
+    // CLAIM: a Commit under CommitBehavior::Ignore raises nothing in a background task (the result does not show whether it was skipped).
     begin
         Initialize();
 
