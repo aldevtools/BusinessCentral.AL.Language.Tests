@@ -6,7 +6,7 @@
 // TFC Line for row 1: 102 in S and 102000 in O. TFC Temp Kind is TableType = Temporary.
 
 // local object: FlowFields with a DataPerCompany = false source and with a condition on a FlowField of the source, and triggers that calculate.
-table 83164 "TFT Row"
+table 84980 "TFT Row"
 {
     DataClassification = CustomerContent;
     fields
@@ -91,7 +91,7 @@ table 83164 "TFT Row"
 }
 
 // local object: a source that is shared by all companies.
-table 83165 "TFT Shared Line"
+table 84981 "TFT Shared Line"
 {
     DataPerCompany = false;
     DataClassification = CustomerContent;
@@ -107,7 +107,7 @@ table 83165 "TFT Shared Line"
 }
 
 // local object: a source with a FlowField that a CalcFormula filters on.
-table 83166 "TFT Nest"
+table 84982 "TFT Nest"
 {
     DataClassification = CustomerContent;
     fields
@@ -127,7 +127,7 @@ table 83166 "TFT Nest"
 }
 
 // local object: the rows behind the FlowField of TFT Nest.
-table 83167 "TFT Sub"
+table 84983 "TFT Sub"
 {
     DataClassification = CustomerContent;
     fields
@@ -143,7 +143,7 @@ table 83167 "TFT Sub"
 }
 
 // local object: a TableType = Temporary table with the nested FlowField.
-table 83168 "TFT Temp Nest"
+table 84984 "TFT Temp Nest"
 {
     TableType = Temporary;
     DataClassification = CustomerContent;
@@ -163,7 +163,7 @@ table 83168 "TFT Temp Nest"
 }
 
 // local object: a codeunit that holds a temporary record in a global and clears it.
-codeunit 83166 "TFT Globals"
+codeunit 84982 "TFT Globals"
 {
     var
         GlobalRow: Record "TFC Row" temporary;
@@ -192,7 +192,7 @@ codeunit 83166 "TFT Globals"
 }
 
 // local object: the data and the cell readers of the TFT test codeunits.
-codeunit 83171 "TFT Lib"
+codeunit 84987 "TFT Lib"
 {
     // TFT Nest rows of row 1: 3 in S and 7 in O. Rows of TFT Sub over 1000: lines 4 to 6 in S, lines 2, 3, 5, 6, 7 in O.
     // The count of NestedF is 0 with both levels in S and 5 with both levels in O.
@@ -315,7 +315,7 @@ codeunit 83171 "TFT Lib"
     end;
 }
 
-codeunit 83168 "TFT Take Over Tests"
+codeunit 84984 "TFT Take Over Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

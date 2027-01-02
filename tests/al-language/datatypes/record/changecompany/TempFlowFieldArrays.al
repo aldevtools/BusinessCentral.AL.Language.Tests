@@ -1,12 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-changecompany-method
 // Scope: in-scope
-// Fixtures used: Assert; TFC Row and TFC Line; TFT Lib (codeunit 83171, data and second company).
+// Fixtures used: Assert; TFC Row and TFC Line; TFT Lib (codeunit 84987, data and second company).
 // Which company the elements of an array of temporary records read for their FlowFields.
 // In the expected texts S is the session company and O the other company: "CurrentCompany value".
 // TFC Line for row 1: 102 in S and 102000 in O. An element that did not call ChangeCompany can read another element's company.
 
 // local object: a codeunit that holds an array of temporary records and clears it.
-codeunit 83167 "TFT Array Owner"
+codeunit 84983 "TFT Array Owner"
 {
     var
         Held: array[3] of Record "TFC Row" temporary;
@@ -34,7 +34,7 @@ codeunit 83167 "TFT Array Owner"
     end;
 }
 
-codeunit 83170 "TFT Array Tests"
+codeunit 84986 "TFT Array Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -1,11 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-changecompany-method
 // Scope: in-scope
-// Fixtures used: Assert; TFC Row and TFC Line; TFT Lib (codeunit 83171, data and second company).
+// Fixtures used: Assert; TFC Row and TFC Line; TFT Lib (codeunit 84987, data and second company).
 // Which company a page, report, xmlport or codeunit run reads for the FlowFields of a temporary record.
 // In the expected texts S is the session company and O the other company. TFC Line for row 1: 102 in S and 102000 in O.
 
 // local object: a card on TFC Row that shows the FlowField and CurrentCompany.
-page 83164 "TFT Card"
+page 84980 "TFT Card"
 {
     PageType = Card;
     SourceTable = "TFC Row";
@@ -27,7 +27,7 @@ page 83164 "TFT Card"
 }
 
 // local object: a list with a temporary source table that takes the rows of a caller by a ShareTable copy.
-page 83165 "TFT Temp List"
+page 84981 "TFT Temp List"
 {
     PageType = List;
     SourceTable = "TFC Row";
@@ -52,7 +52,7 @@ page 83165 "TFT Temp List"
 }
 
 // local object: what the report and the xmlport read, and whether they make a row of their own.
-codeunit 83164 "TFT Log"
+codeunit 84980 "TFT Log"
 {
     SingleInstance = true;
 
@@ -92,7 +92,7 @@ codeunit 83164 "TFT Log"
 }
 
 // local object: a report whose temporary dataitem makes its row and changes company when the log says so.
-report 83164 "TFT Report"
+report 84980 "TFT Report"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -125,7 +125,7 @@ report 83164 "TFT Report"
 }
 
 // local object: the xmlport form of the report above.
-xmlport 83164 "TFT XmlPort"
+xmlport 84980 "TFT XmlPort"
 {
     Direction = Export;
     Format = Xml;
@@ -163,7 +163,7 @@ xmlport 83164 "TFT XmlPort"
 }
 
 // local object: a codeunit run on a record.
-codeunit 83165 "TFT Runner"
+codeunit 84981 "TFT Runner"
 {
     TableNo = "TFC Row";
 
@@ -177,7 +177,7 @@ codeunit 83165 "TFT Runner"
         Log: Codeunit "TFT Log";
 }
 
-codeunit 83169 "TFT Object Tests"
+codeunit 84985 "TFT Object Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
