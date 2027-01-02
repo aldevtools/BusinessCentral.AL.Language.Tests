@@ -46,6 +46,9 @@
 //       TransferFields(other, false) into a temporary record and Insert.
 //     ClearInit = Get, SetRange, Clear(R); Get, field change, Init; a temporary record with one row, Clear, its row count.
 //     None = no write (the control). All = every kind on both tables at every position (only the run's end is observed).
+//     FieldClear = Get, assign a Guid field, Clear it (Clear(R."Ref Id"), the shape of the API entity buffers' Update...Id
+//       procedures), then R to a temporary record, Insert and a compound assignment (+=) to its Amount and Qty; the row read back.
+//       Cells WK_<Path>_FieldClear_<Table>_<Arm> (al-runner issue 9469; the same on 28.5, corpus CI measures the other versions).
 //   - WK_<Path>_<Kind>_<Table>_LocalDb_<Arm>: the write kind as above (Round on the globals of GWK Inner Post), then on the same
 //     variable: Id := 1, Amount += 100, Modify (row 1, also on GWK V while GlobalV holds the mark); Id := key, Insert; Id := key + 1,
 //     Insert; Delete (the second new row). Keys are new per step (1010, 1020, ...).
@@ -185,6 +188,7 @@ table 78317 "GWK V"
                 KindsOnRec();
             end;
         }
+        field(6; "Ref Id"; Guid) { }
     }
 
     keys
@@ -271,6 +275,7 @@ table 78318 "GWK U"
                 KindsOnRec();
             end;
         }
+        field(6; "Ref Id"; Guid) { }
     }
 
     keys
@@ -993,6 +998,20 @@ codeunit 78325 "GWK Writes V"
                     Clear(TA);
                     Result += ' ta=' + Format(TA.Count());
                 end;
+            'fieldclear':
+                begin
+                    R.Get(1);
+                    R."Ref Id" := CreateGuid();
+                    Clear(R."Ref Id");
+                    Result := 'null=' + Format(IsNullGuid(R."Ref Id"));
+                    TA := R;
+                    TA.Insert();
+                    TA.Amount += 1;
+                    TA.Qty += 2;
+                    Result += ' ta=' + Format(TA.Amount) + '/' + Format(TA.Qty) + '/' + Format(TA.IsTemporary());
+                    TA.Get(1);
+                    Result += ' ta1=' + Format(TA.Amount) + '/' + Format(TA.Qty);
+                end;
         end;
         if RowKey <> 0 then begin
             R.Id := 1;
@@ -1203,6 +1222,20 @@ codeunit 78326 "GWK Writes U"
                     TA.Insert();
                     Clear(TA);
                     Result += ' ta=' + Format(TA.Count());
+                end;
+            'fieldclear':
+                begin
+                    R.Get(1);
+                    R."Ref Id" := CreateGuid();
+                    Clear(R."Ref Id");
+                    Result := 'null=' + Format(IsNullGuid(R."Ref Id"));
+                    TA := R;
+                    TA.Insert();
+                    TA.Amount += 1;
+                    TA.Qty += 2;
+                    Result += ' ta=' + Format(TA.Amount) + '/' + Format(TA.Qty) + '/' + Format(TA.IsTemporary());
+                    TA.Get(1);
+                    Result += ' ta1=' + Format(TA.Amount) + '/' + Format(TA.Qty);
                 end;
         end;
         if RowKey <> 0 then begin
@@ -9499,6 +9532,262 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=49 u=49 v1=proc-v-a/17,323 u1=proc-u-a/52,072');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Preview_FieldClear_V_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Preview', 'startx,w-fieldclear-v-p,mf,w-fieldclear-v-b,mf,w-fieldclear-v-a,err', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('write log', 'fieldclear-v-p:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-b:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-a:null=Yes ta=11/2/Yes ta1=10/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Preview_FieldClear_V_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Preview', 'startx,w-fieldclear-v-p,mf,w-fieldclear-v-b,ml,w-fieldclear-v-a,err', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('write log', 'fieldclear-v-p:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-b:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-a:null=Yes ta=11/2/Yes ta1=10/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Preview_FieldClear_V_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Preview', 'w-fieldclear-v-p,mf,w-fieldclear-v-b,mf,w-fieldclear-v-a', true);
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GWK V table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'TestWrapped:CSide');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
+        Observer.Expect('write log', 'fieldclear-v-p:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-b:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-a:null=Yes ta=11/2/Yes ta1=10/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Preview_FieldClear_V_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Preview', 'w-fieldclear-v-p,mf,w-fieldclear-v-b,ml,w-fieldclear-v-a', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=Yes;text=;code=;');
+        Observer.Expect('write log', 'fieldclear-v-p:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-b:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-a:null=Yes ta=11/2/Yes ta1=10/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Preview_FieldClear_U_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Preview', 'startx,w-fieldclear-u-p,mf,w-fieldclear-u-b,mf,w-fieldclear-u-a,err', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('write log', 'fieldclear-u-p:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-b:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-a:null=Yes ta=21/2/Yes ta1=20/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Preview_FieldClear_U_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Preview', 'startx,w-fieldclear-u-p,mf,w-fieldclear-u-b,ml,w-fieldclear-u-a,err', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
+        Observer.Expect('write log', 'fieldclear-u-p:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-b:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-a:null=Yes ta=21/2/Yes ta1=20/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Preview_FieldClear_U_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Preview', 'w-fieldclear-u-p,mf,w-fieldclear-u-b,mf,w-fieldclear-u-a', true);
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GWK V table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'TestWrapped:CSide');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
+        Observer.Expect('write log', 'fieldclear-u-p:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-b:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-a:null=Yes ta=21/2/Yes ta1=20/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Preview_FieldClear_U_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Preview', 'w-fieldclear-u-p,mf,w-fieldclear-u-b,ml,w-fieldclear-u-a', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=Yes;text=;code=;');
+        Observer.Expect('write log', 'fieldclear-u-p:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-b:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-a:null=Yes ta=21/2/Yes ta1=20/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Post_FieldClear_V_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Post', 'commit,w-fieldclear-v-p,mf,w-fieldclear-v-b,mf,w-fieldclear-v-a,err', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
+        Observer.Expect('write log', 'fieldclear-v-p:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-b:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-a:null=Yes ta=11/2/Yes ta1=10/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Post_FieldClear_V_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Post', 'commit,w-fieldclear-v-p,mf,w-fieldclear-v-b,ml,w-fieldclear-v-a,err', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
+        Observer.Expect('write log', 'fieldclear-v-p:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-b:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-a:null=Yes ta=11/2/Yes ta1=10/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Post_FieldClear_V_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Post', 'w-fieldclear-v-p,mf,w-fieldclear-v-b,mf,w-fieldclear-v-a', true);
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GWK V table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'TestWrapped:CSide');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
+        Observer.Expect('write log', 'fieldclear-v-p:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-b:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-a:null=Yes ta=11/2/Yes ta1=10/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Post_FieldClear_V_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Post', 'w-fieldclear-v-p,mf,w-fieldclear-v-b,ml,w-fieldclear-v-a', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=Yes;text=;code=;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
+        Observer.Expect('write log', 'fieldclear-v-p:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-b:null=Yes ta=11/2/Yes ta1=10/0;fieldclear-v-a:null=Yes ta=11/2/Yes ta1=10/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Post_FieldClear_U_HeldErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Post', 'commit,w-fieldclear-u-p,mf,w-fieldclear-u-b,mf,w-fieldclear-u-a,err', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
+        Observer.Expect('write log', 'fieldclear-u-p:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-b:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-a:null=Yes ta=21/2/Yes ta1=20/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Post_FieldClear_U_LiftedErr()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Post', 'commit,w-fieldclear-u-p,mf,w-fieldclear-u-b,ml,w-fieldclear-u-a,err', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
+        Observer.Expect('write log', 'fieldclear-u-p:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-b:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-a:null=Yes ta=21/2/Yes ta1=20/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Post_FieldClear_U_HeldEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Post', 'w-fieldclear-u-p,mf,w-fieldclear-u-b,mf,w-fieldclear-u-a', true);
+        Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GWK V table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
+        Observer.Expect('run end|code', 'TestWrapped:CSide');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
+        Observer.Expect('write log', 'fieldclear-u-p:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-b:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-a:null=Yes ta=21/2/Yes ta1=20/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WK_Post_FieldClear_U_LiftedEnd()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Cell(Observer, 'Post', 'w-fieldclear-u-p,mf,w-fieldclear-u-b,ml,w-fieldclear-u-a', true);
+        Observer.Expect('run end|text', 'END');
+        Observer.Expect('run end|code', 'TestWrapped:Dialog');
+        Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=Yes;text=;code=;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
+        Observer.Expect('write log', 'fieldclear-u-p:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-b:null=Yes ta=21/2/Yes ta1=20/0;fieldclear-u-a:null=Yes ta=21/2/Yes ta1=20/0;');
+        Observer.Expect('commit|text', 'END');
+        Observer.Expect('commit|code', 'Dialog');
+        Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
         Observer.Verify();
     end;
 }
