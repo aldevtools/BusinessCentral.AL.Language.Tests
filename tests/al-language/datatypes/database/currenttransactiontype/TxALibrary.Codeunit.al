@@ -4,7 +4,7 @@
 // local object: an Update report run without its request page inside an asserterror, after the session's type is set to Update,
 //   is what is under test
 // Fixtures used: Probe Observer (codeunit 69160); own table 97186, report 97187, codeunit 97188, test codeunit 97189
-// Probe (al-runner issue 8976): the sibling of "TxU Update Report Tx" (record/TxTypeUpdateReport.al), whose no-world cells run the
+// Probe (al-runner issue 8976): the sibling of "TxU Update Report Tx" (datatypes/database/commit/TxTypeUpdateReport.al), whose no-world cells run the
 //   report outside an asserterror. Here the test method calls the steps of Library - Manufacturing.RefreshProdOrder inside an
 //   asserterror (Commit, CurrentTransactionType(Update), RunModal of a TransactionType = Update report without its request page),
 //   as Microsoft's tests do that expect the refresh to fail.

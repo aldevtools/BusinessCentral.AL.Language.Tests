@@ -1,4 +1,4 @@
-// Cross-app fixture A for the long list open probes (al-language/pages/long-list-open/LongOpenXApp.al): a list page, its table and a log codeunit.
+// Cross-app fixture A for the long list open probes (tests/al-language/datatypes/testpage/openview/LongOpenXApp.al): a list page, its table and a log codeunit.
 table 86534 "LOF XA Row"
 {
     DataClassification = SystemMetadata;

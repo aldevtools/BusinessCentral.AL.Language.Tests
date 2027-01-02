@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 //   and https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-global-triggers
 // Scope: in-scope
-// Probe (al-runner issue 9977, probe A; tests: tests/al-language/events/platform-triggers/DlnLoginNestedTests.al): SingleInstance
+// Probe (al-runner issue 9977, probe A; tests: tests/al-language/events/eventsubscriber/DlnLoginNestedTests.al): SingleInstance
 //   codeunits of a higher dependency app (XApp B, depends on XApp A) changed during the login, before the first test:
 //   - nested: "LT DLN XB Subs".FillOnLoginRelay subscribes to XApp A's OnLoginRelay, which XApp A's OnAfterLogin subscriber raises
 //     (tests/al-language-xapp-a/DlnXaLoginRelay.al). It fills "LT DLN XB Nested Bool Memo" (two Booleans and an Integer),

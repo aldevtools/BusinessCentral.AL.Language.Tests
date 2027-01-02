@@ -24,6 +24,9 @@
 //   a number with a point (1 and 1.0), 1.5 equals 1.50, texts are compared as written (also dates), keys in any order, the last of a
 //   repeated key counts. A Date equals its text, a DateTime, a Time, a Char and undefined equal only themselves in these cells. A token
 //   that was never assigned equals null, and what used it first makes no difference.
+//   Lengths and look-alikes (codeunit 87296, al-runner issue 8173): arrays of 0, 1, 2, 3 and 10 numbers, with and without null, in a List of
+//   [JsonToken] and of [JsonArray]; booleans against texts, numbers and null in all four lists; a number that AL set against null; a value set
+//   from an Option. The same rule holds. In the cells of the 50 contents, 1e2 is not found by 100.
 // Results: see the Expect lines of each test.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -2579,5 +2582,363 @@ codeunit 87296 "List Json Search Neighbors"
     begin
         O.Add('k', State(Name));
         exit(O);
+    end;
+
+    // List of [JsonToken]: arrays of 0, 1, 2, 3 and 10 integer numbers, with and without null, each against every other one.
+    [Test]
+    procedure JsonToken_ArraysOfEveryLength_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('[]');
+        Contents.Add('[1]');
+        Contents.Add('[1,1]');
+        Contents.Add('[1,2]');
+        Contents.Add('[1,2,3]');
+        Contents.Add('[1,2,3,4,5,6,7,8,9,10]');
+        Contents.Add('[null]');
+        Contents.Add('[null,null]');
+        Contents.Add('[1,null]');
+        Contents.Add('[null,1]');
+        Contents.Add('[1,2,null]');
+        Contents.Add('[1,2,3,4,5,6,7,8,9,null]');
+        Observer.Observe('[]', TokHits(Contents, '[]', '', ''));
+        Observer.Observe('[1]', TokHits(Contents, '[1]', '', ''));
+        Observer.Observe('[1,1]', TokHits(Contents, '[1,1]', '', ''));
+        Observer.Observe('[1,2]', TokHits(Contents, '[1,2]', '', ''));
+        Observer.Observe('[1,2,3]', TokHits(Contents, '[1,2,3]', '', ''));
+        Observer.Observe('[1,2,3,4,5,6,7,8,9,10]', TokHits(Contents, '[1,2,3,4,5,6,7,8,9,10]', '', ''));
+        Observer.Observe('[null]', TokHits(Contents, '[null]', '', ''));
+        Observer.Observe('[null,null]', TokHits(Contents, '[null,null]', '', ''));
+        Observer.Observe('[1,null]', TokHits(Contents, '[1,null]', '', ''));
+        Observer.Observe('[null,1]', TokHits(Contents, '[null,1]', '', ''));
+        Observer.Observe('[1,2,null]', TokHits(Contents, '[1,2,null]', '', ''));
+        Observer.Observe('[1,2,3,4,5,6,7,8,9,null]', TokHits(Contents, '[1,2,3,4,5,6,7,8,9,null]', '', ''));
+        Observer.Expect('[]', '[]');
+        Observer.Expect('[1]', '[1]');
+        Observer.Expect('[1,1]', '[1,1]');
+        Observer.Expect('[1,2]', '[1,2]');
+        Observer.Expect('[1,2,3]', '[1,2,3]');
+        Observer.Expect('[1,2,3,4,5,6,7,8,9,10]', '[1,2,3,4,5,6,7,8,9,10]');
+        Observer.Expect('[null]', '[null]');
+        Observer.Expect('[null,null]', '[null,null]');
+        Observer.Expect('[1,null]', '[1,null]');
+        Observer.Expect('[null,1]', '[null,1]');
+        Observer.Expect('[1,2,null]', '[1,2,null]');
+        Observer.Expect('[1,2,3,4,5,6,7,8,9,null]', '[1,2,3,4,5,6,7,8,9,null]');
+        Observer.Verify();
+    end;
+
+    // List of [JsonArray]: the same arrays.
+    [Test]
+    procedure JsonArray_ArraysOfEveryLength_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('[]');
+        Contents.Add('[1]');
+        Contents.Add('[1,1]');
+        Contents.Add('[1,2]');
+        Contents.Add('[1,2,3]');
+        Contents.Add('[1,2,3,4,5,6,7,8,9,10]');
+        Contents.Add('[null]');
+        Contents.Add('[null,null]');
+        Contents.Add('[1,null]');
+        Contents.Add('[null,1]');
+        Contents.Add('[1,2,null]');
+        Contents.Add('[1,2,3,4,5,6,7,8,9,null]');
+        Observer.Observe('[]', ArrHits(Contents, '[]'));
+        Observer.Observe('[1]', ArrHits(Contents, '[1]'));
+        Observer.Observe('[1,1]', ArrHits(Contents, '[1,1]'));
+        Observer.Observe('[1,2]', ArrHits(Contents, '[1,2]'));
+        Observer.Observe('[1,2,3]', ArrHits(Contents, '[1,2,3]'));
+        Observer.Observe('[1,2,3,4,5,6,7,8,9,10]', ArrHits(Contents, '[1,2,3,4,5,6,7,8,9,10]'));
+        Observer.Observe('[null]', ArrHits(Contents, '[null]'));
+        Observer.Observe('[null,null]', ArrHits(Contents, '[null,null]'));
+        Observer.Observe('[1,null]', ArrHits(Contents, '[1,null]'));
+        Observer.Observe('[null,1]', ArrHits(Contents, '[null,1]'));
+        Observer.Observe('[1,2,null]', ArrHits(Contents, '[1,2,null]'));
+        Observer.Observe('[1,2,3,4,5,6,7,8,9,null]', ArrHits(Contents, '[1,2,3,4,5,6,7,8,9,null]'));
+        Observer.Expect('[]', '[]');
+        Observer.Expect('[1]', '[1]');
+        Observer.Expect('[1,1]', '[1,1]');
+        Observer.Expect('[1,2]', '[1,2]');
+        Observer.Expect('[1,2,3]', '[1,2,3]');
+        Observer.Expect('[1,2,3,4,5,6,7,8,9,10]', '[1,2,3,4,5,6,7,8,9,10]');
+        Observer.Expect('[null]', '[null]');
+        Observer.Expect('[null,null]', '[null,null]');
+        Observer.Expect('[1,null]', '[1,null]');
+        Observer.Expect('[null,1]', '[null,1]');
+        Observer.Expect('[1,2,null]', '[1,2,null]');
+        Observer.Expect('[1,2,3,4,5,6,7,8,9,null]', '[1,2,3,4,5,6,7,8,9,null]');
+        Observer.Verify();
+    end;
+
+    // List of [JsonToken]: booleans against the texts, numbers and null that look like them.
+    [Test]
+    procedure JsonToken_BooleansAndTexts_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('true');
+        Contents.Add('false');
+        Contents.Add('"true"');
+        Contents.Add('"false"');
+        Contents.Add('"True"');
+        Contents.Add('"1"');
+        Contents.Add('"0"');
+        Contents.Add('""');
+        Contents.Add('"x"');
+        Contents.Add('"X"');
+        Contents.Add('1');
+        Contents.Add('0');
+        Contents.Add('null');
+        Observer.Observe('true', TokHits(Contents, 'true', '', ''));
+        Observer.Observe('false', TokHits(Contents, 'false', '', ''));
+        Observer.Observe('"true"', TokHits(Contents, '"true"', '', ''));
+        Observer.Observe('"false"', TokHits(Contents, '"false"', '', ''));
+        Observer.Observe('"True"', TokHits(Contents, '"True"', '', ''));
+        Observer.Observe('"1"', TokHits(Contents, '"1"', '', ''));
+        Observer.Observe('"0"', TokHits(Contents, '"0"', '', ''));
+        Observer.Observe('""', TokHits(Contents, '""', '', ''));
+        Observer.Observe('"x"', TokHits(Contents, '"x"', '', ''));
+        Observer.Observe('"X"', TokHits(Contents, '"X"', '', ''));
+        Observer.Observe('1', TokHits(Contents, '1', '', ''));
+        Observer.Observe('0', TokHits(Contents, '0', '', ''));
+        Observer.Observe('null', TokHits(Contents, 'null', '', ''));
+        Observer.Expect('true', 'true');
+        Observer.Expect('false', 'false');
+        Observer.Expect('"true"', '"true"');
+        Observer.Expect('"false"', '"false"');
+        Observer.Expect('"True"', '"True"');
+        Observer.Expect('"1"', '"1"');
+        Observer.Expect('"0"', '"0"');
+        Observer.Expect('""', '""');
+        Observer.Expect('"x"', '"x"');
+        Observer.Expect('"X"', '"X"');
+        Observer.Expect('1', '1');
+        Observer.Expect('0', '0');
+        Observer.Expect('null', 'null');
+        Observer.Verify();
+    end;
+
+    // List of [JsonValue]: the same contents.
+    [Test]
+    procedure JsonValue_BooleansAndTexts_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('true');
+        Contents.Add('false');
+        Contents.Add('"true"');
+        Contents.Add('"false"');
+        Contents.Add('"True"');
+        Contents.Add('"1"');
+        Contents.Add('"0"');
+        Contents.Add('""');
+        Contents.Add('"x"');
+        Contents.Add('"X"');
+        Contents.Add('1');
+        Contents.Add('0');
+        Contents.Add('null');
+        Observer.Observe('true', ValHits(Contents, 'true'));
+        Observer.Observe('false', ValHits(Contents, 'false'));
+        Observer.Observe('"true"', ValHits(Contents, '"true"'));
+        Observer.Observe('"false"', ValHits(Contents, '"false"'));
+        Observer.Observe('"True"', ValHits(Contents, '"True"'));
+        Observer.Observe('"1"', ValHits(Contents, '"1"'));
+        Observer.Observe('"0"', ValHits(Contents, '"0"'));
+        Observer.Observe('""', ValHits(Contents, '""'));
+        Observer.Observe('"x"', ValHits(Contents, '"x"'));
+        Observer.Observe('"X"', ValHits(Contents, '"X"'));
+        Observer.Observe('1', ValHits(Contents, '1'));
+        Observer.Observe('0', ValHits(Contents, '0'));
+        Observer.Observe('null', ValHits(Contents, 'null'));
+        Observer.Expect('true', 'true');
+        Observer.Expect('false', 'false');
+        Observer.Expect('"true"', '"true"');
+        Observer.Expect('"false"', '"false"');
+        Observer.Expect('"True"', '"True"');
+        Observer.Expect('"1"', '"1"');
+        Observer.Expect('"0"', '"0"');
+        Observer.Expect('""', '""');
+        Observer.Expect('"x"', '"x"');
+        Observer.Expect('"X"', '"X"');
+        Observer.Expect('1', '1');
+        Observer.Expect('0', '0');
+        Observer.Expect('null', 'null');
+        Observer.Verify();
+    end;
+
+    // List of [JsonArray]: the same contents as the only element.
+    [Test]
+    procedure JsonArray_BooleansAndTexts_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('[true]');
+        Contents.Add('[false]');
+        Contents.Add('["true"]');
+        Contents.Add('["false"]');
+        Contents.Add('["True"]');
+        Contents.Add('["1"]');
+        Contents.Add('["0"]');
+        Contents.Add('[""]');
+        Contents.Add('["x"]');
+        Contents.Add('["X"]');
+        Contents.Add('[1]');
+        Contents.Add('[0]');
+        Contents.Add('[null]');
+        Observer.Observe('[true]', ArrHits(Contents, '[true]'));
+        Observer.Observe('[false]', ArrHits(Contents, '[false]'));
+        Observer.Observe('["true"]', ArrHits(Contents, '["true"]'));
+        Observer.Observe('["false"]', ArrHits(Contents, '["false"]'));
+        Observer.Observe('["True"]', ArrHits(Contents, '["True"]'));
+        Observer.Observe('["1"]', ArrHits(Contents, '["1"]'));
+        Observer.Observe('["0"]', ArrHits(Contents, '["0"]'));
+        Observer.Observe('[""]', ArrHits(Contents, '[""]'));
+        Observer.Observe('["x"]', ArrHits(Contents, '["x"]'));
+        Observer.Observe('["X"]', ArrHits(Contents, '["X"]'));
+        Observer.Observe('[1]', ArrHits(Contents, '[1]'));
+        Observer.Observe('[0]', ArrHits(Contents, '[0]'));
+        Observer.Observe('[null]', ArrHits(Contents, '[null]'));
+        Observer.Expect('[true]', '[true]');
+        Observer.Expect('[false]', '[false]');
+        Observer.Expect('["true"]', '["true"]');
+        Observer.Expect('["false"]', '["false"]');
+        Observer.Expect('["True"]', '["True"]');
+        Observer.Expect('["1"]', '["1"]');
+        Observer.Expect('["0"]', '["0"]');
+        Observer.Expect('[""]', '[""]');
+        Observer.Expect('["x"]', '["x"]');
+        Observer.Expect('["X"]', '["X"]');
+        Observer.Expect('[1]', '[1]');
+        Observer.Expect('[0]', '[0]');
+        Observer.Expect('[null]', '[null]');
+        Observer.Verify();
+    end;
+
+    // List of [JsonObject]: the same contents as the only member.
+    [Test]
+    procedure JsonObject_BooleansAndTexts_FindsTheSameContent()
+    var
+        Observer: Codeunit "Probe Observer";
+        Contents: List of [Text];
+    begin
+        Initialize();
+        Contents.Add('{"a":true}');
+        Contents.Add('{"a":false}');
+        Contents.Add('{"a":"true"}');
+        Contents.Add('{"a":"false"}');
+        Contents.Add('{"a":"True"}');
+        Contents.Add('{"a":"1"}');
+        Contents.Add('{"a":"0"}');
+        Contents.Add('{"a":""}');
+        Contents.Add('{"a":"x"}');
+        Contents.Add('{"a":"X"}');
+        Contents.Add('{"a":1}');
+        Contents.Add('{"a":0}');
+        Contents.Add('{"a":null}');
+        Observer.Observe('{"a":true}', ObjHits(Contents, '{"a":true}'));
+        Observer.Observe('{"a":false}', ObjHits(Contents, '{"a":false}'));
+        Observer.Observe('{"a":"true"}', ObjHits(Contents, '{"a":"true"}'));
+        Observer.Observe('{"a":"false"}', ObjHits(Contents, '{"a":"false"}'));
+        Observer.Observe('{"a":"True"}', ObjHits(Contents, '{"a":"True"}'));
+        Observer.Observe('{"a":"1"}', ObjHits(Contents, '{"a":"1"}'));
+        Observer.Observe('{"a":"0"}', ObjHits(Contents, '{"a":"0"}'));
+        Observer.Observe('{"a":""}', ObjHits(Contents, '{"a":""}'));
+        Observer.Observe('{"a":"x"}', ObjHits(Contents, '{"a":"x"}'));
+        Observer.Observe('{"a":"X"}', ObjHits(Contents, '{"a":"X"}'));
+        Observer.Observe('{"a":1}', ObjHits(Contents, '{"a":1}'));
+        Observer.Observe('{"a":0}', ObjHits(Contents, '{"a":0}'));
+        Observer.Observe('{"a":null}', ObjHits(Contents, '{"a":null}'));
+        Observer.Expect('{"a":true}', '{"a":true}');
+        Observer.Expect('{"a":false}', '{"a":false}');
+        Observer.Expect('{"a":"true"}', '{"a":"true"}');
+        Observer.Expect('{"a":"false"}', '{"a":"false"}');
+        Observer.Expect('{"a":"True"}', '{"a":"True"}');
+        Observer.Expect('{"a":"1"}', '{"a":"1"}');
+        Observer.Expect('{"a":"0"}', '{"a":"0"}');
+        Observer.Expect('{"a":""}', '{"a":""}');
+        Observer.Expect('{"a":"x"}', '{"a":"x"}');
+        Observer.Expect('{"a":"X"}', '{"a":"X"}');
+        Observer.Expect('{"a":1}', '{"a":1}');
+        Observer.Expect('{"a":0}', '{"a":0}');
+        Observer.Expect('{"a":null}', '{"a":null}');
+        Observer.Verify();
+    end;
+
+    // a number that AL set against null in the lists of the other types, and the other way round.
+    [Test]
+    procedure Json_SetNumberAgainstNull_NotFound()
+    var
+        Observer: Codeunit "Probe Observer";
+        V: JsonValue;
+        A: JsonArray;
+        O: JsonObject;
+    begin
+        Initialize();
+        V.SetValue(1);
+        A.Add(1);
+        O.Add('a', 1);
+        Observer.Observe('token, 1 vs null', TokPair(V.AsToken(), Tok('null')));
+        Observer.Observe('token, null vs 1', TokPair(Tok('null'), V.AsToken()));
+        Observer.Observe('value, null vs 1', ValPair(Val('null'), V));
+        Observer.Observe('array, 1 vs null', ArrPair(A, Arr('[null]')));
+        Observer.Observe('array, null vs 1', ArrPair(Arr('[null]'), A));
+        Observer.Observe('object, 1 vs null', ObjPair(O, Obj('{"a":null}')));
+        Observer.Observe('object, null vs 1', ObjPair(Obj('{"a":null}'), O));
+        Observer.Expect('token, 1 vs null', '0');
+        Observer.Expect('token, null vs 1', '0');
+        Observer.Expect('value, null vs 1', '0');
+        Observer.Expect('array, 1 vs null', '0');
+        Observer.Expect('array, null vs 1', '0');
+        Observer.Expect('object, 1 vs null', '0');
+        Observer.Expect('object, null vs 1', '0');
+        Observer.Verify();
+    end;
+
+    // a value that SetValue wrote from an Option holds the number of the option.
+    [Test]
+    procedure JsonValue_SetFromOption_FindsItsNumber()
+    var
+        Observer: Codeunit "Probe Observer";
+        V: JsonValue;
+        Choice: Option A,B,C;
+    begin
+        Initialize();
+        Choice := Choice::B;
+        V.SetValue(Choice);
+        Observer.Observe('same variable', ValPair(V, V));
+        Observer.Observe('option 1 vs read 1', ValPair(V, Val('1')));
+        Observer.Observe('read 1 vs option 1', ValPair(Val('1'), V));
+        Observer.Observe('option 1 vs 0', ValPair(V, Val('0')));
+        Observer.Observe('option 1 vs 1.0', ValPair(V, Val('1.0')));
+        Observer.Observe('option 1 vs "B"', ValPair(V, Val('"B"')));
+        Observer.Expect('same variable', '1');
+        Observer.Expect('option 1 vs read 1', '1');
+        Observer.Expect('read 1 vs option 1', '1');
+        Observer.Expect('option 1 vs 0', '0');
+        Observer.Expect('option 1 vs 1.0', '0');
+        Observer.Expect('option 1 vs "B"', '0');
+        Observer.Verify();
+    end;
+
+    local procedure ObjPair(A: JsonObject; B: JsonObject): Text
+    var
+        L: List of [JsonObject];
+    begin
+        L.Add(A);
+        exit(Format(L.IndexOf(B)));
     end;
 }

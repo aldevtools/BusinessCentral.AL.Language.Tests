@@ -1,6 +1,6 @@
 // Probe: al-runner issue 10439. Permission set extensions of sets of cross-app fixture A, declared in the DotNet test app (another app than the
 // set's own). LTPSX BASE1 gets one extension (this app), LTPSX BASE2 two (this app and the main test app; the extension of the main test app is in
-// tests/al-language/permissions/LtPsxMainAppExtension.al). Asked in LtPsOtherAppExtensions.al.
+// tests/al-language/objects/permissionset/general/LtPsxMainAppExtension.al). Asked in LtPsOtherAppExtensions.al.
 // local object: the extensions are what the probe asks about
 // BC versions: 27.5+
 

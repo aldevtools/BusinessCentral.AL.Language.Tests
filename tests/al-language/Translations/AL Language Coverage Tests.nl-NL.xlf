@@ -300,6 +300,1272 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit XUS Labels - NamedType StTranslatedLbl</note>
         </trans-unit>
+        <trans-unit id="Table 382461712 - Method 2481600354 - NamedType 2216944598" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Label text</source>
+          <target>Label text [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Method LabelCc - NamedType CcLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 834156358 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Cc2 cap</source>
+          <target>Cc2 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field Cc2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 196459741 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Cc3 cap</source>
+          <target>Cc3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field Cc3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 950829039 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcEmpty cap</source>
+          <target>CcEmpty cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1697207546 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcEmpty3 cap</source>
+          <target>CcEmpty3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcEmpty3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2439845918 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcField cap</source>
+          <target>CcField cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcField - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2790321250 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcLabel cap</source>
+          <target>CcLabel cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcLabel - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 596584346 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcNoArea cap</source>
+          <target>CcNoArea cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcNoArea - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 3531327944 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcSub cap</source>
+          <target>CcSub cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcSub - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 955415882 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CcSubBlank cap</source>
+          <target>CcSubBlank cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field CcSubBlank - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2959435744 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MAdd cap</source>
+          <target>MAdd cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MAdd - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1497622016 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MBoth cap</source>
+          <target>MBoth cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MBoth - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 3978584586 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MCc3 cap</source>
+          <target>MCc3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MCc3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 843047459 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MChg cap</source>
+          <target>MChg cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MChg - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2910481644 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MEmpty cap</source>
+          <target>MEmpty cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 992635597 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MNoArea cap</source>
+          <target>MNoArea cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MNoArea - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2270308137 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MPlain cap</source>
+          <target>MPlain cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MPlain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1922392147 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>MSub cap</source>
+          <target>MSub cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field MSub - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 4200184881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapLang Row No</source>
+          <target>CapLang Row No [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1296011204 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoCapCc3</source>
+          <target>NoCapCc3 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field NoCapCc3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 139532975 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoCapNoArea</source>
+          <target>NoCapNoArea [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field NoCapNoArea - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 3162470011 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapLang Other</source>
+          <target>CapLang Other [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field Other Text - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1962274414 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Plain cap</source>
+          <target>Plain cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapLang Row - Field Plain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2628200618 - Field 2166181827 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Content</source>
+          <target>Content [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Probe Observer Entry - Field Content - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2628200618 - Field 883711285 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Entry No.</source>
+          <target>Entry No. [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table Probe Observer Entry - Field Entry No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Codeunit 3822985664 - Method 3872855983 - NamedType 2522113546" size-unit="char" translate="yes" xml:space="preserve">
+          <source>sublabel</source>
+          <target>sublabel [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT CapLang Subscriber - Method OnResolve - NamedType SubLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Method 1389335841 - NamedType 27560557" size-unit="char" translate="yes" xml:space="preserve" al-object-target="TableExtension 347517071">
+          <source>Ext label text</source>
+          <target>Ext label text [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Method ExtLabelCc - NamedType ExtLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 830045181 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XCc3 cap</source>
+          <target>XCc3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XCc3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 404010871 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XEmpty cap</source>
+          <target>XEmpty cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 495789738 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XLabel cap</source>
+          <target>XLabel cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XLabel - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 2106427106 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XNoArea cap</source>
+          <target>XNoArea cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XNoArea - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1743340046 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XPlain cap</source>
+          <target>XPlain cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XPlain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Field 1032984080 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>XSub cap</source>
+          <target>XSub cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Field XSub - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 1497622016 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MBoth modcap</source>
+          <target>MBoth modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MBoth - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 3978584586 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MCc3 modcap</source>
+          <target>MCc3 modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MCc3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 2910481644 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MEmpty modcap</source>
+          <target>MEmpty modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 992635597 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MNoArea modcap</source>
+          <target>MNoArea modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MNoArea - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 2270308137 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MPlain modcap</source>
+          <target>MPlain modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MPlain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 382461712 - Change 1922392147 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve" al-object-target="Table 382461712">
+          <source>MSub modcap</source>
+          <target>MSub modcap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapLang Row Ext - Change MSub - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2113527871 - Field 3939861283 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A</source>
+          <target state="translated">A [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 1 - Field A - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2113527871 - Field 4200184881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No.</source>
+          <target state="translated">No. [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 1 - Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2113527871 - Field 4251930123 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P1</source>
+          <target state="translated">P1 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 1 - Field P1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2113527871 - Field 1870052678 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P2</source>
+          <target state="translated">P2 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 1 - Field P2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2113527871 - Field 1232356061 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P3</source>
+          <target state="translated">P3 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 1 - Field P3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2113527871 - Field 2338840272 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P4</source>
+          <target state="translated">P4 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 1 - Field P4 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2113527871 - Field 1701143655 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P5</source>
+          <target state="translated">P5 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 1 - Field P5 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2113527871 - Field 3614233506 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P6</source>
+          <target state="translated">P6 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 1 - Field P6 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2113527871 - Field 2976536889 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P7</source>
+          <target state="translated">P7 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 1 - Field P7 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2113527871 - Field 4083021100 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P8</source>
+          <target state="translated">P8 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 1 - Field P8 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4026617722 - Field 3939861283 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A</source>
+          <target state="translated">A [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 2 - Field A - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4026617722 - Field 1557983838 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>B</source>
+          <target state="translated">B [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 2 - Field B - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4026617722 - Field 4200184881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No.</source>
+          <target state="translated">No. [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 2 - Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4026617722 - Field 4251930123 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P1</source>
+          <target state="translated">P1 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 2 - Field P1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4026617722 - Field 1870052678 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P2</source>
+          <target state="translated">P2 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 2 - Field P2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4026617722 - Field 1232356061 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P3</source>
+          <target state="translated">P3 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 2 - Field P3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4026617722 - Field 2338840272 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P4</source>
+          <target state="translated">P4 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 2 - Field P4 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4026617722 - Field 1701143655 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P5</source>
+          <target state="translated">P5 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 2 - Field P5 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4026617722 - Field 3614233506 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P6</source>
+          <target state="translated">P6 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 2 - Field P6 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4026617722 - Field 2976536889 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P7</source>
+          <target state="translated">P7 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 2 - Field P7 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4026617722 - Field 4083021100 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P8</source>
+          <target state="translated">P8 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 2 - Field P8 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 3939861283 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A</source>
+          <target state="translated">A [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field A - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 1557983838 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>B</source>
+          <target state="translated">B [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field B - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 2026771432 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>D</source>
+          <target state="translated">D [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field D - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 4200184881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No.</source>
+          <target state="translated">No. [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 4251930123 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P1</source>
+          <target state="translated">P1 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field P1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 1870052678 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P2</source>
+          <target state="translated">P2 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field P2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 1232356061 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P3</source>
+          <target state="translated">P3 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field P3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 2338840272 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P4</source>
+          <target state="translated">P4 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field P4 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 1701143655 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P5</source>
+          <target state="translated">P5 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field P5 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 3614233506 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P6</source>
+          <target state="translated">P6 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field P6 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 2976536889 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P7</source>
+          <target state="translated">P7 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field P7 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3388921105 - Field 4083021100 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>P8</source>
+          <target state="translated">P8 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Cnt 3 - Field P8 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1859680475 - Field 3516587313 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapU cap</source>
+          <target state="translated">CapU cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Lang - Field CapU - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1859680475 - Field 2782469992 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapU3 cap</source>
+          <target state="translated">CapU3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Lang - Field CapU3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1859680475 - Field 4200184881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No.</source>
+          <target state="translated">No. [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Lang - Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1859680475 - Field 975309897 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoneU</source>
+          <target state="translated">NoneU [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Lang - Field NoneU - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1859680475 - Field 551208864 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NoneU3</source>
+          <target state="translated">NoneU3 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Lang - Field NoneU3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 160627653 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg Line</source>
+          <target state="translated">CapPg Line [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Line - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 160627653 - Field 804007701 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>pCP cap</source>
+          <target state="translated">pCP cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Line - Field CP - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 160627653 - Field 3320823955 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line</source>
+          <target state="translated">Line [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Line - Field Line No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 160627653 - Field 1202756401 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>pLS cap</source>
+          <target state="translated">pLS cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Line - Field LS - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 160627653 - Field 4200184881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No</source>
+          <target state="translated">No [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Line - Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 160627653 - Field 176614981 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>pX3 cap</source>
+          <target state="translated">pX3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Line - Field X3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 160627653 - Field 100736031 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>pXE cap</source>
+          <target state="translated">pXE cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Line - Field XE - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 160627653 - Field 2820431522 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>pXN cap</source>
+          <target state="translated">pXN cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Line - Field XN - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 160627653 - Field 1245159717 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>pXS cap</source>
+          <target state="translated">pXS cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Line - Field XS - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 160627653 - Field 2351643928 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>pXT cap</source>
+          <target state="translated">pXT cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Line - Field XT - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 387764873 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg Row</source>
+          <target state="translated">CapPg Row [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Row - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 387764873 - Field 804007701 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>rCP cap</source>
+          <target state="translated">rCP cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Row - Field CP - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 387764873 - Field 3320823955 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Line</source>
+          <target state="translated">Line [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Row - Field Line No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 387764873 - Field 1202756401 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>rLS cap</source>
+          <target state="translated">rLS cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Row - Field LS - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 387764873 - Field 4200184881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>No</source>
+          <target state="translated">No [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Row - Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 387764873 - Field 176614981 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>rX3 cap</source>
+          <target state="translated">rX3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Row - Field X3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 387764873 - Field 100736031 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>rXE cap</source>
+          <target state="translated">rXE cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Row - Field XE - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 387764873 - Field 2820431522 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>rXN cap</source>
+          <target state="translated">rXN cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Row - Field XN - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 387764873 - Field 1245159717 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>rXS cap</source>
+          <target state="translated">rXS cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Row - Field XS - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 387764873 - Field 2351643928 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>rXT cap</source>
+          <target state="translated">rXT cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapPg Row - Field XT - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapSrc Row</source>
+          <target state="translated">CapSrc Row [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 4033001527 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CL2 cap</source>
+          <target state="translated">CL2 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CL2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 375730848 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CL3 cap</source>
+          <target state="translated">CL3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CL3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 3879418467 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CL3e cap</source>
+          <target state="translated">CL3e cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CL3e - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 2166418014 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CLEmpty cap</source>
+          <target state="translated">CLEmpty cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CLEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 2559388559 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CLNone cap</source>
+          <target state="translated">CLNone cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CLNone - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 1091793445 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CLSub cap</source>
+          <target state="translated">CLSub cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CLSub - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 2353207450 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CLSubE cap</source>
+          <target state="translated">CLSubE cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CLSubE - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 127901566 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CLText cap</source>
+          <target state="translated">CLText cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CLText - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 1012561427 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CPlain cap</source>
+          <target state="translated">CPlain cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CPlain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 1845524043 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CX2 cap</source>
+          <target state="translated">CX2 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CX2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 2483220660 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CX3 cap</source>
+          <target state="translated">CX3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CX3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 3717719375 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CX3e cap</source>
+          <target state="translated">CX3e cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CX3e - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 2270051370 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CXEmpty cap</source>
+          <target state="translated">CXEmpty cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CXEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 1164024291 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CXNone cap</source>
+          <target state="translated">CXNone cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CXNone - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 1333312785 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CXSub cap</source>
+          <target state="translated">CXSub cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CXSub - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 2272206510 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CXSubE cap</source>
+          <target state="translated">CXSubE cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CXSubE - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 4005044394 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CXText cap</source>
+          <target state="translated">CXText cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field CXText - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 924417272 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NL3e</source>
+          <target state="translated">NL3e [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field NL3e - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 292280617 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NLEmpty</source>
+          <target state="translated">NLEmpty [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field NLEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 2139760533 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NLSubE</source>
+          <target state="translated">NLSubE [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field NLSubE - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 4200184881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapSrc No</source>
+          <target state="translated">CapSrc No [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 3352052152 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NPlain</source>
+          <target state="translated">NPlain [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field NPlain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 1086116364 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NX3e</source>
+          <target state="translated">NX3e [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field NX3e - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 1863848285 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NXEmpty</source>
+          <target state="translated">NXEmpty [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field NXEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2034985198 - Field 1109393857 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>NXSubE</source>
+          <target state="translated">NXSubE [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Row - Field NXSubE - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapSrc Seq</source>
+          <target state="translated">CapSrc Seq [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 2184821358 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>A3 cap</source>
+          <target state="translated">A3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field A3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 1998761212 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>AQ cap</source>
+          <target state="translated">AQ cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field AQ - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 3105245423 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>AT cap</source>
+          <target state="translated">AT cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field AT - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 1325946118 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>AX3 cap</source>
+          <target state="translated">AX3 cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field AX3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 3256187092 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>AXQ cap</source>
+          <target state="translated">AXQ cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field AXQ - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 67704007 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>AXT cap</source>
+          <target state="translated">AXT cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field AXT - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 4200184881 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapSrc Seq No</source>
+          <target state="translated">CapSrc Seq No [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field No. - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 3122099614 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SA cap</source>
+          <target state="translated">SA cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SA - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 1209009763 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SB cap</source>
+          <target state="translated">SB cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SB - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 1846706380 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SC cap</source>
+          <target state="translated">SC cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SC - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 4228583825 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SD cap</source>
+          <target state="translated">SD cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SD - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 571313146 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SE cap</source>
+          <target state="translated">SE cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SE - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 2953190591 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SF cap</source>
+          <target state="translated">SF cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SF - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 3590887208 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SG cap</source>
+          <target state="translated">SG cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SG - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 3291008637 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SH cap</source>
+          <target state="translated">SH cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SH - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 3928705254 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SI cap</source>
+          <target state="translated">SI cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SI - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 2015615403 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SJ cap</source>
+          <target state="translated">SJ cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SJ - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 2653312020 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SK cap</source>
+          <target state="translated">SK cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SK - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 740222169 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SL cap</source>
+          <target state="translated">SL cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SL - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 1377918786 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SM cap</source>
+          <target state="translated">SM cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SM - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 3759796231 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SN cap</source>
+          <target state="translated">SN cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SN - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 271434575 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SV cap</source>
+          <target state="translated">SV cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SV - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1133871385 - Field 609252621 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>SX cap</source>
+          <target state="translated">SX cap [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Seq - Field SX - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2364686643 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapSrc Target</source>
+          <target state="translated">CapSrc Target [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Target - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2364686643 - Field 3004954119 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapSrc Code</source>
+          <target state="translated">CapSrc Code [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT CapSrc Target - Field Code - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1661441450 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C0</source>
+          <target state="translated">CapPg C0 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C0 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1023744833 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C1</source>
+          <target state="translated">CapPg C1 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3235478091 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C1Act</source>
+          <target state="translated">CapPg C1Act [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C1Act - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1669038834 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C1x1</source>
+          <target state="translated">CapPg C1x1 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C1x1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4043318895 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C3</source>
+          <target state="translated">CapPg C3 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 304531885 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C3Act</source>
+          <target state="translated">CapPg C3Act [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C3Act - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1965207356 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C3Grp</source>
+          <target state="translated">CapPg C3Grp [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C3Grp - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1944835812 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C3Hid</source>
+          <target state="translated">CapPg C3Hid [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C3Hid - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2128466036 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C3Lines</source>
+          <target state="translated">CapPg C3Lines [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C3Lines - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2194507081 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C3None</source>
+          <target state="translated">CapPg C3None [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C3None - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1428754180 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C3Var</source>
+          <target state="translated">CapPg C3Var [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C3Var - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1513614496 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C3x1</source>
+          <target state="translated">CapPg C3x1 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C3x1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2789007730 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C3x3</source>
+          <target state="translated">CapPg C3x3 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C3x3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2468047090 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C8</source>
+          <target state="translated">CapPg C8 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C8 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2064924036 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C8Act</source>
+          <target state="translated">CapPg C8Act [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C8Act - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3856965505 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C8x1</source>
+          <target state="translated">CapPg C8x1 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C8x1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2581572271 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg C8x3</source>
+          <target state="translated">CapPg C8x3 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg C8x3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3905571587 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg Card</source>
+          <target state="translated">CapPg Card [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg Card - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4052151667 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg CardP</source>
+          <target state="translated">CapPg CardP [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg CardP - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 908899370 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg CardPart</source>
+          <target state="translated">CapPg CardPart [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg CardPart - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1881533905 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg Confirm</source>
+          <target state="translated">CapPg Confirm [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg Confirm - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2464249582 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg Document</source>
+          <target state="translated">CapPg Document [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg Document - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3610623068 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg L1</source>
+          <target state="translated">CapPg L1 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg L1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 591049006 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg L3</source>
+          <target state="translated">CapPg L3 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg L3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3779532091 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg L8</source>
+          <target state="translated">CapPg L8 [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg L8 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3142024495 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg Lang Card</source>
+          <target state="translated">CapPg Lang Card [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg Lang Card - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 2354539057 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg List</source>
+          <target state="translated">CapPg List [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg List - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 595198556 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg ListPart</source>
+          <target state="translated">CapPg ListPart [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg ListPart - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3747713151 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg ListPlus</source>
+          <target state="translated">CapPg ListPlus [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg ListPlus - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4135683086 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg Navigate</source>
+          <target state="translated">CapPg Navigate [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg Navigate - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 699375206 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg RoleC</source>
+          <target state="translated">CapPg RoleC [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg RoleC - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3668591114 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg StdDialog</source>
+          <target state="translated">CapPg StdDialog [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg StdDialog - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 3694839117 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapPg Worksheet</source>
+          <target state="translated">CapPg Worksheet [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapPg Worksheet - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapSrc Card</source>
+          <target state="translated">CapSrc Card [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 686284670 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCL2 own</source>
+          <target state="translated">OCL2 own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCL2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 48588053 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCL3 own</source>
+          <target state="translated">OCL3 own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCL3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 1599433258 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCL3e own</source>
+          <target state="translated">OCL3e own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCL3e - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 3745467783 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCLEmpty own</source>
+          <target state="translated">OCLEmpty own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCLEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 4093590910 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCLNone own</source>
+          <target state="translated">OCLNone own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCLNone - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 4109334336 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCLSub own</source>
+          <target state="translated">OCLSub own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCLSub - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 452442275 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCLSubE own</source>
+          <target state="translated">OCLSubE own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCLSubE - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 80076543 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCLText own</source>
+          <target state="translated">OCLText own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCLText - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 1586094922 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCPlain own</source>
+          <target state="translated">OCPlain own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCPlain - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 2873762154 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCX2 own</source>
+          <target state="translated">OCX2 own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCX2 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 2236065537 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCX3 own</source>
+          <target state="translated">OCX3 own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCX3 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 1761132350 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCX3e own</source>
+          <target state="translated">OCX3e own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCX3e - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 130774459 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCXEmpty own</source>
+          <target state="translated">OCXEmpty own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCXEmpty - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 1235564586 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCXNone own</source>
+          <target state="translated">OCXNone own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCXNone - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 1751513876 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCXSub own</source>
+          <target state="translated">OCXSub own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCXSub - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 1110979535 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCXSubE own</source>
+          <target state="translated">OCXSubE own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCXSubE - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 1880860872 - Control 549679379 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>OCXText own</source>
+          <target state="translated">OCXText own [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Card - Control OCXText - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 4267294981 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>CapSrc Seq Card</source>
+          <target state="translated">CapSrc Seq Card [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT CapSrc Seq Card - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 3300645804 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve" al-object-target="PageExtension 3300645804">
+          <source>pageext global</source>
+          <target state="translated">pageext global [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension LT CapSrc Ship Page Ext - NamedType GlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="PageExtension 3300645804 - Method 980559911 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve" al-object-target="PageExtension 3300645804">
+          <source>pageext local</source>
+          <target state="translated">pageext local [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">PageExtension LT CapSrc Ship Page Ext - Method LTCapSrcLabels - NamedType LocalLbl</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 827157092 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve" al-object-target="TableExtension 827157092">
+          <source>only tabext global</source>
+          <target state="translated">only tabext global [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapSrc Agent Ext - NamedType GlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 827157092 - Method 3416378259 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve" al-object-target="TableExtension 827157092">
+          <source>only tabext local</source>
+          <target state="translated">only tabext local [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapSrc Agent Ext - Method LTCapSrcOnlyLabels - NamedType LocalLbl</note>
+        </trans-unit>
+        <trans-unit id="ReportExtension 1997183261 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve" al-object-target="ReportExtension 1997183261">
+          <source>only repext global</source>
+          <target state="translated">only repext global [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">ReportExtension LT CapSrc Quote Ext - NamedType GlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="ReportExtension 1997183261 - Method 3416378259 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve" al-object-target="ReportExtension 1997183261">
+          <source>only repext local</source>
+          <target state="translated">only repext local [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">ReportExtension LT CapSrc Quote Ext - Method LTCapSrcOnlyLabels - NamedType LocalLbl</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 1449766357 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve" al-object-target="TableExtension 1449766357">
+          <source>tabext global</source>
+          <target state="translated">tabext global [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapSrc Ship Ext - NamedType GlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="TableExtension 1449766357 - Method 980559911 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve" al-object-target="TableExtension 1449766357">
+          <source>tabext local</source>
+          <target state="translated">tabext local [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">TableExtension LT CapSrc Ship Ext - Method LTCapSrcLabels - NamedType LocalLbl</note>
+        </trans-unit>
+        <trans-unit id="ReportExtension 3559056116 - NamedType 2894774779" size-unit="char" translate="yes" xml:space="preserve" al-object-target="ReportExtension 3559056116">
+          <source>repext global</source>
+          <target state="translated">repext global [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">ReportExtension LT CapSrc Inv Ext - NamedType GlobalLbl</note>
+        </trans-unit>
+        <trans-unit id="ReportExtension 3559056116 - Method 980559911 - NamedType 3516055481" size-unit="char" translate="yes" xml:space="preserve" al-object-target="ReportExtension 3559056116">
+          <source>repext local</source>
+          <target state="translated">repext local [NL]</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">ReportExtension LT CapSrc Inv Ext - Method LTCapSrcLabels - NamedType LocalLbl</note>
+        </trans-unit>
       </group>
     </body>
   </file>

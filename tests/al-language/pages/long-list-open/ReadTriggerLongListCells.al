@@ -8,9 +8,9 @@
 //   (the Item List shape of 7475); GoToKey with a lowercase Code key and with an Integer for a Code key on a list of 5 rows, from its
 //   first and its third row; on a Worksheet with only OnAfterGetRecord, OpenEdit then Next() with no First() before it, then a
 //   SetValue on a repeater control bound to a page variable with an OnValidate.
-//   Pinned nearby: pages/long-list-open/LastOnLongList.al (Last() on long lists of a page with only OnAfterGetRecord),
+//   Pinned nearby: datatypes/testpage/last/LastOnLongList.al (Last() on long lists of a page with only OnAfterGetRecord),
 //   pages/run-modal/P82TestPage.al:77 Navigation_GoToKey (lowercase and wrong-type keys on a list without row triggers),
-//   testpage/Y61GoToKeyEdges.al (a missing key on a list with OnAfterGetCurrRecord). Not pinned: the cells above.
+//   datatypes/testpage/gotokey/Y61GoToKeyEdges.al (a missing key on a list with OnAfterGetCurrRecord). Not pinned: the cells above.
 // Observed: the result of each move, the row shown after it and the log (R:<id> OnAfterGetRecord, C:<id> OnAfterGetCurrRecord,
 //   V:<id>/<value> the control's OnValidate), written as one text per step.
 // Result: Last() reads from row 20 to the end and stands on the last row, as on a page with only OnAfterGetRecord; GoToKey with a

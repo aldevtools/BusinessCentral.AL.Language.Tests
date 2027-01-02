@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Cross-app bases of the letter head cells (al-runner issue 6924, runner pull request 10995): reports with RDLCLayout and WordLayout,
 // DefaultLayout, EnableExternalImages and a request page whose OnInit sets a control. Three of them are extended by reportextensions
-// of the main app (tests/al-language/reports/extensions/RhlExtObjects.al); 87873 has no extension. All write to the SingleInstance
+// of the main app (tests/al-language/objects/report/general/RhlExtObjects.al); 87873 has no extension. All write to the SingleInstance
 // log 87874, which also holds the mode the request page handler of the test uses. Tests: the RHL_* cells at the end of codeunit
-// 97205 "LT OR RpExt Own Record" (tests/al-language/reports/extensions/W3RpExtRequestPage.al).
+// 97205 "LT OR RpExt Own Record" (tests/al-language/datatypes/report/data-type/W3RpExtRequestPage.al).
 
 // local object: the log the base reports here and their extensions in the main app both write to, so one log keeps the trigger order.
 codeunit 87874 "XA RHL Log"

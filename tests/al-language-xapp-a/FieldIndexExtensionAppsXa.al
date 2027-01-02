@@ -1,4 +1,4 @@
-// The tables of tests/al-language/recordref-fieldref/recordref/FieldIndexExtensionApps.al: cross-app fixtures B, C and D and the main test app add fields to them
+// The tables of tests/al-language/datatypes/recordref/fieldindex/FieldIndexExtensionApps.al: cross-app fixtures B, C and D and the main test app add fields to them
 // (al-runner issue 10886). The fields are declared out of the order of their numbers, and the key is not the first one. No code uses them.
 
 table 93970 "FIX XA Host BC"

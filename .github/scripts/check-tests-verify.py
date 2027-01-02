@@ -19,6 +19,11 @@ observer's ``Verify`` afterwards on every path on which it reached the
 An observer is any object with a procedure ``Expect`` that raises nothing and a
 procedure ``Verify`` that can raise. The name of the object does not matter.
 
+A ``Subtype = Test`` codeunit without any ``[Test]`` or ``[TestDataSource]``
+procedure is an error too: a test runner that runs the codeunit gets no result
+for it and reports that as a failure. ``NO_TEST_ON_PURPOSE`` lists the fixtures
+that have to be test codeunits; ci.yml leaves their ids out of the run.
+
 A second kind of finding is only a warning: a test that records no expectation
 and reaches no assertion at all.
 
@@ -57,6 +62,12 @@ DECLARATION = re.compile(
     r'(?:(codeunit|record|page|testpage|report|xmlport|query|interface)[ \t]+(?:' + NAME + r'\s*\.\s*)*('
     + NAME + r'))?')
 SOURCE_TABLE = re.compile(r'\bsourcetable\s*=\s*(?:' + NAME + r'\s*\.\s*)*(' + NAME + r')')
+TEST_SUBTYPE = re.compile(r'(?<![\w"])subtype\s*=\s*test\s*;')
+DATA_TEST = re.compile(r'\[\s*testdatasource\b')
+# codeunit 75020..75024: XObjectProps.al reads their TestType and RequiredTestIsolation. 54940: a test codeunit used as a
+# variable (ClearSharedCodeunitWalkShapesCall.al). A new entry also needs its id left out of codeunit_range in ci.yml.
+NO_TEST_ON_PURPOSE = frozenset(("lt x iso none", "lt x iso disabled", "lt x iso codeunit", "lt x iso function",
+                                "lt x iso default", "ws other test"))
 ATTRIBUTES = re.compile(r'((?:\[[^\n]*\]\s*)*)(?:(?:local|internal|protected)\s+)?$')
 HANDLERS = re.compile(r"handlerfunctions\s*\(\s*'([^'\n]*)'")
 TEST = re.compile(r'\[\s*test\s*\]')
@@ -122,6 +133,7 @@ class Proc:
         self.nargs = 0
         self.tree = ("seq", [])
         self.test = False
+        self.data_test = False
         self.handlers = []
         self.calls = []         # resolved targets: Proc, or (event, observer)
         self.asserts = False
@@ -137,6 +149,8 @@ class Obj:
         self.implements = []
         self.extends = None
         self.source_table = None
+        self.line = 0
+        self.test_codeunit = False
 
 
 def declare(text, into):
@@ -346,6 +360,8 @@ def read_file(path, app, text, names):
     for n, m in enumerate(starts):
         end = starts[n + 1].start() if n + 1 < len(starts) else len(low)
         obj = Obj(m.group(1), shown[m.start(2):m.end(2)], path, app)
+        obj.line = low.count("\n", 0, m.start()) + 1
+        obj.test_codeunit = obj.kind == "codeunit" and bool(TEST_SUBTYPE.search(low, m.end(), end))
         objects.append(obj)
         words = SEGMENT.findall(m.group(3))
         if "implements" in words:
@@ -368,6 +384,7 @@ def read_file(path, app, text, names):
             proc = Proc(unquote(name), line)
             proc.title = unquote(shown[head.end(1) - len(name):head.end(1)])
             proc.test = bool(TEST.search(attributes))
+            proc.data_test = bool(DATA_TEST.search(attributes))
             for found in HANDLERS.findall(attributes):
                 proc.handlers += [h.strip() for h in found.split(",") if h.strip()]
             obj.procs[proc.name].append(proc)
@@ -795,8 +812,22 @@ def parse_all(files):
     return [parsed[i] for i in range(len(files))]
 
 
+def without_a_test(parsed):
+    """-> {(path, line, object)} of the test codeunits with no test in any preprocessor reading."""
+    codeunits, tested = {}, set()
+    for readings in parsed:
+        for objects in readings:
+            for o in objects:
+                if o.test_codeunit and o.name not in NO_TEST_ON_PURPOSE:
+                    codeunits[(o.path, o.name)] = (o.path, o.line, o.title)
+                if any(p.test or p.data_test for procs in o.procs.values() for p in procs):
+                    tested.add((o.path, o.name))
+    return {found for key, found in codeunits.items() if key not in tested}
+
+
 def check(files):
-    """-> (unverified {(path, line, test, object): observer}, silent {...}, tests, observers)."""
+    """-> (unverified {(path, line, test, object): observer}, silent {...}, tests, observers,
+    test codeunits without a test {(path, line, object)})."""
     unverified = {}
     # Millions of small objects and no cycles worth collecting: the collector only costs time.
     gc.disable()
@@ -814,12 +845,12 @@ def check(files):
     silent = {key(t): None for t in quiet if key(t) not in asserted}
     tests = {key(t) for t in found}
     observers = {(o.path, o.name) for o in program.observers}
-    return unverified, silent, tests, observers
+    return unverified, silent, tests, observers, without_a_test(parsed)
 
 
 def main() -> int:
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
-    unverified, silent, tests, observers = check(load(root))
+    unverified, silent, tests, observers, empty = check(load(root))
 
     if not tests or not observers:
         print(f"::error::{len(tests)} test(s) and {len(observers)} observer(s) found under {root}: "
@@ -833,9 +864,13 @@ def main() -> int:
         print(f"::error file={path},line={line}::test {name} of \"{obj}\" reaches Expect of "
               f"\"{observer}\" and not its Verify on every such path, so the expectations are "
               f"never compared and the test is green whatever BC does. Call Verify().")
+    for path, line, obj in sorted(empty):
+        print(f"::error file={path},line={line}::\"{obj}\" is a test codeunit without a test: "
+              f"add a [Test] procedure, remove Subtype = Test, or delete the codeunit")
     print(f"{len(tests)} test(s), {len(observers)} observer(s): {len(unverified)} unverified "
-          f"(error), {len(silent)} without any assertion (warning)")
-    return 1 if unverified else 0
+          f"(error), {len(silent)} without any assertion (warning), {len(empty)} test codeunit(s) "
+          f"without a test (error)")
+    return 1 if unverified or empty else 0
 
 
 if __name__ == "__main__":
