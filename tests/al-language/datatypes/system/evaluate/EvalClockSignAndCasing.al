@@ -3,8 +3,9 @@
 // Fixtures used: Assert (codeunit 60021)
 // Facts: Evaluate of clock texts with mixed-case AM or PM into Time and DateTime, and of texts that start with a sign after the date
 //        of a DateTime text (al-runner issue 12410). Session language 1033 (restored).
-//        A '-' or '+' right after the date reads as a UTC offset of midnight (+12 hours with PM). The DateTime is then shifted by a
-//        server offset that AL cannot read, so those cells are asserted as a difference to the same date with '-0'.
+//        A '-' or '+' right after the date reads as a UTC offset (+12 hours with PM). The DateTime is then shifted by a
+//        server offset that AL cannot read, so those cells are asserted as a difference to the same date with '-0', which reads like
+//        '00:00 Z' of that date.
 // BC versions: 27, 28, 29
 
 codeunit 69910 "LT Eval Clock Sign Casing"
@@ -53,7 +54,7 @@ codeunit 69910 "LT Eval Clock Sign Casing"
 
     [Test]
     procedure Evaluate_DateTime_MinusAfterDate_ReadsAsNegativeUtcOffset()
-    // CLAIM: after a date, -H or -H:mm alone is midnight at that UTC offset, and PM after it adds 12 hours
+    // CLAIM: after a date, -H or -H:mm alone reads H:mm after 00:00 Z of the same date, and PM after it adds 12 more hours
     var
         Saved: Integer;
         Base: DateTime;
@@ -61,6 +62,7 @@ codeunit 69910 "LT Eval Clock Sign Casing"
         Saved := GlobalLanguage();
         GlobalLanguage(1033);
         Base := Read('06/15/25 -0');
+        AssertHours(Base, '06/15/25 00:00 Z', 0);
         AssertHours(Base, '06/15/25 -1', 1);
         AssertHours(Base, '06/15/25 -13', 13);
         AssertHours(Base, '06/15/25 -14', 14);
@@ -76,7 +78,7 @@ codeunit 69910 "LT Eval Clock Sign Casing"
 
     [Test]
     procedure Evaluate_DateTime_ClockNextToOffset_ReadsTheClockAtThatOffset()
-    // CLAIM: a clock after the offset is read at that offset, and a plus offset moves the value the other way
+    // CLAIM: a clock after a minus offset is read at that offset
     var
         Saved: Integer;
         Base: DateTime;
@@ -87,6 +89,19 @@ codeunit 69910 "LT Eval Clock Sign Casing"
         AssertHours(Base, '06/15/25 -02 9:05', 11 + 5 / 60);
         AssertHours(Base, '06/15/25 -02 9:05 PM', 23 + 5 / 60);
         AssertHours(Base, '06/15/25 -13 05 PM', 30);
+        GlobalLanguage(Saved);
+    end;
+
+    [Test]
+    procedure Evaluate_DateTime_PlusAfterDate_MovesTheValueTheOtherWay()
+    // CLAIM: after a date, +H reads H hours before the value of -0
+    var
+        Saved: Integer;
+        Base: DateTime;
+    begin
+        Saved := GlobalLanguage();
+        GlobalLanguage(1033);
+        Base := Read('06/15/25 -0');
         AssertHours(Base, '06/15/25 +1', -1);
         AssertHours(Base, '06/15/25 +14', -14);
         GlobalLanguage(Saved);
@@ -94,7 +109,7 @@ codeunit 69910 "LT Eval Clock Sign Casing"
 
     [Test]
     procedure Evaluate_DateTime_OffsetOutsideFourteenHours_IsRefused()
-    // CLAIM: offsets beyond 14 hours, and blanks or a second sign after the minus, are not read
+    // CLAIM: offsets beyond 14 hours are not read
     var
         Saved: Integer;
     begin
@@ -104,6 +119,17 @@ codeunit 69910 "LT Eval Clock Sign Casing"
         AssertStatementError('06/15/25 +15', 'Evaluate');
         AssertStatementError('06/15/25 -14:01', 'Evaluate');
         AssertStatementError('06/15/25 -23 PM', 'Evaluate');
+        GlobalLanguage(Saved);
+    end;
+
+    [Test]
+    procedure Evaluate_DateTime_BlankOrSecondSignAfterMinus_IsRefused()
+    // CLAIM: a blank or a second sign between the minus and the hours is not read
+    var
+        Saved: Integer;
+    begin
+        Saved := GlobalLanguage();
+        GlobalLanguage(1033);
         AssertStatementError('06/15/25 - 13 PM', 'Evaluate');
         AssertStatementError('06/15/25 --13 PM', 'Evaluate');
         GlobalLanguage(Saved);
