@@ -859,6 +859,7 @@ BC container. Run locally with the tools in `~/.al-tool-cache` it passes today w
 | 6328 to 6330 | AL0162 | A trigger name that no page has, in the request page of a reportextension (6328), a report (6329) and an XMLport (6330). |
 | 6530 | AL0440 | A codeunit procedure named `Run` without parameters: local, public, internal, with a return value, other case (al-runner 11754). |
 | 6531 | AL0155 | A codeunit global variable named `Run`, also in a test codeunit (al-runner 11754). |
+| 6540 to 6542 | AL0193, AL0133 | `CopyArray` from a Text array (6540) or a Variant array (6541) into an Integer array, and an Integer array passed for a `var` array parameter of Text or Variant (6542). |
 | 6600 | AL0379 | A quoted segment in a `using` line (al-runner 13049), eight lines; measured with AL 16.2, 17.0 and 18.1. |
 | 6601 to 6603 | AL0107, AL0104, AL0105, AL0111, AL0114, AL0124, AL0162, AL0198, AL0301 | a namespace segment named, unquoted, by one of 24 words (al-runner 13049), one position for each word and place: in the type of a variable, parameter, return value or element in 26 places (6601), after `extends`, `implements` and `customizes` (6602), in the object argument of a section and the enum of a table field (6603). One object per word and place, 1128 in all; measured with AL 16.2, 17.0 and 18.1. |
 | 6604, 6605 | AL0107, AL0104, AL0114, AL0124, AL0162, AL0198 | the same in the table of a report data item and an XMLport table element, 96 objects; the recovery of AL 16.2 and 17.0 (6604, `@until 28`) and of AL 18.1 (6605, `@from 29`). |

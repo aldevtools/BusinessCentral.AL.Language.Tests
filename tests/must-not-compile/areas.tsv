@@ -2982,6 +2982,9 @@ stem	area
 6330-xmlport-requestpage-unknown-trigger	xmlports
 6530-codeunit-procedure-named-run	codeunits
 6531-codeunit-global-var-named-run	codeunits
+6540-copyarray-integer-from-text	collections
+6541-copyarray-integer-from-variant	collections
+6542-array-param-other-element-type	collections
 6600-using-quoted-namespace-segment	language
 6601-type-namespace-segment-every-keyword	language
 6602-header-namespace-segment-every-keyword	language
