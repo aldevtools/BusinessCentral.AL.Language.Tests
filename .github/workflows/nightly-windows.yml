@@ -827,12 +827,12 @@ jobs:
             # Probe P-RC, filter and RecordRef cells (79430..79449, Rc21Fixture.al; AL Runner issue 9473): SetFilter, FindFirst and
             # RecordRef calls as the table access. Measured under 130450 only.
             @{ runner = '130450'; range = '79430..79449'; out = 'xunit-sequence-rc21-130450.xml' },
-            # Plain-row premise check (55800..55899, SqPlainRow.al; al-runner #9473): copies of the sequence cells with a plain
+            # Plain-row premise check (55830..55855, 55870..55887 and 55899, SqPlainRow.al; al-runner #9473): copies of the sequence cells with a plain
             # table row next to each sequence call; each cell codeunit asserts what its next test reads, "LT SQP Reader" (55899)
             # what a later test codeunit reads; the tests that say "fails on purpose" fail on purpose.
-            @{ runner = '130450'; range = '55800..55899'; out = 'xunit-sequence-plainrow-130450.xml' },
-            @{ runner = '61301'; range = '55800..55899'; out = 'xunit-sequence-plainrow-codeunit.xml' },
-            @{ runner = '61300'; range = '55800..55899'; out = 'xunit-sequence-plainrow-function.xml' },
+            @{ runner = '130450'; range = '55830..55855|55870..55887|55899'; out = 'xunit-sequence-plainrow-130450.xml' },
+            @{ runner = '61301'; range = '55830..55855|55870..55887|55899'; out = 'xunit-sequence-plainrow-codeunit.xml' },
+            @{ runner = '61300'; range = '55830..55855|55870..55887|55899'; out = 'xunit-sequence-plainrow-function.xml' },
             # Number sequences after a failed test with an earlier Commit() in the shapes of a partner test (80208..80232, SqRollbackNp.al;
             # AL Runner issue 10125): each cell codeunit's tests ending in b_FailsOnPurpose fail on purpose, test c asserts. Measured under 130450 only.
             @{ runner = '130450'; range = '80208..80232'; out = 'xunit-sequence-rollback-np-130450.xml' },
