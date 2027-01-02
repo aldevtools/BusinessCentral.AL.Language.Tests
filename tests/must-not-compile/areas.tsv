@@ -2993,6 +2993,7 @@ stem	area
 6608-subscriber-publisher-namespace-segment-every-keyword	language
 6609-list-first-namespace-segment-every-keyword	language
 6610-namespace-segment-every-position	language
+6611-table-before-a-field-every-keyword	language
 6620-namespace-segment-named-actions	language
 6621-namespace-segment-named-area	language
 6622-namespace-segment-named-begin	language
