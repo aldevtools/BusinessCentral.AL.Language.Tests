@@ -5,6 +5,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 ## Topics
 
 - (area folder itself): 289 AL files that are about the area as a whole or were not given a topic yet.
+- `array-element-row-change/`: SetValue on a control bound to an element of a page array whose OnValidate changes Rec in code, next to a plain page variable: which later step saves the row, per page type, page triggers and DelayedInsert (1 AL file).
 - `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s); where a Worksheet or List stands, and which read triggers run, after SetFilter with a dropped `=` text on a Boolean or Enum field (13 AL files).
 - `lifecycle/`: opening, closing and page variables (6 AL files).
 - `notifications-and-control-values/`: notification handlers, control values read as decimal or text, role center TestPage (3 AL files).
