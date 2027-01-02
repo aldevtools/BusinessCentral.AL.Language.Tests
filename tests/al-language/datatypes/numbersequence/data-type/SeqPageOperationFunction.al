@@ -12,6 +12,7 @@
 //   O3 Page.Run, closed by a PageHandler. O4 Page.RunModal, closed by a ModalPageHandler.
 // Test A draws, does the operation, draws again and inserts a row (O6, O7: two draws, a row). Tests B and C each read the rows and Current, then take a Next
 //   and insert a row. Z_Numbers and Z_Rows report, as in SeqRangeCommitFunction.al. In O5 the log shows no line for the Next of the action, only the gap.
+//   In O2 test A also reads the description, so the cell fails when the page wrote nothing.
 // Which isolation each CI leg gives these codeunits (SeqRangeCommitFunction.al and session-system/QuCommitIsolation.al explain it):
 //   - O1, O2, O5 to O8 on 28.5 and 29.0: Function. On 27.5: Codeunit, hence the BC28PLUS guard on the rows.
 //   - O3 and O4 have [HandlerFunctions], so every Linux leg runs them under 130450, with Codeunit isolation. Their numbers are no reading of Function
@@ -374,6 +375,8 @@ codeunit 57179 "SQPO O2 N"
         Cell.TakeNext();
         Cell.InsertRow();
         Cell.CloseDraw();
+        if PageRow.Description() <> 'changed' then
+            Error('the page did not change the row');
     end;
 
     [Test]
@@ -446,6 +449,8 @@ codeunit 57180 "SQPO O2 R"
         Cell.TakeRange(3);
         Cell.InsertRow();
         Cell.CloseDraw();
+        if PageRow.Description() <> 'changed' then
+            Error('the page did not change the row');
     end;
 
     [Test]
@@ -520,6 +525,8 @@ codeunit 57181 "SQPO O2 M"
         Cell.TakeNext();
         Cell.InsertRow();
         Cell.CloseDraw();
+        if PageRow.Description() <> 'changed' then
+            Error('the page did not change the row');
     end;
 
     [Test]
@@ -1459,7 +1466,7 @@ codeunit 86241 "SQPO O3 N"
 
     [Test]
     procedure Z_Numbers()
-    // CLAIM: no draw of an earlier test is undone beside Page.Run, closed by a PageHandler.
+    // CLAIM: no draw of an earlier test is undone beside Page.Run, closed by a PageHandler, under Codeunit isolation in CI.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1521,7 +1528,7 @@ codeunit 86242 "SQPO O3 R"
 
     [Test]
     procedure Z_Numbers()
-    // CLAIM: no draw of an earlier test is undone beside Page.Run, closed by a PageHandler.
+    // CLAIM: no draw of an earlier test is undone beside Page.Run, closed by a PageHandler, under Codeunit isolation in CI.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1585,7 +1592,7 @@ codeunit 86243 "SQPO O3 M"
 
     [Test]
     procedure Z_Numbers()
-    // CLAIM: no draw of an earlier test is undone beside Page.Run, closed by a PageHandler.
+    // CLAIM: no draw of an earlier test is undone beside Page.Run, closed by a PageHandler, under Codeunit isolation in CI.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1647,7 +1654,7 @@ codeunit 86244 "SQPO O4 N"
 
     [Test]
     procedure Z_Numbers()
-    // CLAIM: no draw of an earlier test is undone beside Page.RunModal, closed by a ModalPageHandler.
+    // CLAIM: no draw of an earlier test is undone beside Page.RunModal, closed by a ModalPageHandler, under Codeunit isolation in CI.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1709,7 +1716,7 @@ codeunit 86245 "SQPO O4 R"
 
     [Test]
     procedure Z_Numbers()
-    // CLAIM: no draw of an earlier test is undone beside Page.RunModal, closed by a ModalPageHandler.
+    // CLAIM: no draw of an earlier test is undone beside Page.RunModal, closed by a ModalPageHandler, under Codeunit isolation in CI.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1773,7 +1780,7 @@ codeunit 86246 "SQPO O4 M"
 
     [Test]
     procedure Z_Numbers()
-    // CLAIM: no draw of an earlier test is undone beside Page.RunModal, closed by a ModalPageHandler.
+    // CLAIM: no draw of an earlier test is undone beside Page.RunModal, closed by a ModalPageHandler, under Codeunit isolation in CI.
     var
         Observer: Codeunit "Probe Observer";
     begin
