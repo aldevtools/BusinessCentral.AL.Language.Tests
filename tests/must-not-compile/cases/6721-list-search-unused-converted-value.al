@@ -24,21 +24,14 @@
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
@@ -49,21 +42,8 @@
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'IndexOf'
-// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
@@ -86,12 +66,8 @@
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
@@ -102,11 +78,6 @@
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
@@ -116,9 +87,11 @@
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
-// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
@@ -189,7 +162,104 @@
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
+// @expect AL0192 | The return value must be used for the method 'Contains'
+// @expect AL0192 | The return value must be used for the method 'IndexOf'
+// @expect AL0192 | The return value must be used for the method 'LastIndexOf'
 // @expect AL0192 | The return value must be used for the method 'Contains'
 // @expect AL0192 | The return value must be used for the method 'IndexOf'
 // @expect AL0192 | The return value must be used for the method 'LastIndexOf'
@@ -315,10 +385,20 @@ codeunit 53923 "MNC LSU Converted"
         L0.IndexOf(E);
         L0.LastIndexOf(E);
         L1.Contains(I);
+        L1.IndexOf(I);
+        L1.LastIndexOf(I);
         L1.Contains(D);
+        L1.IndexOf(D);
+        L1.LastIndexOf(D);
         L1.Contains(Ch);
+        L1.IndexOf(Ch);
+        L1.LastIndexOf(Ch);
         L1.Contains(By);
+        L1.IndexOf(By);
+        L1.LastIndexOf(By);
         L1.Contains(Du);
+        L1.IndexOf(Du);
+        L1.LastIndexOf(Du);
         L1.Contains(O);
         L1.IndexOf(O);
         L1.LastIndexOf(O);
@@ -326,10 +406,20 @@ codeunit 53923 "MNC LSU Converted"
         L1.IndexOf(V);
         L1.LastIndexOf(V);
         L2.Contains(I);
+        L2.IndexOf(I);
+        L2.LastIndexOf(I);
         L2.Contains(BI);
+        L2.IndexOf(BI);
+        L2.LastIndexOf(BI);
         L2.Contains(Ch);
+        L2.IndexOf(Ch);
+        L2.LastIndexOf(Ch);
         L2.Contains(By);
+        L2.IndexOf(By);
+        L2.LastIndexOf(By);
         L2.Contains(Du);
+        L2.IndexOf(Du);
+        L2.LastIndexOf(Du);
         L2.Contains(O);
         L2.IndexOf(O);
         L2.LastIndexOf(O);
@@ -340,10 +430,20 @@ codeunit 53923 "MNC LSU Converted"
         L3.IndexOf(V);
         L3.LastIndexOf(V);
         L4.Contains(I);
+        L4.IndexOf(I);
+        L4.LastIndexOf(I);
         L4.Contains(BI);
+        L4.IndexOf(BI);
+        L4.LastIndexOf(BI);
         L4.Contains(D);
+        L4.IndexOf(D);
+        L4.LastIndexOf(D);
         L4.Contains(By);
+        L4.IndexOf(By);
+        L4.LastIndexOf(By);
         L4.Contains(Du);
+        L4.IndexOf(Du);
+        L4.LastIndexOf(Du);
         L4.Contains(O);
         L4.IndexOf(O);
         L4.LastIndexOf(O);
@@ -351,10 +451,20 @@ codeunit 53923 "MNC LSU Converted"
         L4.IndexOf(V);
         L4.LastIndexOf(V);
         L5.Contains(I);
+        L5.IndexOf(I);
+        L5.LastIndexOf(I);
         L5.Contains(BI);
+        L5.IndexOf(BI);
+        L5.LastIndexOf(BI);
         L5.Contains(D);
+        L5.IndexOf(D);
+        L5.LastIndexOf(D);
         L5.Contains(Ch);
+        L5.IndexOf(Ch);
+        L5.LastIndexOf(Ch);
         L5.Contains(Du);
+        L5.IndexOf(Du);
+        L5.LastIndexOf(Du);
         L5.Contains(O);
         L5.IndexOf(O);
         L5.LastIndexOf(O);
@@ -377,12 +487,20 @@ codeunit 53923 "MNC LSU Converted"
         L6.IndexOf(Lbl);
         L6.LastIndexOf(Lbl);
         L7.Contains(Ch);
+        L7.IndexOf(Ch);
+        L7.LastIndexOf(Ch);
         L7.Contains(V);
         L7.IndexOf(V);
         L7.LastIndexOf(V);
         L7.Contains(T);
+        L7.IndexOf(T);
+        L7.LastIndexOf(T);
         L7.Contains(G);
+        L7.IndexOf(G);
+        L7.LastIndexOf(G);
         L7.Contains(Lbl);
+        L7.IndexOf(Lbl);
+        L7.LastIndexOf(Lbl);
         L8.Contains(V);
         L8.IndexOf(V);
         L8.LastIndexOf(V);
@@ -393,10 +511,20 @@ codeunit 53923 "MNC LSU Converted"
         L10.IndexOf(V);
         L10.LastIndexOf(V);
         L11.Contains(I);
+        L11.IndexOf(I);
+        L11.LastIndexOf(I);
         L11.Contains(BI);
+        L11.IndexOf(BI);
+        L11.LastIndexOf(BI);
         L11.Contains(D);
+        L11.IndexOf(D);
+        L11.LastIndexOf(D);
         L11.Contains(Ch);
+        L11.IndexOf(Ch);
+        L11.LastIndexOf(Ch);
         L11.Contains(By);
+        L11.IndexOf(By);
+        L11.LastIndexOf(By);
         L11.Contains(O);
         L11.IndexOf(O);
         L11.LastIndexOf(O);
@@ -407,9 +535,17 @@ codeunit 53923 "MNC LSU Converted"
         L12.IndexOf(V);
         L12.LastIndexOf(V);
         L12.Contains(T);
+        L12.IndexOf(T);
+        L12.LastIndexOf(T);
         L12.Contains(C);
+        L12.IndexOf(C);
+        L12.LastIndexOf(C);
         L12.Contains(Lbl);
+        L12.IndexOf(Lbl);
+        L12.LastIndexOf(Lbl);
         L13.Contains(I);
+        L13.IndexOf(I);
+        L13.LastIndexOf(I);
         L13.Contains(O);
         L13.IndexOf(O);
         L13.LastIndexOf(O);
@@ -480,7 +616,11 @@ codeunit 53923 "MNC LSU Converted"
         L35.IndexOf(V);
         L35.LastIndexOf(V);
         L36.Contains(T);
+        L36.IndexOf(T);
+        L36.LastIndexOf(T);
         L36.Contains(C);
+        L36.IndexOf(C);
+        L36.LastIndexOf(C);
         L37.Contains(V);
         L37.IndexOf(V);
         L37.LastIndexOf(V);

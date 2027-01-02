@@ -861,6 +861,6 @@ BC container. Run locally with the tools in `~/.al-tool-cache` it passes today w
 | 6531 | AL0155 | A codeunit global variable named `Run`, also in a test codeunit (al-runner 11754). |
 | 6540 to 6542 | AL0193, AL0133 | `CopyArray` from a Text array (6540) or a Variant array (6541) into an Integer array, and an Integer array passed for a `var` array parameter of Text or Variant (6542). |
 | 6720 to 6724 | AL0192 | `List.Contains`, `IndexOf` and `LastIndexOf` as a statement, the result not used: every element type (6720), values of another type that convert (6721), every kind of receiver (6722), every place a statement can stand (6723), every object and routine kind (6724) (al-runner 12930). |
-| 6725 | AL0133 | The same statement for a value that does not convert to the element type: AL0133 alone (al-runner 12930). |
+| 6725 | AL0133 | The same statement for a value that does not convert to the element type (a Text, an Action, a PromptMode and a TextEncoding in a List of Integer): AL0133 alone (al-runner 12930). |
 
 Legacy Statistics compatibility: cases 2971 (extension anchor, AL0271) and 2972 (TestPage member, AL0132) apply from BC29. The public replacements are SalesOrderStatistics and SalesStatistics.
