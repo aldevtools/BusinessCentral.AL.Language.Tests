@@ -15,6 +15,9 @@
 //   both sizes); GoTo after Rec.Get on 65 rows only (45 rows leave no row unread below).
 // Not measured: a part, a modal page, a filtered or descending view, an editable list, OnNextRecord, Rec.Get or a GoTo
 //   after it following 20 Next().
+// Results, the same on 27.5, 28.5 and 29.0: a property read keeps the unread rows (a Caption read right after the open
+//   reads the next block); every action that runs to its end reads the list again the same way, whatever it does; after an
+//   action that raises, the next move reads the list again; a GoTo with rows unread above reads them first.
 // BC versions: 27, 28, 29
 
 table 69442 "LT TE Call Row"
@@ -351,7 +354,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|1|');
+        Observer.Expect('4move', '1|65|R20..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -366,7 +374,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Observer.Observe('3call', Format(P."No.".Enabled(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|1|');
+        Observer.Expect('4move', '0|65|19:20:R19..40;39:40:R39..60;59:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -384,7 +395,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|21|');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -400,7 +417,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Observer.Observe('3call', Format(P."No.".Enabled(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Steps(P, 'Next', 46, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|21|');
+        Observer.Expect('4move', '0|45|19:40:R39..45;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -418,7 +439,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|21|');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -434,7 +461,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Observer.Observe('3call', Format(P."No.".Enabled(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '1|21|');
+        Observer.Expect('4move', '0|65|19:40:R39..60;39:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -451,7 +482,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', 'No.|1|R20..40;');
+        Observer.Expect('4move', '1|65|R1;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -466,7 +502,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Observer.Observe('3call', P."No.".Caption() + '|' + P."No.".Value() + '|' + Trace.Take());
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', 'No.|1|R20..40;');
+        Observer.Expect('4move', '0|65|39:40:R39..60;59:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -484,7 +523,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', 'No.|21|');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -500,7 +545,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Observer.Observe('3call', P."No.".Caption() + '|' + P."No.".Value() + '|' + Trace.Take());
         Steps(P, 'Next', 46, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', 'No.|21|');
+        Observer.Expect('4move', '0|45|19:40:R39..45;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -518,7 +567,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', 'No.|21|');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -534,7 +589,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Observer.Observe('3call', P."No.".Caption() + '|' + P."No.".Value() + '|' + Trace.Take());
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', 'No.|21|');
+        Observer.Expect('4move', '0|65|19:40:R39..60;39:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -551,7 +610,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '0|1|');
+        Observer.Expect('4move', '1|65|R20..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -566,7 +630,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Observer.Observe('3call', Format(P."No.".Editable(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '0|1|');
+        Observer.Expect('4move', '0|65|19:20:R19..40;39:40:R39..60;59:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -584,7 +651,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '0|21|');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -600,7 +673,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Observer.Observe('3call', Format(P."No.".Editable(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Steps(P, 'Next', 46, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '0|21|');
+        Observer.Expect('4move', '0|45|19:40:R39..45;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -618,7 +695,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '0|21|');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -634,7 +717,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Observer.Observe('3call', Format(P."No.".Editable(), 0, 2) + '|' + P."No.".Value() + '|' + Trace.Take());
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '0|21|');
+        Observer.Expect('4move', '0|65|19:40:R39..60;39:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -652,7 +739,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|65|R20..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -668,7 +760,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '0|65|19:20:R19..40;39:40:R39..60;59:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -687,7 +782,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -704,7 +805,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 46, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '0|45|19:40:R39..45;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -723,7 +828,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -740,7 +851,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '0|65|19:40:R39..60;39:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -758,7 +873,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|65|R20..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -774,7 +894,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '0|65|19:20:R19..40;39:40:R39..60;59:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -793,7 +916,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -810,7 +939,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 46, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '0|45|19:40:R39..45;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -829,7 +962,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -846,7 +985,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '0|65|19:40:R39..60;39:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -864,7 +1007,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|65|R20..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -880,7 +1028,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '0|65|19:20:R19..40;39:40:R39..60;59:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -899,7 +1050,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -916,7 +1073,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 46, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '0|45|19:40:R39..45;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -935,7 +1096,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -952,7 +1119,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '0|65|19:40:R39..60;39:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -970,7 +1141,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|65|R20..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -986,7 +1162,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '0|65|19:20:R19..40;39:40:R39..60;59:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1005,7 +1184,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1022,7 +1207,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 46, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '0|45|19:40:R39..45;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1041,7 +1230,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1058,7 +1253,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '0|65|19:40:R39..60;39:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1077,7 +1276,14 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3error|text', 'LT TE Call fail');
+        Observer.Expect('3error|code', 'TestWrapped:Dialog');
+        Observer.Expect('3call', '1|R1;');
+        Observer.Expect('4move', '1|65|R20..65;R65..45;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1094,7 +1300,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3error|text', 'LT TE Call fail');
+        Observer.Expect('3error|code', 'TestWrapped:Dialog');
+        Observer.Expect('3call', '1|R1;');
+        Observer.Expect('4move', '0|65|1:2:R2;R2..21;R2..1;20:21:R20..41;40:41:R40..61;60:61:R60..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1114,7 +1325,15 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3error|text', 'LT TE Call fail');
+        Observer.Expect('3error|code', 'TestWrapped:Dialog');
+        Observer.Expect('3call', '21|R21;R21;');
+        Observer.Expect('4move', '1|45|R40..45;R45..25;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1132,7 +1351,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 46, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3error|text', 'LT TE Call fail');
+        Observer.Expect('3error|code', 'TestWrapped:Dialog');
+        Observer.Expect('3call', '21|R21;R21;');
+        Observer.Expect('4move', '0|45|1:22:R22;R22..41;R22..2;20:41:R40..45;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1152,7 +1377,15 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3error|text', 'LT TE Call fail');
+        Observer.Expect('3error|code', 'TestWrapped:Dialog');
+        Observer.Expect('3call', '21|R21;R21;');
+        Observer.Expect('4move', '1|65|R40..65;R65..45;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1170,7 +1403,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3error|text', 'LT TE Call fail');
+        Observer.Expect('3error|code', 'TestWrapped:Dialog');
+        Observer.Expect('3call', '21|R21;R21;');
+        Observer.Expect('4move', '0|65|1:22:R22;R22..41;R22..2;20:41:R40..61;40:61:R60..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1187,7 +1426,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '0|1|R19..40;R39..60;R59..65;');
+        Observer.Expect('4move', '1|65|');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1202,7 +1446,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         GoToKey(P, 999, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '0|1|R19..40;R39..60;R59..65;');
+        Observer.Expect('4move', '0|65|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1220,7 +1467,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '0|21|R39..45;');
+        Observer.Expect('4move', '1|45|');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1236,7 +1489,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         GoToKey(P, 999, '3call');
         Steps(P, 'Next', 46, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '0|21|R39..45;');
+        Observer.Expect('4move', '0|45|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1254,7 +1511,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '0|21|R39..60;R59..65;');
+        Observer.Expect('4move', '1|65|');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1270,7 +1533,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         GoToKey(P, 999, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '0|21|R39..60;R59..65;');
+        Observer.Expect('4move', '0|65|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1288,7 +1555,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|65|R20..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1305,7 +1577,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'First', 1, '4move');
         Move(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|1|');
+        Observer.Expect('5move', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1321,7 +1597,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('4move', '0|65|19:20:R19..40;39:40:R39..60;59:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1339,7 +1618,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '20|R1;R20;R20..39;R20..1;');
+        Observer.Expect('4move', '1|65|R20;R39..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1356,7 +1640,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'First', 1, '4move');
         Move(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '20|R1;R20;R20..39;R20..1;');
+        Observer.Expect('4move', '1|1|');
+        Observer.Expect('5move', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1372,7 +1660,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '20|R1;R20;R20..39;R20..1;');
+        Observer.Expect('4move', '0|65|19:39:R38..59;39:59:R58..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1390,7 +1681,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '21|R1;R21;R21..40;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1407,7 +1703,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'First', 1, '4move');
         Move(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '21|R1;R21;R21..40;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|1|');
+        Observer.Expect('5move', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1423,7 +1723,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '21|R1;R21;R21..40;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '0|65|19:40:R39..60;39:60:R59..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1441,7 +1744,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '22|R1;R22;R22..41;R22;R22..41;R22..2;');
+        Observer.Expect('4move', '1|65|R22;R41..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1458,7 +1766,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'First', 1, '4move');
         Move(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '22|R1;R22;R22..41;R22;R22..41;R22..2;');
+        Observer.Expect('4move', '1|1|R22;R2..1;');
+        Observer.Expect('5move', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1474,7 +1786,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '22|R1;R22;R22..41;R22;R22..41;R22..2;');
+        Observer.Expect('4move', '0|65|19:41:R40..61;39:61:R60..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1492,7 +1807,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..49;R30;R30..49;R30..10;');
+        Observer.Expect('4move', '1|65|R30;R49..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1509,7 +1829,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'First', 1, '4move');
         Move(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..49;R30;R30..49;R30..10;');
+        Observer.Expect('4move', '1|1|R30;R10..1;');
+        Observer.Expect('5move', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1525,7 +1849,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..49;R30;R30..49;R30..10;');
+        Observer.Expect('4move', '0|65|19:49:R48..65;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1543,7 +1870,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '65|R1;R65;R65;R65..45;');
+        Observer.Expect('4move', '1|65|');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1560,7 +1892,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'First', 1, '4move');
         Move(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '65|R1;R65;R65;R65..45;');
+        Observer.Expect('4move', '1|1|R65;R45..1;');
+        Observer.Expect('5move', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1576,7 +1912,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 66, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '65|R1;R65;R65;R65..45;');
+        Observer.Expect('4move', '0|65|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1594,7 +1933,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..45;R30;R30..45;R30..10;');
+        Observer.Expect('4move', '1|45|');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1611,7 +1955,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'First', 1, '4move');
         Move(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..45;R30;R30..45;R30..10;');
+        Observer.Expect('4move', '1|1|R30;R10..1;');
+        Observer.Expect('5move', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1627,7 +1975,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 46, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..45;R30;R30..45;R30..10;');
+        Observer.Expect('4move', '0|45|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1645,7 +1996,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '45|R1;R45;R45;R45..25;');
+        Observer.Expect('4move', '1|45|');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1662,7 +2018,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'First', 1, '4move');
         Move(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '45|R1;R45;R45;R45..25;');
+        Observer.Expect('4move', '1|1|R45;R25..1;');
+        Observer.Expect('5move', '1|2|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1678,7 +2038,10 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Here(P, '3call');
         Steps(P, 'Next', 46, '4move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '45|R1;R45;R45;R45..25;');
+        Observer.Expect('4move', '0|45|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1695,7 +2058,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         GoToKey(P, 15, '4goto');
         Steps(P, 'Previous', 16, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..49;R30;R30..49;R30..10;');
+        Observer.Expect('4goto', '1|15|R30;R10..1;');
+        Observer.Expect('5move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1712,7 +2079,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         GoToRec(P, 15, '4goto');
         Steps(P, 'Previous', 16, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..49;R30;R30..49;R30..10;');
+        Observer.Expect('4goto', '1|15|R30;R10..1;');
+        Observer.Expect('5move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1729,7 +2100,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         GoToKey(P, 45, '4goto');
         Steps(P, 'Previous', 46, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..49;R30;R30..49;R30..10;');
+        Observer.Expect('4goto', '1|45|R30;R10..1;');
+        Observer.Expect('5move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1746,7 +2121,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         GoToRec(P, 45, '4goto');
         Steps(P, 'Previous', 46, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..49;R30;R30..49;R30..10;');
+        Observer.Expect('4goto', '1|45|R30;R10..1;');
+        Observer.Expect('5move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1763,7 +2142,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         GoToKey(P, 5, '4goto');
         Steps(P, 'Previous', 6, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..49;R30;R30..49;R30..10;');
+        Observer.Expect('4goto', '1|5|R30;R10..1;');
+        Observer.Expect('5move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1780,7 +2163,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         GoToRec(P, 5, '4goto');
         Steps(P, 'Previous', 6, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..49;R30;R30..49;R30..10;');
+        Observer.Expect('4goto', '1|5|R30;R10..1;');
+        Observer.Expect('5move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1797,7 +2184,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         GoToKey(P, 60, '4goto');
         Steps(P, 'Previous', 61, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..49;R30;R30..49;R30..10;');
+        Observer.Expect('4goto', '1|60|R30;R10..1;R48..65;');
+        Observer.Expect('5move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1814,7 +2205,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         GoToRec(P, 60, '4goto');
         Steps(P, 'Previous', 61, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '30|R1;R30;R30..49;R30;R30..49;R30..10;');
+        Observer.Expect('4goto', '1|60|R30;R10..1;R48..65;');
+        Observer.Expect('5move', '0|1|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1833,7 +2228,12 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;H;R1;R1..20;R1;');
+        Observer.Expect('4move', '1|65|R20..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1853,7 +2253,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;H;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1873,7 +2279,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;H;R21;R21..40;R21..1;');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1892,7 +2304,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|R1;R1;R1..20;R1;');
+        Observer.Expect('3state', '1');
+        Observer.Expect('4move', '1|65|R20..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1912,7 +2330,14 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('3state', '1');
+        Observer.Expect('4move', '1|45|R21;R40..45;');
+        Observer.Expect('5move', '0|45|');
+        Observer.Expect('6move', '1|44|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1932,7 +2357,14 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '5move');
         Move(P, 'Previous', 1, '6move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('2walk', '1|21|R19..40;');
+        Observer.Expect('3call', '21|R21;R21;R21;R21..40;R21..1;');
+        Observer.Expect('3state', '1');
+        Observer.Expect('4move', '1|65|R21;R40..65;');
+        Observer.Expect('5move', '0|65|');
+        Observer.Expect('6move', '1|64|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1948,7 +2380,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '4move');
         Move(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|20|R19..21;');
+        Observer.Expect('4move', '1|21|');
+        Observer.Expect('5move', '0|21|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1964,7 +2400,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '4move');
         Move(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|20|R19..40;');
+        Observer.Expect('4move', '1|21|');
+        Observer.Expect('5move', '1|22|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1980,7 +2420,11 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '4move');
         Move(P, 'Next', 1, '5move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3goto', '1|20|R19..40;');
+        Observer.Expect('4move', '1|21|');
+        Observer.Expect('5move', '1|22|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1998,7 +2442,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '6move');
         Move(P, 'Next', 1, '7move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|1|');
+        Observer.Expect('4move', '1|19|');
+        Observer.Expect('5move', '1|20|R19..40;');
+        Observer.Expect('6move', '1|21|');
+        Observer.Expect('7move', '1|22|');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2016,7 +2466,13 @@ codeunit 69449 "LT TE Temp List Call Tests"
         Move(P, 'Next', 1, '6move');
         Move(P, 'Next', 1, '7move');
         P.Close();
-        Observer.Finish();
+        Observer.Expect('open', '1|R1..20;R1;');
+        Observer.Expect('3call', '1|1|');
+        Observer.Expect('4move', '1|19|');
+        Observer.Expect('5move', '1|20|R19..40;');
+        Observer.Expect('6move', '1|21|');
+        Observer.Expect('7move', '1|22|');
+        Observer.Verify();
     end;
 
     [MessageHandler]
