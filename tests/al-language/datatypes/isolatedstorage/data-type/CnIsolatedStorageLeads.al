@@ -458,6 +458,101 @@ codeunit 84893 "LT CN SetEncrypted Len"
         Observer.Expect('len back', '1000');
         Observer.Verify();
     end;
+
+    local procedure SetSecretFails(Value: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Secret: SecretText;
+    begin
+        Secret := Value;
+        Clean();
+        asserterror IsolatedStorage.SetEncrypted('LTCNenc', Secret, DataScope::Module);
+        Observer.ObserveError('set');
+        Observer.Observe('contains', Format(IsolatedStorage.Contains('LTCNenc', DataScope::Module)));
+    end;
+
+    local procedure ExpectTooLong(var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Expect('set|text', 'Unable to encrypt data. The provided string is too long.');
+        Observer.Expect('set|code', 'EncryptionDataTooLong');
+        Observer.Expect('contains', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetEncrypted_214AsciiAndOneNonAscii_TooLong()
+    // CLAIM: 215 characters that are 216 UTF-8 bytes (214 'a' and one 'é') fail with EncryptionDataTooLong.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        SetFails(PadStr('', 214, 'a') + 'é', Observer);
+        ExpectTooLong(Observer);
+    end;
+
+    [Test]
+    procedure SetEncrypted_72ThreeByte_TooLong()
+    // CLAIM: 72 euro signs (216 UTF-8 bytes) fail with EncryptionDataTooLong.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        SetFails(PadStr('', 72, '€'), Observer);
+        ExpectTooLong(Observer);
+    end;
+
+    [Test]
+    procedure SetEncrypted_54FourByte_TooLong()
+    // CLAIM: 54 characters outside the BMP (U+1F600, 216 UTF-8 bytes) fail with EncryptionDataTooLong.
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: Text;
+        i: Integer;
+    begin
+        for i := 1 to 54 do
+            Value += '😀';
+        SetFails(Value, Observer);
+        ExpectTooLong(Observer);
+    end;
+
+    [Test]
+    procedure SetEncrypted_SecretText216Ascii_TooLong()
+    // CLAIM: a SecretText of 216 ASCII characters fails with EncryptionDataTooLong.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        SetSecretFails(PadStr('', 216, 'a'), Observer);
+        ExpectTooLong(Observer);
+    end;
+
+    [Test]
+    procedure SetEncrypted_SecretText108NonAscii_TooLong()
+    // CLAIM: a SecretText of 108 'é' (216 UTF-8 bytes) fails with EncryptionDataTooLong.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        SetSecretFails(PadStr('', 108, 'é'), Observer);
+        ExpectTooLong(Observer);
+    end;
+
+    [Test]
+    procedure SetEncrypted_216AsciiOverPlainKey_OldValueAfterRollback()
+    // CLAIM: after a SetEncrypted that fails as too long under asserterror (which rolls back to the last Commit), Get returns the plain value committed before; whether BC writes before the length check is not claimed.
+    var
+        Observer: Codeunit "Probe Observer";
+        Back: Text;
+    begin
+        Clean();
+        IsolatedStorage.Set('LTCNenc', 'old', DataScope::Module);
+        Commit();
+        asserterror IsolatedStorage.SetEncrypted('LTCNenc', PadStr('', 216, 'a'), DataScope::Module);
+        Observer.ObserveError('set');
+        Observer.Observe('get', Format(IsolatedStorage.Get('LTCNenc', DataScope::Module, Back)));
+        Observer.Observe('value', Back);
+        Clean();
+        Observer.Expect('set|text', 'Unable to encrypt data. The provided string is too long.');
+        Observer.Expect('set|code', 'EncryptionDataTooLong');
+        Observer.Expect('get', 'Yes');
+        Observer.Expect('value', 'old');
+        Observer.Verify();
+    end;
 }
 
 // Writer QB (corpus issue #669 item 55, the Get of a key the caller wrote): the caller writes the key in its test transaction, then the worker
