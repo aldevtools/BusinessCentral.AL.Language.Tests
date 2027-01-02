@@ -13,8 +13,8 @@
 //     raises an error;
 //   - failure: none, OnQueryClosePage raises, OnClosePage raises, OnClosePage asks a Confirm, OnModifyRecord raises;
 //   - beside: Nothing; a write of another table or the page's table, of the page's own row, committed, rolled into Codeunit.Run, in a
-//     temporary table, over no row, a lock, a write pending before the run, a write between the typed value and the end (AfterTyping);
-//     a Confirm, Message, StrMenu, modal page, page, request page,
+//     temporary table, over no row, a lock, a write pending before the run (of another row or the page's own),
+//     a write between the typed value and the end (AfterTyping); a Confirm, Message, StrMenu, modal page, page, request page,
 //     report, notification, recall, hyperlink, filter page or session settings call with its handler bound; the run in a procedure of another
 //     codeunit (ViaCodeunit).
 // Measured: what happens beside the close changes nothing, with these exceptions.
@@ -25,7 +25,7 @@
 //     the asserterror itself. With the run in a procedure it gives the handler's error.
 // The tests that call Close while a MessageHandler takes the error of OnQueryClosePage are last: BC leaves their page open, and it
 //   closes in the next Page.Run of the codeunit.
-// Skipped: an HttpClientHandler; a close trigger that writes; Page.RunModal. On the card nine kinds of beside come with every close and the
+// Skipped: an HttpClientHandler; a close trigger that writes; Page.RunModal. On the card ten kinds of beside come with every close and the
 //   others with six closes; on the other pages four kinds.
 // BC versions: 28.5 (local W1 container).
 
@@ -271,6 +271,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 0, 52, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Returns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -571,6 +580,15 @@ codeunit 88308 "CEM Run Beside Tests"
     end;
 
     [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Returns_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 0, 45, 'ran Q-card OK; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
     [HandlerFunctions('CardRun,SettingsTaken')]
     procedure CardRun_Returns_QueryError_Settings()
     begin
@@ -662,6 +680,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_Returns_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_Returns_CloseConfirm_Nothing()
     begin
         Initialize();
@@ -739,6 +766,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('confirm', 0, 52, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Returns_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 0, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -824,6 +860,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_Ok_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 1, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_Ok_QueryError_Nothing()
     begin
         Initialize();
@@ -901,6 +946,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('query', 1, 52, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Ok_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 1, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -1201,6 +1255,15 @@ codeunit 88308 "CEM Run Beside Tests"
     end;
 
     [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Ok_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
     [HandlerFunctions('CardRun,SettingsTaken')]
     procedure CardRun_Ok_CloseError_Settings()
     begin
@@ -1292,6 +1355,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_Ok_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 1, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_Cancel_NoError_Nothing()
     begin
         Initialize();
@@ -1369,6 +1441,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 2, 52, ' | TestActionNotFound | The built-in action = Cancel is not found on the page. | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Cancel_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 2, 45, ' | TestActionNotFound | The built-in action = Cancel is not found on the page. | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -1454,6 +1535,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_Cancel_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 2, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_Cancel_CloseError_Nothing()
     begin
         Initialize();
@@ -1531,6 +1621,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('close', 2, 52, ' | TestActionNotFound | The built-in action = Cancel is not found on the page. | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Cancel_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -1616,6 +1715,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_Cancel_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 2, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_Close_NoError_Nothing()
     begin
         Initialize();
@@ -1697,6 +1805,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_Close_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 3, 45, 'ran Q-card OK; C-card; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_Close_QueryError_Nothing()
     begin
         Initialize();
@@ -1765,6 +1882,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('query', 3, 52, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Close_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 3, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -1850,6 +1976,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_Close_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 3, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_Close_CloseConfirm_Nothing()
     begin
         Initialize();
@@ -1927,6 +2062,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('confirm', 3, 52, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Close_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 3, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -2224,6 +2368,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 7, 44, ' | Dialog | CEM handler error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Error_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 7, 45, ' | Dialog | CEM handler error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -2533,6 +2686,15 @@ codeunit 88308 "CEM Run Beside Tests"
     end;
 
     [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_Error_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 7, 45, ' | MissingUIHandler | Unhandled UI: Message CEM query close error | Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
     [HandlerFunctions('CardRun,SettingsTaken')]
     procedure CardRun_Error_QueryError_Settings()
     begin
@@ -2624,6 +2786,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_Error_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_Error_CloseConfirm_Nothing()
     begin
         Initialize();
@@ -2705,6 +2876,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_Error_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 7, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_EditReturns_NoError_Nothing()
     begin
         Initialize();
@@ -2782,6 +2962,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 4, 52, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -3127,6 +3316,15 @@ codeunit 88308 "CEM Run Beside Tests"
     end;
 
     [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
     [HandlerFunctions('CardRun,SettingsTaken')]
     procedure CardRun_EditReturns_QueryError_Settings()
     begin
@@ -3263,6 +3461,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_EditReturns_CloseError_InsertAfterTyping()
     begin
         Initialize();
@@ -3385,6 +3592,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('confirm', 4, 52, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 4, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -3515,6 +3731,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_ModifyRecordError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('modrec', 4, 45, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_EditReturns_ModifyRecordError_InsertAfterTyping()
     begin
         Initialize();
@@ -3637,6 +3862,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 5, 52, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 5, 45, 'ran M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; R1=EDIT/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -3982,6 +4216,15 @@ codeunit 88308 "CEM Run Beside Tests"
     end;
 
     [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_QueryError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('query', 5, 45, ' | TestWrapped:MissingUIHandler | Unhandled UI: Message CEM query close error | M-card EDIT; T-mod R1 EDIT; Q-card OK; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
     [HandlerFunctions('CardRun,SettingsTaken')]
     procedure CardRun_EditOk_QueryError_Settings()
     begin
@@ -4118,6 +4361,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_CloseError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('close', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\CEM close page error | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_EditOk_CloseError_InsertAfterTyping()
     begin
         Initialize();
@@ -4240,6 +4492,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('confirm', 5, 52, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_CloseConfirm_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('confirm', 5, 45, ' | TestWrapped | One or more errors occurred while closing the page.\\Unhandled UI: Confirm CEM close confirm? | M-card EDIT; T-mod R1 EDIT; Q-card OK; C-card; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -4370,6 +4631,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_ModifyRecordError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('modrec', 5, 45, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_EditOk_ModifyRecordError_InsertAfterTyping()
     begin
         Initialize();
@@ -4496,6 +4766,15 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_RefusedReturns_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 8, 45, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_RefusedReturns_NoError_InsertAfterTyping()
     begin
         Initialize();
@@ -4618,6 +4897,15 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 9, 52, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 L9=9 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_RefusedOk_NoError_ModifyOwnBefore()
+    begin
+        Initialize();
+
+        RunCard('none', 9, 45, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -6754,7 +7042,7 @@ codeunit 88309 "CEM Beside"
                 end;
             4, 44, 63:
                 AddRow();
-            5, 62:
+            5, 45, 62:
                 begin
                     Row.Get('R1');
                     Row.Note := 'beside';
