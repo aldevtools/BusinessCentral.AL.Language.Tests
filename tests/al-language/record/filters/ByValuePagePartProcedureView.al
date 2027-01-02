@@ -37,8 +37,9 @@
 //   procedure its triggers call, and from a field's OnValidate. Cells: one and two FlowFilters, with and without a filter
 //   on "No.", from such a procedure (the page run with the record and by SetTableView), from the OnValidate directly and
 //   through the procedure, a local record, and a test method that hands a record to a page variable's procedure. The facts
-//   and BC versions below speak of the other cells; these expect the same and are measured by this pull request's CI.
-//   Not measured for these: OpenView with GoToRecord (no FlowFilter travels on it), SetTableView with a local record.
+//   above and the BC versions below speak of the other cells; these expect the same and are measured by this pull request's CI.
+//   Not measured for these: OpenView with GoToRecord (on it
+//   the Rec carries no FlowFilter; a local record is not measured), SetTableView with a local record.
 // Skipped cells: a filter in another filter group, a secondary key, descending order, marks, SetLoadFields or
 //   SetAutoCalcFields on the caller's record, and other page types and triggers (ByValuePageProcedureView.al measures
 //   several of them for a page's own Rec); the reported shapes have none of them.
