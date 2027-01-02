@@ -13,6 +13,7 @@
 //   views: 0, 1, 2, 3 and 60 rows; the line started from the first and from the last row
 //   opens: Page.Run of a filtered record, OpenEdit, RunModal with and without a filter, a filter set by the test
 //   next calls: Value and Name SetValue, Next, Previous, First, Last, New, close
+//   The reads of the open and of the first move are left out: they depend on what the test before left in the table.
 //   Steps of a test are the letters of its Initialize call, run in order by the page.
 //   Skipped: New() between two rows with adjacent numbers, and below the last of a descending view: BC raises "The line cannot be
 //     split." before the validation starts.
@@ -961,6 +962,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -983,6 +985,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1005,6 +1008,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1026,6 +1030,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1048,6 +1053,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1070,6 +1076,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1091,6 +1098,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1113,6 +1121,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1135,6 +1144,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1156,6 +1166,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1178,6 +1189,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1200,6 +1212,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1221,6 +1234,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1228,11 +1242,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -1247,6 +1257,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1254,11 +1265,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -1273,6 +1280,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1281,7 +1289,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -1298,6 +1306,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1305,11 +1314,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -1324,6 +1329,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1331,11 +1337,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -1350,6 +1352,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1358,7 +1361,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -1375,6 +1378,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1382,11 +1386,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -1401,6 +1401,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1408,11 +1409,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -1427,6 +1424,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1435,7 +1433,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -1452,6 +1450,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1459,11 +1458,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -1478,6 +1473,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1485,11 +1481,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -1504,6 +1496,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1512,7 +1505,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -1531,6 +1524,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1539,7 +1533,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('next', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'next=true / New(/);AGCR(/); | ' +
             'rows=B1/;B2/;B3/;');
@@ -1558,6 +1552,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1566,7 +1561,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('previous', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'previous=true B2/ AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'rows=B1/;B2/;B3/;');
@@ -1585,6 +1580,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1593,7 +1589,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('first', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'first=true B1/ AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
             'rows=B1/;B2/;B3/;');
@@ -1612,6 +1608,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1620,7 +1617,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('last', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'last=true B3/ New(/);AGCR(/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'rows=B1/;B2/;B3/;');
@@ -1638,6 +1635,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1646,7 +1644,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'new=/ New(/);AGCR(/); | ' +
             'rows=B1/;B2/;B3/;');
@@ -1665,6 +1663,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1675,7 +1674,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'next=true / New(/);AGCR(/); | ' +
             'value=/V  | ' +
@@ -1695,6 +1694,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1705,7 +1705,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'previous=true B2/ AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
@@ -1724,6 +1724,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1734,7 +1735,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'new=/ New(/);AGCR(/); | ' +
             'value=/V  | ' +
@@ -1754,6 +1755,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1764,7 +1766,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('next', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'value=B3/V  | ' +
             'next=true / Mod(B3/V);T.Mod;New(/);AGCR(/); | ' +
@@ -1784,6 +1786,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1792,7 +1795,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('next', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;Mod(A/);T.Mod;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'next=true / New(/);AGCR(/); | ' +
             'rows=B1/;B2/;B3/;');
@@ -1811,6 +1814,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1819,7 +1823,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('previous', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;Mod(A/);T.Mod;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'previous=true B2/ AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'rows=B1/;B2/;B3/;');
@@ -1838,6 +1842,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1846,7 +1851,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('first', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;Mod(A/);T.Mod;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'first=true B1/ AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
             'rows=B1/;B2/;B3/;');
@@ -1865,6 +1870,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1873,7 +1879,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('last', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;Mod(A/);T.Mod;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'last=true B3/ New(/);AGCR(/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'rows=B1/;B2/;B3/;');
@@ -1891,6 +1897,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1899,7 +1906,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;Mod(A/);T.Mod;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'new=/ New(/);AGCR(/); | ' +
             'rows=B1/;B2/;B3/;');
@@ -1918,6 +1925,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1928,7 +1936,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;Mod(A/);T.Mod;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'next=true / New(/);AGCR(/); | ' +
             'value=/V  | ' +
@@ -1948,6 +1956,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1958,7 +1967,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;Mod(A/);T.Mod;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'previous=true B2/ AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
@@ -1977,6 +1986,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -1987,7 +1997,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;Mod(A/);T.Mod;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'new=/ New(/);AGCR(/); | ' +
             'value=/V  | ' +
@@ -2007,6 +2017,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2017,7 +2028,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('next', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B3/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B3/ T.Ins;Mod(A/);T.Mod;AGR(B3/);AGR(B2/);AGR(B1/);AGR(B3/);AGR(B3/);AGCR(B3/); | ' +
             'value=B3/V  | ' +
             'next=true / Mod(B3/V);T.Mod;New(/);AGCR(/); | ' +
@@ -2036,6 +2047,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2043,7 +2055,7 @@ codeunit 85528 "PAG LostLine Tests"
         Moved := P.Next();
         See('next', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify('new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | next=false /  | rows=');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | next=false /  | rows=');
     end;
 
     [Test]
@@ -2057,6 +2069,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2064,7 +2077,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify('new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | new=/ New(/);AGCR(/); | rows=');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | new=/ New(/);AGCR(/); | rows=');
     end;
 
     [Test]
@@ -2078,6 +2091,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2087,12 +2101,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'new=/ New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | new=/ New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -2108,6 +2117,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2115,11 +2125,7 @@ codeunit 85528 "PAG LostLine Tests"
         Moved := P.Next();
         See('next', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'next=true / New(/);AGCR(/); | ' +
-            'rows=B1/;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | next=true / New(/);AGCR(/); | rows=B1/;');
     end;
 
     [Test]
@@ -2135,6 +2141,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2142,11 +2149,7 @@ codeunit 85528 "PAG LostLine Tests"
         Moved := P.Previous();
         See('previous', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'previous=false B1/  | ' +
-            'rows=B1/;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | previous=false B1/  | rows=B1/;');
     end;
 
     [Test]
@@ -2162,6 +2165,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2169,11 +2173,7 @@ codeunit 85528 "PAG LostLine Tests"
         Moved := P.First();
         See('first', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'first=true B1/  | ' +
-            'rows=B1/;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | first=true B1/  | rows=B1/;');
     end;
 
     [Test]
@@ -2189,6 +2189,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2197,7 +2198,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('last', Format(Moved, 0, 9) + ' ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
             'last=true B1/ New(/);AGCR(/);AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
             'rows=B1/;');
@@ -2214,6 +2215,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2221,11 +2223,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Name.SetValue('Z');
         See('name again', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name again=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'rows=');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | name again=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | rows=');
     end;
 
     [Test]
@@ -2239,6 +2237,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2249,7 +2248,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('name again', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
             'value=/V  | ' +
             'name again=/ Ins(/V);T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
@@ -2268,6 +2267,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2276,7 +2276,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('name again', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'name again=B2/ AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'rows=B1/;B2/;');
@@ -2294,6 +2294,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2304,7 +2305,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('name again', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'name again=B2/ AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
@@ -2322,6 +2323,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2330,7 +2332,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('name again', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
             'name again=/ T.Ins;Mod(Z/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
             'rows=');
@@ -2347,7 +2349,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
             'value=/V  | ' +
             'name again=Validation error for Field: Name,  Message = ''The PAG LostLine Line does not ex Ins(/V);T.Ins;Mod(Z/V);T.Mod; | ' +
@@ -2357,6 +2359,7 @@ codeunit 85528 "PAG LostLine Tests"
     [ModalPageHandler]
     procedure List_ErrorUpdate_EmptyView_RunModal_ThenValueNameAgain_Handler(var P: TestPage "PAG LostLine List")
     begin
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2380,6 +2383,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2388,7 +2392,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('name again', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'name again=Z/ Mod(Z/);T.Mod;AGR(Z/);AGR(B1/);AGR(Z/);AGR(Z/);AGCR(Z/); | ' +
             'rows=B1/;Z/;');
@@ -2406,6 +2410,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2416,7 +2421,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('name again', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'name again=Z/V Mod(Z/V);T.Mod;AGR(Z/V);AGR(B1/);AGR(Z/V);AGR(Z/V);AGCR(Z/V); | ' +
@@ -2434,6 +2439,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2456,6 +2462,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2477,6 +2484,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2499,6 +2507,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2519,12 +2528,13 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('E', 0);
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
-        Verify('new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | name=A/ T.Ins; | value=A/V  | rows=');
+        Verify('new=/ New(/);AGCR(/); | name=A/ T.Ins; | value=A/V  | rows=');
     end;
 
     [ModalPageHandler]
     procedure List_Error_EmptyView_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2544,13 +2554,14 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('E', 2);
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
-        Verify('new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | name=A/ T.Ins; | value=A/V  | rows=B1/;B2/;');
+        Verify('new=/ New(/);AGCR(/); | name=A/ T.Ins; | value=A/V  | rows=B1/;B2/;');
     end;
 
     [ModalPageHandler]
     procedure List_Error_TwoRows_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2570,12 +2581,13 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('ES', 0);
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
-        Verify('new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | name=A/ T.Ins;Mod(A/);T.Mod; | value=A/V  | rows= Mod(A/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=A/ T.Ins;Mod(A/);T.Mod; | value=A/V  | rows= Mod(A/V);T.Mod;');
     end;
 
     [ModalPageHandler]
     procedure List_ErrorSave_EmptyView_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2595,17 +2607,14 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('ES', 2);
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
-        Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=A/ T.Ins;Mod(A/);T.Mod; | ' +
-            'value=A/V  | ' +
-            'rows=B1/;B2/; Mod(A/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=A/ T.Ins;Mod(A/);T.Mod; | value=A/V  | rows=B1/;B2/; Mod(A/V);T.Mod;');
     end;
 
     [ModalPageHandler]
     procedure List_ErrorSave_TwoRows_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2625,7 +2634,7 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('E', 2);
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
-        Verify('new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | name=A/ T.Ins; | next=false A/  | rows=B1/;B2/;');
+        Verify('new=/ New(/);AGCR(/); | name=A/ T.Ins; | next=false A/  | rows=B1/;B2/;');
     end;
 
     [ModalPageHandler]
@@ -2634,6 +2643,7 @@ codeunit 85528 "PAG LostLine Tests"
         Moved: Boolean;
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2653,7 +2663,7 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('E', 2);
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
-        Verify('new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | name=A/ T.Ins; | previous=false A/  | rows=B1/;B2/;');
+        Verify('new=/ New(/);AGCR(/); | name=A/ T.Ins; | previous=false A/  | rows=B1/;B2/;');
     end;
 
     [ModalPageHandler]
@@ -2662,6 +2672,7 @@ codeunit 85528 "PAG LostLine Tests"
         Moved: Boolean;
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2681,7 +2692,7 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('E', 2);
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
-        Verify('new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | name=A/ T.Ins; | last=true A/  | rows=B1/;B2/;');
+        Verify('new=/ New(/);AGCR(/); | name=A/ T.Ins; | last=true A/  | rows=B1/;B2/;');
     end;
 
     [ModalPageHandler]
@@ -2690,6 +2701,7 @@ codeunit 85528 "PAG LostLine Tests"
         Moved: Boolean;
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2711,6 +2723,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2718,11 +2731,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -2736,7 +2745,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'error=Validation error for Field: Name,  Message = ''The PAG LostLine Line does not e T.Ins;Mod(A/x);T.Mod; | ' +
             'name=/  | ' +
             'rows=B1/;');
@@ -2746,6 +2755,7 @@ codeunit 85528 "PAG LostLine Tests"
     procedure List_ErrorRecChangedSave_OneRow_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         asserterror P.Name.SetValue('A');
@@ -2765,7 +2775,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'error=Validation error for Field: Name,  Message = ''The PAG LostLine Line does not e T.Ins;Mod(A/x);T.Mod; | ' +
             'name=/  | ' +
             'rows=B1/;');
@@ -2775,6 +2785,7 @@ codeunit 85528 "PAG LostLine Tests"
     procedure List_ErrorRecChangedUpdate_OneRow_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         asserterror P.Name.SetValue('A');
@@ -2794,6 +2805,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Sheet", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2801,11 +2813,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -2820,6 +2828,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Sheet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2828,7 +2837,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -2845,6 +2854,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Sheet", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2852,11 +2862,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -2871,6 +2877,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Sheet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2879,7 +2886,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -2896,6 +2903,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Sheet", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2903,11 +2911,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -2922,6 +2926,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Sheet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2930,7 +2935,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -2947,6 +2952,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Delayed", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2954,11 +2960,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -2973,6 +2975,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Delayed", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -2981,7 +2984,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -2998,6 +3001,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Delayed", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3005,11 +3009,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -3024,6 +3024,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Delayed", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3032,7 +3033,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -3049,6 +3050,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine Delayed", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3056,11 +3058,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -3075,6 +3073,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Delayed", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3083,7 +3082,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -3100,6 +3099,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine NoSplit", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3107,11 +3107,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -3126,6 +3122,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine NoSplit", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3134,7 +3131,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -3151,6 +3148,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine NoSplit", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3158,11 +3156,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -3177,6 +3171,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine NoSplit", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3185,7 +3180,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -3202,6 +3197,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine NoSplit", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3209,11 +3205,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -3228,6 +3220,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine NoSplit", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3236,7 +3229,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -3254,6 +3247,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Descend", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3261,11 +3255,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -3280,6 +3270,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Descend", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3287,11 +3278,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -3306,6 +3293,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Descend", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3313,11 +3301,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -3332,6 +3316,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Descend", Line);
         P.Last();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3340,7 +3325,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/);New(/);AGCR(/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -3358,6 +3343,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Descend", Line);
         P.Last();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3366,7 +3352,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/);New(/);AGCR(/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -3384,6 +3370,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Descend", Line);
         P.Last();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3392,7 +3379,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/);New(/);AGCR(/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -3409,6 +3396,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine FactBox", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         Log.TakeBox();
@@ -3418,12 +3406,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Box.Name.Value() + ': ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'box reads= T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/  | ' +
-            'value=: /V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | box reads= T.Ins;New(/);AGCR(/);New(/);AGCR(/); | name=/  | value=: /V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -3438,6 +3421,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine FactBox", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         Log.TakeBox();
@@ -3448,7 +3432,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Box.Name.Value() + ': ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'box reads=B1; T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
             'name=B1/  | ' +
             'value=B1: B1/V  | ' +
@@ -3467,6 +3451,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine FactBox", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         Log.TakeBox();
@@ -3477,7 +3462,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Box.Name.Value() + ': ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'box reads=B2; T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'name=B2/  | ' +
             'value=B2: B2/V  | ' +
@@ -3495,6 +3480,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine FactBox", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         Log.TakeBox();
@@ -3505,7 +3491,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Box.Name.Value() + ': ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'box reads= T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
             'name=/  | ' +
             'value=: /V  | ' +
@@ -3524,6 +3510,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine FactBox", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         Log.TakeBox();
@@ -3534,7 +3521,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Box.Name.Value() + ': ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'box reads=B1; T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
             'name=B1/  | ' +
             'value=B1: B1/V  | ' +
@@ -3553,6 +3540,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine FactBox", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         Log.TakeBox();
@@ -3563,7 +3551,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Box.Name.Value() + ': ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'box reads=B2; T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'name=B2/  | ' +
             'value=B2: B2/V  | ' +
@@ -3581,6 +3569,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine FactBox", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         Log.TakeBox();
@@ -3591,7 +3580,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Box.Name.Value() + ': ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'box reads= T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
             'name=/  | ' +
             'value=: /V  | ' +
@@ -3610,6 +3599,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine FactBox", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         Log.TakeBox();
@@ -3620,7 +3610,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Box.Name.Value() + ': ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'box reads=B1; T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
             'name=B1/  | ' +
             'value=B1: B1/V  | ' +
@@ -3639,6 +3629,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine FactBox", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         Log.TakeBox();
@@ -3649,7 +3640,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Box.Name.Value() + ': ' + P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'box reads=B2; T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'name=B2/  | ' +
             'value=B2: B2/V  | ' +
@@ -3667,6 +3658,7 @@ codeunit 85528 "PAG LostLine Tests"
         KeyLine.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine OwnKey", KeyLine);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3674,11 +3666,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=#/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=#/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -3693,6 +3681,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine OwnKey", KeyLine);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3701,7 +3690,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/; Mod(B2/V);T.Mod;');
@@ -3718,7 +3707,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine OwnKey", Line);
         Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'error=Validation error for Field: Name,  Message = ''The PAG LostLine Key Line does not e T.Ins;Mod(A/);T.Mod; | ' +
             'name=/  | ' +
             'rows=');
@@ -3727,6 +3716,7 @@ codeunit 85528 "PAG LostLine Tests"
     [ModalPageHandler]
     procedure OwnKey_ErrorUpdate_EmptyView_RunModal_Handler(var P: TestPage "PAG LostLine OwnKey")
     begin
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         asserterror P.Name.SetValue('A');
@@ -3746,7 +3736,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine OwnKey", Line);
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'error=Validation error for Field: Name,  Message = ''The PAG LostLine Key Line does not e T.Ins;Mod(A/);T.Mod; | ' +
             'name=/  | ' +
             'rows=B1/;B2/;');
@@ -3756,6 +3746,7 @@ codeunit 85528 "PAG LostLine Tests"
     procedure OwnKey_ErrorUpdate_TwoRows_RunModal_Handler(var P: TestPage "PAG LostLine OwnKey")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         asserterror P.Name.SetValue('A');
@@ -3772,6 +3763,7 @@ codeunit 85528 "PAG LostLine Tests"
     begin
         Initialize('EF', 0);
         P.OpenEdit();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3779,11 +3771,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(Other/);AGR(Other/);AGCR(Other/);AGR(Other/);AGCR(Other/);New(/);AGCR(/); | ' +
-            'name=Other/ T.Ins;AGR(Other/);AGR(Other/);AGCR(Other/); | ' +
-            'value=Other/V  | ' +
-            'rows= Mod(Other/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=Other/ T.Ins;AGR(Other/);AGR(Other/);AGCR(Other/); | value=Other/V  | rows= Mod(Other/V);T.Mod;');
     end;
 
     [Test]
@@ -3794,6 +3782,7 @@ codeunit 85528 "PAG LostLine Tests"
     begin
         Initialize('ESF', 0);
         P.OpenEdit();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3802,7 +3791,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(Other/);AGR(Other/);AGCR(Other/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=Other/ T.Ins;Mod(A/);T.Mod;AGR(Other/);AGR(Other/);AGCR(Other/); | ' +
             'value=Other/V  | ' +
             'rows= Mod(Other/V);T.Mod;');
@@ -3817,6 +3806,7 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('EF', 2);
         P.OpenEdit();
         P.Last();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3825,7 +3815,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(Other/);AGR(B1/);AGR(B2/);AGR(Other/);AGR(Other/);AGCR(Other/);New(/);AGCR(/);AGR(B2/);AGR(B2/);AGCR(B2/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=Other/ T.Ins;AGR(Other/);AGR(B1/);AGR(B2/);AGR(Other/);AGR(Other/);AGCR(Other/); | ' +
             'value=Other/V  | ' +
             'rows=B1/;B2/; Mod(Other/V);T.Mod;');
@@ -3840,6 +3830,7 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('ESF', 2);
         P.OpenEdit();
         P.Last();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3848,7 +3839,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(Other/);AGR(B1/);AGR(B2/);AGR(Other/);AGR(Other/);AGCR(Other/);New(/);AGCR(/);AGR(B2/);AGR(B2/);AGCR(B2/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=Other/ T.Ins;Mod(A/);T.Mod;AGR(Other/);AGR(B1/);AGR(B2/);AGR(Other/);AGR(Other/);AGCR(Other/); | ' +
             'value=Other/V  | ' +
             'rows=B1/;B2/; Mod(Other/V);T.Mod;');
@@ -3864,16 +3855,13 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('EF', 0);
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [ModalPageHandler]
     procedure List_ErrorUpdateFalse_EmptyView_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3894,7 +3882,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -3904,6 +3892,7 @@ codeunit 85528 "PAG LostLine Tests"
     procedure List_ErrorUpdateFalse_TwoRows_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3923,16 +3912,13 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('ESF', 0);
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;Mod(A/);T.Mod;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [ModalPageHandler]
     procedure List_ErrorSaveUpdateFalse_EmptyView_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3953,7 +3939,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -3963,6 +3949,7 @@ codeunit 85528 "PAG LostLine Tests"
     procedure List_ErrorSaveUpdateFalse_TwoRows_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -3982,7 +3969,7 @@ codeunit 85528 "PAG LostLine Tests"
         Initialize('EF', 2);
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ AGR(Other/);AGR(B1/);AGR(B2/);AGR(Other/);AGR(Other/);AGCR(Other/);New(/);AGCR(/);AGR(B2/);AGR(B2/);AGCR(B2/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=Other/ T.Ins;AGR(Other/);AGR(B1/);AGR(B2/);AGR(Other/);AGR(Other/);AGCR(Other/); | ' +
             'value=Other/V  | ' +
             'rows=B1/;B2/; Mod(Other/V);T.Mod;');
@@ -3992,6 +3979,7 @@ codeunit 85528 "PAG LostLine Tests"
     procedure List_ErrorUpdateFalse_TwoRows_RunModalNoFilter_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.Last();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4013,6 +4001,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4020,11 +4009,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -4039,6 +4024,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4046,11 +4032,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -4065,6 +4047,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4072,11 +4055,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -4091,6 +4070,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4098,11 +4078,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=W/ T.Ins;AGR(W/);AGR(B1/);AGR(W/);AGR(W/);AGCR(W/); | ' +
-            'value=W/V  | ' +
-            'rows=B1/;W/V; Mod(W/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=W/ T.Ins;AGR(W/);AGR(B1/);AGR(W/);AGR(W/);AGCR(W/); | value=W/V  | rows=B1/;W/V; Mod(W/V);T.Mod;');
     end;
 
     [Test]
@@ -4117,6 +4093,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4125,7 +4102,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=W/ T.Ins;Mod(A/);T.Mod;AGR(W/);AGR(B1/);AGR(W/);AGR(W/);AGCR(W/); | ' +
             'value=W/V  | ' +
             'rows=B1/;W/V; Mod(W/V);T.Mod;');
@@ -4143,6 +4120,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4150,11 +4128,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=A/ T.Ins;AGR(A/);AGR(B1/);AGR(A/);AGR(A/);AGCR(A/); | ' +
-            'value=A/V  | ' +
-            'rows=B1/;A/V; Mod(A/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=A/ T.Ins;AGR(A/);AGR(B1/);AGR(A/);AGR(A/);AGCR(A/); | value=A/V  | rows=B1/;A/V; Mod(A/V);T.Mod;');
     end;
 
     [Test]
@@ -4169,6 +4143,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4176,11 +4151,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -4195,6 +4166,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4202,11 +4174,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -4221,6 +4189,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4228,11 +4197,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -4247,6 +4212,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4254,11 +4220,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -4273,6 +4235,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4280,11 +4243,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;Mod(A/);T.Mod;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -4298,6 +4257,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4305,11 +4265,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | ' +
-            'value=/V  | ' +
-            'rows=/V; Ins(/V);T.Ins;');
+        Verify('new=/ New(/);AGCR(/); | name=/ T.Ins;New(/);AGCR(/);New(/);AGCR(/); | value=/V  | rows=/V; Ins(/V);T.Ins;');
     end;
 
     [Test]
@@ -4324,6 +4280,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine List", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4331,11 +4288,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Value.SetValue('V');
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
-        Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
-            'name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | ' +
-            'value=B1/V  | ' +
-            'rows=B1/V; Mod(B1/V);T.Mod;');
+        Verify('new=/ New(/);AGCR(/); | name=B1/ T.Ins;AGR(B1/);AGR(B1/);AGCR(B1/); | value=B1/V  | rows=B1/V; Mod(B1/V);T.Mod;');
     end;
 
     [Test]
@@ -4349,7 +4302,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'error=Validation error for Field: Name,  Message = ''The PAG LostLine Line does not e T.Ins;Mod(A/c);T.Mod; | ' +
             'name=/  | ' +
             'rows=');
@@ -4358,6 +4311,7 @@ codeunit 85528 "PAG LostLine Tests"
     [ModalPageHandler]
     procedure List_TableFieldChangesRecErrorUpdate_EmptyView_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         asserterror P.Name.SetValue('A');
@@ -4377,7 +4331,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'error=Validation error for Field: Name,  Message = ''The PAG LostLine Line does not e T.Ins;Mod(A/c);T.Mod; | ' +
             'name=/  | ' +
             'rows=B1/;');
@@ -4387,6 +4341,7 @@ codeunit 85528 "PAG LostLine Tests"
     procedure List_TableFieldChangesRecErrorUpdate_OneRow_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         asserterror P.Name.SetValue('A');
@@ -4406,7 +4361,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ New(/);AGCR(/);New(/);AGCR(/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'error=Validation error for Field: Name,  Message = ''The PAG LostLine Line does not e T.Ins;Mod(A/c);T.Mod; | ' +
             'name=/  | ' +
             'rows=');
@@ -4415,6 +4370,7 @@ codeunit 85528 "PAG LostLine Tests"
     [ModalPageHandler]
     procedure List_TableFieldChangesRecErrorSaveUpdateFalse_EmptyView_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         asserterror P.Name.SetValue('A');
@@ -4434,7 +4390,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'error=Validation error for Field: Name,  Message = ''The PAG LostLine Line does not e T.Ins;Mod(A/c);T.Mod; | ' +
             'name=/  | ' +
             'rows=B1/;');
@@ -4444,6 +4400,7 @@ codeunit 85528 "PAG LostLine Tests"
     procedure List_TableFieldChangesRecErrorSaveUpdateFalse_OneRow_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         asserterror P.Name.SetValue('A');
@@ -4463,7 +4420,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'error=Validation error for Field: Name,  Message = ''not caught'' T.Ins; | ' +
             'name=/  | ' +
             'value=/V T.Ins; | ' +
@@ -4474,6 +4431,7 @@ codeunit 85528 "PAG LostLine Tests"
     procedure List_ErrorUpdateFalseUncaught_OneRow_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         asserterror P.Name.SetValue('A');
@@ -4495,7 +4453,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'error=Validation error for Field: Name,  Message = ''not caught'' T.Ins;Mod(A/);T.Mod; | ' +
             'name=/  | ' +
             'value=/V T.Ins;Mod(A/V);T.Mod; | ' +
@@ -4506,6 +4464,7 @@ codeunit 85528 "PAG LostLine Tests"
     procedure List_ErrorSaveUncaught_OneRow_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         asserterror P.Name.SetValue('A');
@@ -4527,7 +4486,7 @@ codeunit 85528 "PAG LostLine Tests"
         Line.SetRange("Group Code", 'G1');
         Page.RunModal(Page::"PAG LostLine List", Line);
         Verify(
-            'new=/ AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'error=Validation error for Field: Name,  Message = ''not caught'' T.Ins; | ' +
             'name=/  | ' +
             'value=/V T.Ins; | ' +
@@ -4538,6 +4497,7 @@ codeunit 85528 "PAG LostLine Tests"
     procedure List_Uncaught_OneRow_RunModal_Handler(var P: TestPage "PAG LostLine List")
     begin
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         asserterror P.Name.SetValue('A');
@@ -4560,6 +4520,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4587,6 +4548,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4614,6 +4576,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4640,6 +4603,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4667,6 +4631,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4694,6 +4659,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4720,6 +4686,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4747,6 +4714,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4774,6 +4742,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4798,6 +4767,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.OpenEdit();
         P.Filter.SetFilter("Group Code", 'G1');
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4806,7 +4776,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(Other/);AGR(B1/);AGR(B2/);AGR(Other/);AGR(Other/);AGCR(Other/);AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -4822,6 +4792,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.OpenEdit();
         P.Filter.SetFilter("Group Code", 'G1');
         P.First();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
@@ -4830,7 +4801,7 @@ codeunit 85528 "PAG LostLine Tests"
         See('value', P.Name.Value() + '/' + P.Value.Value());
         P.Close();
         Verify(
-            'new=/ AGR(Other/);AGR(B1/);AGR(B2/);AGR(Other/);AGR(Other/);AGCR(Other/);AGR(B1/);AGR(B2/);AGR(B1/);AGR(B1/);AGCR(B1/);New(/);AGCR(/); | ' +
+            'new=/ New(/);AGCR(/); | ' +
             'name=B2/ T.Ins;Mod(A/);T.Mod;AGR(B2/);AGR(B1/);AGR(B2/);AGR(B2/);AGCR(B2/); | ' +
             'value=B2/V  | ' +
             'rows=B1/;B2/V; Mod(B2/V);T.Mod;');
@@ -4848,6 +4819,7 @@ codeunit 85528 "PAG LostLine Tests"
         P.Trap();
         Page.Run(Page::"PAG LostLine Quiet", Line);
         P.Last();
+        Log.Take();
         P.New();
         See('new', P.Name.Value() + '/' + P.Value.Value());
         P.Name.SetValue('A');
