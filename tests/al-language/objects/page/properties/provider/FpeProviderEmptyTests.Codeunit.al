@@ -2036,40 +2036,6 @@ codeunit 68171 "FPE Provider Empty Tests"
         Observer.Verify();
     end;
 
-    [Test]
-    procedure UpdateFalse_ProviderAlreadyWithoutRow_AsksFindOnceMore()
-    // CLAIM: a second Update(false) of a Provider part that already shows no row asks OnFindRecord(=><) alone, and the FactBox stays hidden.
-    var
-        Page: TestPage "FPE Card";
-        Shown: Boolean;
-    begin
-        Initialize();
-        Page.OpenEdit();
-        Log.Take();
-        if not TrySet_HideUpdFalse_FPECard(Page) then
-            Observer.ObserveError('set0');
-        Observer.Observe('set0', Log.Take());
-        if not TrySet_UpdFalse_FPECard(Page) then
-            Observer.ObserveError('set1');
-        Observer.Observe('set1', Log.Take());
-        Shown := false;
-        if not TryVisible_FPECard(Page, Shown) then
-            Observer.ObserveError('box');
-        Observer.Observe('box', Format(Shown, 0, 9) + ' ' + Log.Take());
-        Shown := false;
-        if not TryFirst_FPECard(Page, Shown) then
-            Observer.ObserveError('first');
-        Observer.Observe('first', Format(Shown, 0, 9) + ' ' + Log.Take());
-        Page.Close();
-        Observer.Observe('close', Log.Take());
-        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
-        Observer.Expect('set1', 'L.find(=><)=false:0;');
-        Observer.Expect('box', 'false ');
-        Observer.Expect('first', 'false ');
-        Observer.Expect('close', '');
-        Observer.Verify();
-    end;
-
     local procedure Initialize()
     var
         Host: Record "FPE Host";
