@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: none shared. Used by test codeunit 88881 "SRE SaveAs Record Edge Tests" (SaveAsRecordArgumentEdges.al).
+// Fixtures used: none shared. Used by test codeunit 88848 "SRE SaveAs Record Edge Tests" (SaveAsRecordArgumentEdges.al).
 // Facts: reports whose only data item, if they have one, is over "SRE Row". Each notes its triggers in "SRE Log", whose mode decides
-//   whether OnInitReport raises or quits.
+//   whether OnInitReport or the OnInit of the request page raises or quits.
 // local object: the OnInitReport, request page and data items of the reports are what the tests compare.
 // BC versions: 27 - 29
 
@@ -35,7 +35,7 @@ table 88883 "SRE Other"
     }
 }
 
-codeunit 88879 "SRE Log"
+codeunit 88846 "SRE Log"
 {
     SingleInstance = true;
 
@@ -82,8 +82,22 @@ report 88873 "SRE Word Rpt"
     requestpage
     {
         trigger OnInit()
+        var
+            Row: Record "SRE Row";
         begin
             Log.Note('pageinit');
+            case Log.GetMode() of
+                'page error':
+                    Error('page init failed');
+                'page empty error':
+                    Error('');
+                'page record error':
+                    Row.Get(4712);
+                'page zero':
+                    Row.Id := 1 div Row.Id;
+                'page testfield':
+                    Row.TestField(Id);
+            end;
         end;
     }
 
@@ -95,8 +109,14 @@ report 88873 "SRE Word Rpt"
         case Log.GetMode() of
             'error':
                 Error('init failed');
+            'empty error':
+                Error('');
             'record error':
                 Row.Get(4711);
+            'zero':
+                Row.Id := 1 div Row.Id;
+            'testfield':
+                Row.TestField(Id);
             'quit':
                 CurrReport.Quit();
         end;
@@ -223,7 +243,7 @@ report 88877 "SRE Save Values Rpt"
 }
 
 // One Report.SaveAs to a stream with a record argument.
-codeunit 88880 "SRE Any Save"
+codeunit 88847 "SRE Any Save"
 {
     var
         Log: Codeunit "SRE Log";
@@ -267,16 +287,21 @@ codeunit 88880 "SRE Any Save"
             'own':
                 RecRef.Open(Database::"SRE Row");
             'other, opened in another company':
-                RecRef.Open(Database::"SRE Other", false, 'My Company');
+                begin
+                    RecRef.Open(Database::"SRE Other", false, 'My Company');
+                    CheckSetup(RecRef.CurrentCompany() = 'My Company');
+                end;
             'other, changed company':
                 begin
                     RecRef.Open(Database::"SRE Other");
                     RecRef.ChangeCompany('My Company');
+                    CheckSetup(RecRef.CurrentCompany() = 'My Company');
                 end;
             'other, marked only':
                 begin
                     Other.MarkedOnly(true);
                     RecRef.GetTable(Other);
+                    CheckSetup(RecRef.MarkedOnly());
                 end;
             'virtual table':
                 RecRef.Open(Database::Integer);
@@ -302,6 +327,12 @@ codeunit 88880 "SRE Any Save"
             Result := 'returned';
         if TempOut.Data.Length > 0 then
             Result += ' (bytes)';
+    end;
+
+    local procedure CheckSetup(Holds: Boolean)
+    begin
+        if not Holds then
+            Error('the setup of [%1] has no effect', Arg);
     end;
 
     local procedure SaveRef(var OutS: OutStream; var RecRef: RecordRef): Boolean

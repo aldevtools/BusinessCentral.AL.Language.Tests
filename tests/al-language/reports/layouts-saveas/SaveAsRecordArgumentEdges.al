@@ -2,17 +2,19 @@
 // Scope: in-scope
 // Fixtures used: SaveAsRecordArgumentEdgesFixtures.al (reports 88873 to 88875 and 88877, tables 88882 and 88883).
 // Area: the RecordRef argument of Report.SaveAs to a stream where BC stops the save for it, at the edges: a RecordRef of a table no data
-//   item of the report reads, and a Variant that holds another value. Codeunit 88057 has the plain cells. Crossed here: OnInitReport
-//   that raises Error, raises a database error or quits; a RecordRef of another company, on MarkedOnly or of a virtual table; a report
-//   without a data item and without a request page; an Enum and a RecordId in the Variant; a request page with SaveValues.
+//   item of the report reads, and a Variant that holds another value. Codeunit 88057 has the plain cells. Crossed here: OnInitReport or the
+//   OnInit of the request page raises an error (Error with and without a text, a missing record, a division by zero, TestField);
+//   OnInitReport quits; a RecordRef of another company, on MarkedOnly or of a virtual table; a report without a data item and one without a
+//   layout and a request page; an Enum and a RecordId in the Variant; a request page with SaveValues.
 // Each test reads the static form and a report variable, each as a statement and with its result used, as Pdf and Xml.
-// Skipped: Word, Html and Excel (88057 shows the five formats answer alike), event subscribers.
-// A line: the raise or the answer with the last error, '(bytes)' where the stream got output, then the triggers that ran. 'both: ' stands for the
-//   same reading as Pdf and as Xml.
+// Skipped: Word, Html and Excel (88057 shows the five formats answer alike), event subscribers, and CurrReport.Quit in
+//   the request page's OnInit: the save then ends the test with an unexpected CLR exception.
+// A line: the raise or the answer with the last error, '(bytes)' where the stream got output, then the triggers that ran. The output is
+//   not checked for a save that raises. 'both: ' stands for the same reading as Pdf and as Xml.
 // local object: see the fixtures file.
 // BC versions: 27 - 29 by CI
 
-codeunit 88881 "SRE SaveAs Record Edge Tests"
+codeunit 88848 "SRE SaveAs Record Edge Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -80,6 +82,8 @@ codeunit 88881 "SRE SaveAs Record Edge Tests"
         Company: Record Company;
     begin
         Company.Get(CompanyTok);
+        if CompanyName() = CompanyTok then
+            Error('the tests must run in another company than %1', CompanyTok);
     end;
 
     [Test]
@@ -128,7 +132,7 @@ codeunit 88881 "SRE SaveAs Record Edge Tests"
     end;
 
     [Test]
-    procedure SaveAs_OtherTable_NoLayout_OnInitReportRaisesError_AnswersThatError()
+    procedure SaveAs_OtherTable_NoLayoutNoPage_OnInitReportRaisesError_AnswersThatError()
     // CLAIM: a save with a RecordRef of a table the report does not read, without a layout, answers the Error of OnInitReport.
     var
         Observer: Codeunit "Probe Observer";
@@ -173,7 +177,7 @@ codeunit 88881 "SRE SaveAs Record Edge Tests"
     end;
 
     [Test]
-    procedure SaveAs_OtherTable_NoLayout_OnInitReportQuits_StopsWithoutAnError()
+    procedure SaveAs_OtherTable_NoLayoutNoPage_OnInitReportQuits_StopsWithoutAnError()
     // CLAIM: a save with a RecordRef of a table the report does not read, without a layout and a request page, stops without an error when OnInitReport quits.
     var
         Observer: Codeunit "Probe Observer";
@@ -218,7 +222,7 @@ codeunit 88881 "SRE SaveAs Record Edge Tests"
     end;
 
     [Test]
-    procedure SaveAs_VariantOfRecord_NoPage_OnInitReportQuits_RaisesTypeConversion()
+    procedure SaveAs_VariantOfRecord_NoLayoutNoPage_OnInitReportQuits_RaisesTypeConversion()
     // CLAIM: a save with a Variant that holds a record raises TypeConversion also when OnInitReport of a report without a request page quits.
     var
         Observer: Codeunit "Probe Observer";
@@ -389,6 +393,216 @@ codeunit 88881 "SRE SaveAs Record Edge Tests"
         Observer.Expect('fresh save', 'true [init=;pageinit=;pre=stored;]');
         Observer.Expect('stopped save', 'TypeConversion [init=;pageinit=;]');
         Observer.Expect('save after it', 'true [pre=stored;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_OtherTable_OnInitReportRaisesEmptyError_AnswersThatError()
+    // CLAIM: a save with a RecordRef of a table the report does not read answers the error of OnInitReport (an Error('')); only the static form turns it into false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'empty error', 'other');
+        Observer.Expect('static statement', 'both: raised Dialog/ [init;]');
+        Observer.Expect('static used', 'both: false Dialog/ [init;]');
+        Observer.Expect('variable statement', 'both: raised Dialog/ [init;]');
+        Observer.Expect('variable used', 'both: raised Dialog/ [init;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_OtherTable_PageOnInitRaisesError_AnswersThatError()
+    // CLAIM: a save with a RecordRef of a table the report does not read answers the error of the request page's OnInit (an Error); only the static form turns it into false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'page error', 'other');
+        Observer.Expect('static statement', 'both: raised Dialog/page init failed [init;pageinit;]');
+        Observer.Expect('static used', 'both: false Dialog/page init failed [init;pageinit;]');
+        Observer.Expect('variable statement', 'both: raised Dialog/page init failed [init;pageinit;]');
+        Observer.Expect('variable used', 'both: raised Dialog/page init failed [init;pageinit;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_OtherTable_PageOnInitRaisesEmptyError_AnswersThatError()
+    // CLAIM: a save with a RecordRef of a table the report does not read answers the error of the request page's OnInit (an Error('')); only the static form turns it into false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'page empty error', 'other');
+        Observer.Expect('static statement', 'both: raised Dialog/ [init;pageinit;]');
+        Observer.Expect('static used', 'both: false Dialog/ [init;pageinit;]');
+        Observer.Expect('variable statement', 'both: raised Dialog/ [init;pageinit;]');
+        Observer.Expect('variable used', 'both: raised Dialog/ [init;pageinit;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_OtherTable_PageOnInitRaisesRecordError_AnswersThatError()
+    // CLAIM: a save with a RecordRef of a table the report does not read answers the error of the request page's OnInit (a database error); only the static form turns it into false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'page record error', 'other');
+        Observer.Expect('static statement', 'both: raised DB:RecordNotFound/The SRE Row does not exist. Identification fields and values: Id=''4712'' [init;pageinit;]');
+        Observer.Expect('static used', 'both: false DB:RecordNotFound/The SRE Row does not exist. Identification fields and values: Id=''4712'' [init;pageinit;]');
+        Observer.Expect('variable statement', 'both: raised DB:RecordNotFound/The SRE Row does not exist. Identification fields and values: Id=''4712'' [init;pageinit;]');
+        Observer.Expect('variable used', 'both: raised DB:RecordNotFound/The SRE Row does not exist. Identification fields and values: Id=''4712'' [init;pageinit;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_VariantOfRecord_PageOnInitRaisesError_StaticTypeConversion_VariableThatError()
+    // CLAIM: a save with a Variant that holds a record raises TypeConversion before the request page's OnInit in the static form; the variable form raises the error of the request page's OnInit (an Error).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'page error', 'variant record');
+        Observer.Expect('static statement', 'both: raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value. []');
+        Observer.Expect('static used', 'both: raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value. []');
+        Observer.Expect('variable statement', 'both: raised Dialog/page init failed [init;pageinit;]');
+        Observer.Expect('variable used', 'both: raised Dialog/page init failed [init;pageinit;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_VariantOfRecord_PageOnInitRaisesEmptyError_StaticTypeConversion_VariableThatError()
+    // CLAIM: a save with a Variant that holds a record raises TypeConversion before the request page's OnInit in the static form; the variable form raises the error of the request page's OnInit (an Error('')).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'page empty error', 'variant record');
+        Observer.Expect('static statement', 'both: raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value. []');
+        Observer.Expect('static used', 'both: raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value. []');
+        Observer.Expect('variable statement', 'both: raised Dialog/ [init;pageinit;]');
+        Observer.Expect('variable used', 'both: raised Dialog/ [init;pageinit;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_VariantOfRecord_PageOnInitRaisesRecordError_StaticTypeConversion_VariableThatError()
+    // CLAIM: a save with a Variant that holds a record raises TypeConversion before the request page's OnInit in the static form; the variable form raises the error of the request page's OnInit (a database error).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'page record error', 'variant record');
+        Observer.Expect('static statement', 'both: raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value. []');
+        Observer.Expect('static used', 'both: raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value. []');
+        Observer.Expect('variable statement', 'both: raised DB:RecordNotFound/The SRE Row does not exist. Identification fields and values: Id=''4712'' [init;pageinit;]');
+        Observer.Expect('variable used', 'both: raised DB:RecordNotFound/The SRE Row does not exist. Identification fields and values: Id=''4712'' [init;pageinit;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_OwnTable_PageOnInitRaisesError_Control()
+    // CLAIM: the control for an Error in the request page's OnInit: a RecordRef of the table the report reads.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'page error', 'own');
+        Observer.Expect('static statement', 'both: raised Dialog/page init failed [init;pageinit;]');
+        Observer.Expect('static used', 'both: false Dialog/page init failed [init;pageinit;]');
+        Observer.Expect('variable statement', 'both: raised Dialog/page init failed [init;pageinit;]');
+        Observer.Expect('variable used', 'both: raised Dialog/page init failed [init;pageinit;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_OtherTable_OnInitReportDividesByZero_AnswersThatError()
+    // CLAIM: a save with a RecordRef of a table the report does not read answers the error of OnInitReport (a division by zero); only the static form turns it into false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'zero', 'other');
+        Observer.Expect('static statement', 'both: raised AL:DivideByZero/Attempted to divide by zero. [init;]');
+        Observer.Expect('static used', 'both: false AL:DivideByZero/Attempted to divide by zero. [init;]');
+        Observer.Expect('variable statement', 'both: raised AL:DivideByZero/Attempted to divide by zero. [init;]');
+        Observer.Expect('variable used', 'both: raised AL:DivideByZero/Attempted to divide by zero. [init;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_OtherTable_OnInitReportTestField_AnswersThatError()
+    // CLAIM: a save with a RecordRef of a table the report does not read answers the error of OnInitReport (a TestField error); only the static form turns it into false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'testfield', 'other');
+        Observer.Expect('static statement', 'both: raised TestField/Id must have a value in SRE Row: Id=0. It cannot be zero or empty. [init;]');
+        Observer.Expect('static used', 'both: false TestField/Id must have a value in SRE Row: Id=0. It cannot be zero or empty. [init;]');
+        Observer.Expect('variable statement', 'both: raised TestField/Id must have a value in SRE Row: Id=0. It cannot be zero or empty. [init;]');
+        Observer.Expect('variable used', 'both: raised TestField/Id must have a value in SRE Row: Id=0. It cannot be zero or empty. [init;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_OtherTable_PageOnInitDividesByZero_AnswersThatError()
+    // CLAIM: a save with a RecordRef of a table the report does not read answers the error of the request page's OnInit (a division by zero); only the static form turns it into false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'page zero', 'other');
+        Observer.Expect('static statement', 'both: raised AL:DivideByZero/Attempted to divide by zero. [init;pageinit;]');
+        Observer.Expect('static used', 'both: false AL:DivideByZero/Attempted to divide by zero. [init;pageinit;]');
+        Observer.Expect('variable statement', 'both: raised AL:DivideByZero/Attempted to divide by zero. [init;pageinit;]');
+        Observer.Expect('variable used', 'both: raised AL:DivideByZero/Attempted to divide by zero. [init;pageinit;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_OtherTable_PageOnInitTestField_AnswersThatError()
+    // CLAIM: a save with a RecordRef of a table the report does not read answers the error of the request page's OnInit (a TestField error); only the static form turns it into false.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'page testfield', 'other');
+        Observer.Expect('static statement', 'both: raised TestField/Id must have a value in SRE Row: Id=0. It cannot be zero or empty. [init;pageinit;]');
+        Observer.Expect('static used', 'both: false TestField/Id must have a value in SRE Row: Id=0. It cannot be zero or empty. [init;pageinit;]');
+        Observer.Expect('variable statement', 'both: raised TestField/Id must have a value in SRE Row: Id=0. It cannot be zero or empty. [init;pageinit;]');
+        Observer.Expect('variable used', 'both: raised TestField/Id must have a value in SRE Row: Id=0. It cannot be zero or empty. [init;pageinit;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_VariantOfRecord_PageOnInitDividesByZero_StaticTypeConversion_VariableThatError()
+    // CLAIM: a save with a Variant that holds a record raises TypeConversion before the request page's OnInit in the static form; the variable form raises the error of the request page's OnInit (a division by zero).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'page zero', 'variant record');
+        Observer.Expect('static statement', 'both: raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value. []');
+        Observer.Expect('static used', 'both: raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value. []');
+        Observer.Expect('variable statement', 'both: raised AL:DivideByZero/Attempted to divide by zero. [init;pageinit;]');
+        Observer.Expect('variable used', 'both: raised AL:DivideByZero/Attempted to divide by zero. [init;pageinit;]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_VariantOfRecord_PageOnInitTestField_StaticTypeConversion_VariableThatError()
+    // CLAIM: a save with a Variant that holds a record raises TypeConversion before the request page's OnInit in the static form; the variable form raises the error of the request page's OnInit (a TestField error).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Cells(Observer, Report::"SRE Word Rpt", 'page testfield', 'variant record');
+        Observer.Expect('static statement', 'both: raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value. []');
+        Observer.Expect('static used', 'both: raised TypeConversion/The expression Microsoft.Dynamics.Nav.Runtime.NavIndirectValue cannot be type-converted to a Microsoft.Dynamics.Nav.Runtime.NavRecordRef value. []');
+        Observer.Expect('variable statement', 'both: raised TestField/Id must have a value in SRE Row: Id=0. It cannot be zero or empty. [init;pageinit;]');
+        Observer.Expect('variable used', 'both: raised TestField/Id must have a value in SRE Row: Id=0. It cannot be zero or empty. [init;pageinit;]');
         Observer.Verify();
     end;
 
