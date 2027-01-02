@@ -1,13 +1,139 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Probe Observer (codeunit 69160), the day pages, log and walker of PnF06FindListMoves.al
+// Fixtures used: Probe Observer (codeunit 69160), the tables 89310 and 89311 of PnF06FindListMoves.al
 // BC versions: 27.5+
 //
 // Area: the Close read after Previous on the top row held, in the page trees and after the opens PnF06FindListMoves.al leaves out: a list
 // opened for edit and switched with View, a list with a FactBox, and a host with a second part or with
 // Editable = false. Each by Close and by OK.
 // Result: the page closes as in the trees PnF06FindListMoves.al has: one read of the row it stands on, then OnQueryClosePage and OnClosePage.
-// local object: the parts of the two pages and their triggers are what is under test
+// local object: the log is a SingleInstance codeunit, which one test codeunit must own, and the walker writes to it
+codeunit 70191 "TP Close Tree Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Entries;
+        Entries := '';
+    end;
+}
+
+// Rows on day 1 (2030-01-01) to day 60; a page that holds no position yet starts on day 30.
+// local object: see the log
+codeunit 70192 "TP Close Tree Walker"
+{
+    var
+        Log: Codeunit "TP Close Tree Log";
+
+    procedure Find(var Row: Record "LT SF Day Row" temporary; var Pos: Date; Which: Text): Boolean
+    var
+        i: Integer;
+        Found: Boolean;
+    begin
+        if Pos = 0D then
+            Pos := 20300130D;
+        for i := 1 to StrLen(Which) do
+            if not Found then
+                case Which[i] of
+                    '=':
+                        Found := (Pos >= FirstDay()) and (Pos <= LastDay());
+                    '>':
+                        if Pos < LastDay() then begin
+                            Pos := Pos + 1;
+                            Found := true;
+                        end;
+                    '<':
+                        if Pos > FirstDay() then begin
+                            Pos := Pos - 1;
+                            Found := true;
+                        end;
+                    '-':
+                        begin
+                            Pos := FirstDay();
+                            Found := true;
+                        end;
+                    '+':
+                        begin
+                            Pos := LastDay();
+                            Found := true;
+                        end;
+                end;
+        if Found then
+            Fill(Row, Pos);
+        Log.Add('F(' + Which + '):' + Format(DayNo(Pos)));
+        exit(Found);
+    end;
+
+    procedure Next(var Row: Record "LT SF Day Row" temporary; var Pos: Date; Steps: Integer): Integer
+    var
+        Target: Date;
+        Result: Integer;
+    begin
+        if Row.Day <> Pos then
+            Pos := Row.Day;
+        Target := Pos + Steps;
+        if Target < FirstDay() then
+            Target := FirstDay();
+        if Target > LastDay() then
+            Target := LastDay();
+        Result := Target - Pos;
+        if Result <> 0 then begin
+            Pos := Target;
+            Fill(Row, Pos);
+        end;
+        Log.Add('N(' + Format(Steps) + ')=' + Format(Result) + ':' + Format(DayNo(Pos)));
+        exit(Result);
+    end;
+
+    procedure Read(var Row: Record "LT SF Day Row" temporary; var Pos: Date)
+    begin
+        Pos := Row.Day;
+        Log.Add('R' + Format(DayNo(Row.Day)));
+    end;
+
+    procedure LogRefill(HostCode: Code[10]; Pos: Date)
+    begin
+        Log.Add('U(' + HostCode + '):' + Format(DayNo(Pos)));
+    end;
+
+    local procedure DayNo(Day: Date): Integer
+    begin
+        if Day = 0D then
+            exit(0);
+        exit(Day - 20291231D);
+    end;
+
+    local procedure FirstDay(): Date
+    begin
+        exit(20300101D);
+    end;
+
+    local procedure LastDay(): Date
+    begin
+        exit(20300301D);
+    end;
+
+    local procedure Fill(var Row: Record "LT SF Day Row" temporary; Day: Date)
+    begin
+        if Row.Get(Day) then
+            exit;
+        Row.Init();
+        Row.Day := Day;
+        Row."Day No." := DayNo(Day);
+        Row.Insert();
+    end;
+}
+
+// local object: the parts of the pages and their triggers are what is under test
 page 70190 "TP Close Tree Fact"
 {
     PageType = CardPart;
@@ -27,7 +153,7 @@ page 70190 "TP Close Tree Fact"
     end;
 
     var
-        Log: Codeunit "LT PnF FL Log";
+        Log: Codeunit "TP Close Tree Log";
 }
 
 page 70191 "TP Close Tree List"
@@ -82,8 +208,8 @@ page 70191 "TP Close Tree List"
     end;
 
     var
-        Walker: Codeunit "TP FL Wide Day Walker";
-        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP Close Tree Walker";
+        Log: Codeunit "TP Close Tree Log";
         Pos: Date;
 }
 
@@ -134,9 +260,56 @@ page 70193 "TP Close Tree Edit List"
     end;
 
     var
-        Walker: Codeunit "TP FL Wide Day Walker";
-        Log: Codeunit "LT PnF FL Log";
+        Walker: Codeunit "TP Close Tree Walker";
+        Log: Codeunit "TP Close Tree Log";
         Pos: Date;
+}
+
+page 70195 "TP Close Tree Day Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT SF Day Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Day No."; Rec."Day No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    begin
+        exit(Walker.Find(Rec, Pos, Which));
+    end;
+
+    trigger OnNextRecord(Steps: Integer): Integer
+    begin
+        exit(Walker.Next(Rec, Pos, Steps));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Walker.Read(Rec, Pos);
+    end;
+
+    var
+        Walker: Codeunit "TP Close Tree Walker";
+        Pos: Date;
+
+    procedure Refill(HostCode: Code[10])
+    begin
+        Walker.LogRefill(HostCode, Pos);
+        Rec.DeleteAll();
+        CurrPage.Update(false);
+    end;
 }
 
 page 70192 "TP Close Tree Host"
@@ -152,7 +325,7 @@ page 70192 "TP Close Tree Host"
         area(Content)
         {
             field(Code; Rec.Code) { ApplicationArea = All; }
-            part(Lines; "TP FL Wide Day Part") { ApplicationArea = All; }
+            part(Lines; "TP Close Tree Day Part") { ApplicationArea = All; }
             part(Fact; "TP Close Tree Fact") { ApplicationArea = All; }
         }
     }
@@ -174,7 +347,7 @@ page 70192 "TP Close Tree Host"
     end;
 
     var
-        Log: Codeunit "LT PnF FL Log";
+        Log: Codeunit "TP Close Tree Log";
 }
 
 page 70194 "TP Close Tree Locked Host"
@@ -191,7 +364,7 @@ page 70194 "TP Close Tree Locked Host"
         area(Content)
         {
             field(Code; Rec.Code) { ApplicationArea = All; }
-            part(Lines; "TP FL Wide Day Part") { ApplicationArea = All; }
+            part(Lines; "TP Close Tree Day Part") { ApplicationArea = All; }
         }
     }
 
@@ -212,7 +385,7 @@ page 70194 "TP Close Tree Locked Host"
     end;
 
     var
-        Log: Codeunit "LT PnF FL Log";
+        Log: Codeunit "TP Close Tree Log";
 }
 
 codeunit 70190 "TP Close Tree Tests"
@@ -222,18 +395,16 @@ codeunit 70190 "TP Close Tree Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnF FL Log";
+        Log: Codeunit "TP Close Tree Log";
 
     local procedure Initialize()
     var
         HostRow: Record "LT SF Day Host";
-        Walker: Codeunit "TP FL Wide Day Walker";
     begin
         Observer.Discard();
         HostRow.DeleteAll();
         HostRow.Code := 'A';
         HostRow.Insert();
-        Walker.SetDays(60, 30);
         Log.Take();
     end;
 
