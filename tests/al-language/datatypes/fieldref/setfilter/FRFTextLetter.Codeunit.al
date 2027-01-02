@@ -1868,4 +1868,32 @@ codeunit 77486 "FRF Text Letter Tests"
         end;
         Assert.AreEqual('range error;ne ok [];f1 ok [];gt ok [];lt ok [];ge ok [];le ok [];from ok [];upto ok [];range2 error;or ok [];to ok [];nand ok [];', Results, 'results in filter group 6');
     end;
+
+    [Test]
+    procedure Record_FilterGroup6_SetRange_RaisesAndValidValueFilters()
+    // CLAIM: in filter group 6 Record.SetRange raises the same error for a text with a letter as in the other groups, with one value
+    //   and with two, and sets no filter; a text that is a number sets the filter with every call.
+    var
+        Calls: Codeunit "FRF Text Letter Calls";
+        Row: Record "FRF Text Letter Row";
+        Form: Text;
+        Results: Text;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Row.FilterGroup(6);
+        foreach Form in 'range,range2'.Split(',') do begin
+            Ok := Calls.TryRecord(Row, 2, Form, 'AB1');
+            Calls.Count(Form, 'AB1', 'Integer', Ok, Row.GetFilter(Int), '');
+        end;
+        Assert.AreEqual('2 of 2', Calls.Summary(), 'the errors of SetRange in filter group 6');
+        foreach Form in Calls.Forms() do begin
+            Row.SetRange(Int);
+            if Calls.TryRecord(Row, 2, Form, '7') then
+                Results += Form + ' [' + Row.GetFilter(Int) + '];'
+            else
+                Results += Form + ' error;';
+        end;
+        Assert.AreEqual('?', Results, 'the filters of the text 7 in filter group 6');
+    end;
 }

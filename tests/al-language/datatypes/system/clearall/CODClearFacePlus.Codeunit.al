@@ -988,7 +988,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_PlainOwner_PlusStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Plain Owner";
@@ -1051,7 +1051,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_PlainOwner_PlusStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Plain Owner";
@@ -1240,7 +1240,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_PlainOwner_WrapStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Plain Owner";
@@ -1303,7 +1303,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_PlainOwner_WrapStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Plain Owner";
@@ -1492,7 +1492,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_PlainOwner_TwoDimStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Plain Owner";
@@ -1555,7 +1555,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_PlainOwner_TwoDimStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Plain Owner";
@@ -1744,7 +1744,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_PlainOwner_RegStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Plain Owner";
@@ -1807,7 +1807,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_PlainOwner_RegStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Plain Owner";
@@ -1996,7 +1996,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_PlainOwner_PriceStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Plain Owner";
@@ -2059,7 +2059,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_PlainOwner_PriceStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Plain Owner";
@@ -2277,7 +2277,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_SIOwner_PlusStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace SI Owner";
@@ -2340,7 +2340,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_SIOwner_PlusStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace SI Owner";
@@ -2529,7 +2529,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_SIOwner_WrapStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace SI Owner";
@@ -2592,7 +2592,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_SIOwner_WrapStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace SI Owner";
@@ -2781,7 +2781,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_SIOwner_TwoDimStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace SI Owner";
@@ -2844,7 +2844,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_SIOwner_TwoDimStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace SI Owner";
@@ -3033,7 +3033,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_SIOwner_RegStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace SI Owner";
@@ -3096,7 +3096,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_SIOwner_RegStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace SI Owner";
@@ -3285,7 +3285,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_SIOwner_PriceStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace SI Owner";
@@ -3348,7 +3348,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_SIOwner_PriceStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace SI Owner";
@@ -3566,7 +3566,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_NormalOwner_PlusStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Normal Owner";
@@ -3629,7 +3629,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_NormalOwner_PlusStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Normal Owner";
@@ -3818,7 +3818,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_NormalOwner_WrapStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Normal Owner";
@@ -3881,7 +3881,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_NormalOwner_WrapStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Normal Owner";
@@ -4070,7 +4070,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_NormalOwner_TwoDimStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Normal Owner";
@@ -4133,7 +4133,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_NormalOwner_TwoDimStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Normal Owner";
@@ -4322,7 +4322,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_NormalOwner_RegStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Normal Owner";
@@ -4385,7 +4385,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_NormalOwner_RegStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Normal Owner";
@@ -4574,7 +4574,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_NormalOwner_PriceStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Normal Owner";
@@ -4637,7 +4637,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_NormalOwner_PriceStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace Normal Owner";
@@ -4855,7 +4855,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_TableNoOwner_PlusStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace TableNo Owner";
@@ -4918,7 +4918,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_TableNoOwner_PlusStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace TableNo Owner";
@@ -5107,7 +5107,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_TableNoOwner_WrapStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace TableNo Owner";
@@ -5170,7 +5170,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_TableNoOwner_WrapStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace TableNo Owner";
@@ -5359,7 +5359,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_TableNoOwner_TwoDimStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace TableNo Owner";
@@ -5422,7 +5422,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_TableNoOwner_TwoDimStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace TableNo Owner";
@@ -5611,7 +5611,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_TableNoOwner_RegStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace TableNo Owner";
@@ -5674,7 +5674,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_TableNoOwner_RegStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace TableNo Owner";
@@ -5863,7 +5863,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_TableNoOwner_PriceStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace TableNo Owner";
@@ -5926,7 +5926,7 @@ codeunit 64295 "COD ClearFace Tests"
 
     [Test]
     procedure ClearAll_TableNoOwner_PriceStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Owner: Codeunit "COD ClearFace TableNo Owner";
@@ -6169,7 +6169,7 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
 
     [Test]
     procedure ClearAll_TestOwner_PlusStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Slots: Codeunit "COD ClearFace Slots";
@@ -6231,7 +6231,7 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
 
     [Test]
     procedure ClearAll_TestOwner_PlusStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Slots: Codeunit "COD ClearFace Slots";
@@ -6417,7 +6417,7 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
 
     [Test]
     procedure ClearAll_TestOwner_WrapStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Slots: Codeunit "COD ClearFace Slots";
@@ -6479,7 +6479,7 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
 
     [Test]
     procedure ClearAll_TestOwner_WrapStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Slots: Codeunit "COD ClearFace Slots";
@@ -6665,7 +6665,7 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
 
     [Test]
     procedure ClearAll_TestOwner_TwoDimStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Slots: Codeunit "COD ClearFace Slots";
@@ -6727,7 +6727,7 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
 
     [Test]
     procedure ClearAll_TestOwner_TwoDimStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Slots: Codeunit "COD ClearFace Slots";
@@ -6913,7 +6913,7 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
 
     [Test]
     procedure ClearAll_TestOwner_RegStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Slots: Codeunit "COD ClearFace Slots";
@@ -6975,7 +6975,7 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
 
     [Test]
     procedure ClearAll_TestOwner_RegStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Slots: Codeunit "COD ClearFace Slots";
@@ -7161,7 +7161,7 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
 
     [Test]
     procedure ClearAll_TestOwner_PriceStore_Uncalled_EveryHolderSeesReset()
-    // CLAIM: before any call on the instance, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: before any call on the instance, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Slots: Codeunit "COD ClearFace Slots";
@@ -7223,7 +7223,7 @@ codeunit 64296 "COD ClearFace Test Owner" implements "COD ClearFace Owner"
 
     [Test]
     procedure ClearAll_TestOwner_PriceStore_Touched_EveryHolderSeesReset()
-    // CLAIM: after a call that wrote nothing, ClearAll in the owner resets the one shared instance in place: scalars and references go back, temporary rows stay, and the owner and the holder keep reading and writing it.
+    // CLAIM: after a call that wrote nothing, ClearAll in the owner keeps the one shared instance: the owner and the holder go on reading and writing it, and both see the declared values.
     var
         Observer: Codeunit "Probe Observer";
         Slots: Codeunit "COD ClearFace Slots";

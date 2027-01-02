@@ -236,7 +236,7 @@ codeunit 88117 "SXT Any Save"
         ReportId: Integer;
         Fmt: ReportFormat;
         Parameters: Text;
-        // 1: a RecordRef of "SAE Blob"; 2: a Variant holding a record of "SAE Blob"; 3: a Variant holding a record of "RXD Row".
+        // 1: a RecordRef of "SAE Blob"; 2: a Variant holding a record of "SAE Blob"; 3: a Variant holding a record of "RXD Row"; 4: a RecordRef of "RXD Row".
         ArgForm: Integer;
         ByVariable: Boolean;
         ResultUsed: Boolean;
@@ -276,9 +276,11 @@ codeunit 88117 "SXT Any Save"
                 V := Blob;
             3:
                 V := Row;
+            4:
+                RecRef.Open(Database::"RXD Row");
         end;
         ClearLastError();
-        if ArgForm = 1 then
+        if ArgForm in [1, 4] then
             Ok := SaveRef(OutS, RecRef)
         else
             Ok := SaveVariant(OutS, V);

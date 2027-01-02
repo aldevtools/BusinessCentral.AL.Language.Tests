@@ -865,6 +865,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure DateFormula_Evaluate_LanguageSetInReturnedCall_Danish1030()
+    // CLAIM: after a call set Danish and returned, Evaluate reads and shows the Danish letters, and with format 9 the English ones.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -890,6 +891,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure DateFormula_Evaluate_LanguageSetInReturnedCall_German1031()
+    // CLAIM: after a call set German and returned, Evaluate reads and shows the German letters, and with format 9 the English ones.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -915,6 +917,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure DateFormula_Evaluate_LanguageSetInReturnedCall_French1036()
+    // CLAIM: after a call set French and returned, Evaluate reads and shows the French letters, and with format 9 the English ones.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -940,6 +943,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure DateFormula_Evaluate_LanguageSetInReturnedCall_Norwegian1044()
+    // CLAIM: after a call set Norwegian and returned, Evaluate reads and shows the Norwegian letters, and with format 9 the English ones.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -965,6 +969,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure DateFormula_Evaluate_LanguageSetInReturnedCall_Swedish1053()
+    // CLAIM: after a call set Swedish and returned, Evaluate reads and shows the Swedish letters, and with format 9 the English ones.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -990,6 +995,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure DateFormula_Format_LanguageSetInReturnedCall_Danish1030()
+    // CLAIM: after a call set Danish and returned, Format of a DateFormula shows the Danish letters.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1003,6 +1009,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure DateFormula_Format_LanguageSetInReturnedCall_German1031()
+    // CLAIM: after a call set German and returned, Format of a DateFormula shows the German letters.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1016,6 +1023,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure DateFormula_Format_LanguageSetInReturnedCall_French1036()
+    // CLAIM: after a call set French and returned, Format of a DateFormula shows the French letters.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1029,6 +1037,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure DateFormula_Format_LanguageSetInReturnedCall_Norwegian1044()
+    // CLAIM: after a call set Norwegian and returned, Format of a DateFormula shows the Norwegian letters.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1042,6 +1051,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure DateFormula_Format_LanguageSetInReturnedCall_Swedish1053()
+    // CLAIM: after a call set Swedish and returned, Format of a DateFormula shows the Swedish letters.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1055,6 +1065,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure CalcDate_ErrorLanguage_SetInReturnedCall_Danish1030()
+    // CLAIM: a call that returned set Danish: GlobalLanguage() is Danish, the error of CalcDate stays English.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1072,6 +1083,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure CalcDate_ErrorLanguage_SetInReturnedCall_German1031()
+    // CLAIM: a call that returned set German: GlobalLanguage() is German, the error of CalcDate stays English.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1089,6 +1101,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure CalcDate_ErrorLanguage_SetInReturnedCall_French1036()
+    // CLAIM: a call that returned set French: GlobalLanguage() is French, the error of CalcDate stays English.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1106,6 +1119,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure CalcDate_ErrorLanguage_SetInReturnedCall_Norwegian1044()
+    // CLAIM: a call that returned set Norwegian: GlobalLanguage() is Norwegian, the error of CalcDate stays English.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1123,6 +1137,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure CalcDate_ErrorLanguage_SetInReturnedCall_Swedish1053()
+    // CLAIM: a call that returned set Swedish: GlobalLanguage() is Swedish, the error of CalcDate stays English.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1140,6 +1155,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure CalcDate_ErrorLanguage_EnglishSetInReturnedCall_Danish1030()
+    // CLAIM: the caller set Danish and a call that returned set English: GlobalLanguage() is English, the error of CalcDate stays Danish.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1157,6 +1173,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure CalcDate_ErrorLanguage_EnglishSetInReturnedCall_German1031()
+    // CLAIM: the caller set German and a call that returned set English: GlobalLanguage() is English, the error of CalcDate stays German.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1174,6 +1191,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure CalcDate_ErrorLanguage_EnglishSetInReturnedCall_French1036()
+    // CLAIM: the caller set French and a call that returned set English: GlobalLanguage() is English, the error of CalcDate stays French.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1191,6 +1209,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure CalcDate_ErrorLanguage_EnglishSetInReturnedCall_Norwegian1044()
+    // CLAIM: the caller set Norwegian and a call that returned set English: GlobalLanguage() is English, the error of CalcDate stays Norwegian.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1208,6 +1227,7 @@ codeunit 75403 "LT GL Date Formula"
 
     [Test]
     procedure CalcDate_ErrorLanguage_EnglishSetInReturnedCall_Swedish1053()
+    // CLAIM: the caller set Swedish and a call that returned set English: GlobalLanguage() is English, the error of CalcDate stays Swedish.
     var
         Observer: Codeunit "Probe Observer";
     begin

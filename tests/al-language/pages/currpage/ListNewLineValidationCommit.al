@@ -27,8 +27,10 @@ table 95636 "LT NC Line"
             begin
                 if "Entry No." = 0 then
                     Insert(true);
-                if Mode.Get() = 'commit in the table field' then
+                if Mode.Get() = 'commit in the table field' then begin
                     Commit();
+                    Mode.Passed();
+                end;
             end;
         }
         field(4; Value; Text[30]) { }
@@ -50,10 +52,23 @@ codeunit 95637 "LT NC Mode"
 
     var
         Current: Text;
+        Steps: Text;
 
     procedure Set(NewMode: Text)
     begin
         Current := NewMode;
+        Steps := '';
+    end;
+
+    // The validation ran the step of the current mode and went on after it.
+    procedure Passed()
+    begin
+        Steps += Current + ';';
+    end;
+
+    procedure TakeSteps(): Text
+    begin
+        exit(Steps);
     end;
 
     procedure Get(): Text
@@ -115,34 +130,54 @@ page 95640 "LT NC Lines"
                     begin
                         case Mode.Get() of
                             'commit before save':
-                                Commit();
+                                begin
+                                    Commit();
+                                    Mode.Passed();
+                                end;
                             'try before save':
-                                if ItFails() then;
+                                if not ItFails() then
+                                    Mode.Passed();
                             'error before save':
-                                asserterror Error('taken back');
+                                begin
+                                    asserterror Error('taken back');
+                                    Mode.Passed();
+                                end;
                             'run before save':
                                 begin
                                     Commit();
-                                    if Codeunit.Run(Codeunit::"LT NC Fails") then;
+                                    if not Codeunit.Run(Codeunit::"LT NC Fails") then
+                                        Mode.Passed();
                                 end;
                             'calcfields before save':
-                                Rec.CalcFields("Same Group");
+                                begin
+                                    Rec.CalcFields("Same Group");
+                                    Mode.Passed();
+                                end;
                         end;
                         if Mode.Get() = 'calcfields, then update true' then begin
                             Rec.CalcFields("Same Group");
                             CurrPage.Update(true);
+                            Mode.Passed();
                             exit;
                         end;
                         CurrPage.SaveRecord();
                         case Mode.Get() of
                             'commit after save':
-                                Commit();
+                                begin
+                                    Commit();
+                                    Mode.Passed();
+                                end;
                             'try after save':
-                                if ItFails() then;
+                                if not ItFails() then
+                                    Mode.Passed();
                             'confirm after save':
-                                if Confirm('Go on?') then;
+                                if Confirm('Go on?') then
+                                    Mode.Passed();
                             'calcfields after save':
-                                Rec.CalcFields("Same Group");
+                                begin
+                                    Rec.CalcFields("Same Group");
+                                    Mode.Passed();
+                                end;
                         end;
                         CurrPage.Update(false);
                     end;
@@ -184,34 +219,54 @@ page 95641 "LT NC Lines Box"
                     begin
                         case Mode.Get() of
                             'commit before save':
-                                Commit();
+                                begin
+                                    Commit();
+                                    Mode.Passed();
+                                end;
                             'try before save':
-                                if ItFails() then;
+                                if not ItFails() then
+                                    Mode.Passed();
                             'error before save':
-                                asserterror Error('taken back');
+                                begin
+                                    asserterror Error('taken back');
+                                    Mode.Passed();
+                                end;
                             'run before save':
                                 begin
                                     Commit();
-                                    if Codeunit.Run(Codeunit::"LT NC Fails") then;
+                                    if not Codeunit.Run(Codeunit::"LT NC Fails") then
+                                        Mode.Passed();
                                 end;
                             'calcfields before save':
-                                Rec.CalcFields("Same Group");
+                                begin
+                                    Rec.CalcFields("Same Group");
+                                    Mode.Passed();
+                                end;
                         end;
                         if Mode.Get() = 'calcfields, then update true' then begin
                             Rec.CalcFields("Same Group");
                             CurrPage.Update(true);
+                            Mode.Passed();
                             exit;
                         end;
                         CurrPage.SaveRecord();
                         case Mode.Get() of
                             'commit after save':
-                                Commit();
+                                begin
+                                    Commit();
+                                    Mode.Passed();
+                                end;
                             'try after save':
-                                if ItFails() then;
+                                if not ItFails() then
+                                    Mode.Passed();
                             'confirm after save':
-                                if Confirm('Go on?') then;
+                                if Confirm('Go on?') then
+                                    Mode.Passed();
                             'calcfields after save':
-                                Rec.CalcFields("Same Group");
+                                begin
+                                    Rec.CalcFields("Same Group");
+                                    Mode.Passed();
+                                end;
                         end;
                         CurrPage.Update(false);
                     end;
@@ -282,6 +337,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit in the table field;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -295,6 +351,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit in the table field;', StepsPassed());
         Check('rows', 'B/;A/V;', StoredRows());
     end;
 
@@ -307,6 +364,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit in the table field;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -320,6 +378,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit in the table field;', StepsPassed());
         Check('rows', 'B/;A/V;', StoredRows());
     end;
 
@@ -332,6 +391,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit before save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -345,6 +405,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit before save;', StepsPassed());
         Check('rows', 'B/;A/V;', StoredRows());
     end;
 
@@ -357,6 +418,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit before save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -370,6 +432,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit before save;', StepsPassed());
         Check('rows', 'B/;A/V;', StoredRows());
     end;
 
@@ -382,6 +445,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit after save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -395,6 +459,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit after save;', StepsPassed());
         Check('rows', 'B/;A/V;', StoredRows());
     end;
 
@@ -407,6 +472,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit after save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -420,6 +486,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'commit after save;', StepsPassed());
         Check('rows', 'B/;A/V;', StoredRows());
     end;
 
@@ -432,6 +499,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'run before save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -444,6 +512,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'run before save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -456,6 +525,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'try before save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -468,6 +538,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'try before save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -480,6 +551,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'try after save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -492,6 +564,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'try after save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -504,6 +577,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'confirm after save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -516,6 +590,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'confirm after save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -528,6 +603,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'calcfields before save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -540,6 +616,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'calcfields before save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -552,6 +629,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'calcfields after save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -564,6 +642,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'calcfields after save;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -576,6 +655,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'A/', ShownAfterName);
         Check('shown after the Value SetValue', 'A/V', ShownAfterValue);
+        Check('steps passed', 'calcfields, then update true;', StepsPassed());
         Check('rows', 'A/V;', StoredRows());
     end;
 
@@ -588,6 +668,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', '/', ShownAfterName);
         Check('shown after the Value SetValue', '/V', ShownAfterValue);
+        Check('steps passed', 'error before save;', StepsPassed());
         Check('rows', '/V;', StoredRows());
     end;
 
@@ -601,6 +682,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(false);
         Check('shown after the Name SetValue', 'B/', ShownAfterName);
         Check('shown after the Value SetValue', 'B/V', ShownAfterValue);
+        Check('steps passed', 'error before save;', StepsPassed());
         Check('rows', 'B/V;', StoredRows());
     end;
 
@@ -613,6 +695,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', '/', ShownAfterName);
         Check('shown after the Value SetValue', '/V', ShownAfterValue);
+        Check('steps passed', 'error before save;', StepsPassed());
         Check('rows', '/V;', StoredRows());
     end;
 
@@ -626,6 +709,7 @@ codeunit 95643 "LT NC Tests"
         OpenLines(true);
         Check('shown after the Name SetValue', 'B/', ShownAfterName);
         Check('shown after the Value SetValue', 'B/V', ShownAfterValue);
+        Check('steps passed', 'error before save;', StepsPassed());
         Check('rows', 'B/V;', StoredRows());
     end;
 
@@ -656,6 +740,13 @@ codeunit 95643 "LT NC Tests"
         Opener: Codeunit "LT NC Opener";
     begin
         Opener.Open(WithFactBox);
+    end;
+
+    local procedure StepsPassed(): Text
+    var
+        Mode: Codeunit "LT NC Mode";
+    begin
+        exit(Mode.TakeSteps());
     end;
 
     local procedure StoredRows() Result: Text

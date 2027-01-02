@@ -4894,12 +4894,161 @@ codeunit 56282 "PGF Typed Host Tests"
         end;
     end;
 
+    [Test]
+    procedure Card_HostCode_Accepted_Action()
+    // CLAIM: the control for Card_HostCode_Failed_Action: on the same page, with the link value accepted, the action runs.
+    var
+        P: TestPage "PGF Card Coded Host";
+    begin
+        Initialize();
+        SeedCodedHosts('');
+        P.OpenEdit();
+        LinkLog.Take();
+        P.Plain.Invoke();
+        ObserveResult('run', '');
+        Observer.Observe('stored at run', CodedRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', CodedRows());
+        Observer.Expect('log-run', '?');
+        Observer.Expect('stored at run', 'n1:K1');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostCode_Accepted_ActionFails()
+    // CLAIM: the control for Card_HostCode_Failed_ActionFails: on the same page, with the link value accepted, the action runs and its error reaches the test.
+    var
+        P: TestPage "PGF Card Coded Host";
+    begin
+        Initialize();
+        SeedCodedHosts('');
+        Commit(); // the error of the action rolls the rows back
+        P.OpenEdit();
+        LinkLog.Take();
+        asserterror P.Failing.Invoke();
+        Observer.Observe('error', GetLastErrorText());
+        ObserveResult('run', '');
+        Observer.Observe('stored at run', CodedRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', CodedRows());
+        Observer.Expect('error', '?');
+        Observer.Expect('log-run', '?');
+        Observer.Expect('stored at run', 'n1:K1');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Card_HostCode_Accepted_FieldUpdates()
+    // CLAIM: the control for Card_HostCode_Failed_FieldUpdates: on the same page, with the link value accepted, OnValidate of the page field runs.
+    var
+        P: TestPage "PGF Card Coded Host";
+    begin
+        Initialize();
+        SeedCodedHosts('');
+        P.OpenEdit();
+        LinkLog.Take();
+        P.PageNote.SetValue('x');
+        ObserveResult('run', '');
+        Observer.Observe('stored at run', CodedRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', CodedRows());
+        Observer.Expect('log-run', '?');
+        Observer.Expect('stored at run', 'n1:K1');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostCode_Accepted_Action()
+    // CLAIM: the control for Document_HostCode_Failed_Action: on the same page, with the link value accepted, the action runs.
+    var
+        P: TestPage "PGF Document Coded Host";
+    begin
+        Initialize();
+        SeedCodedHosts('');
+        P.OpenEdit();
+        LinkLog.Take();
+        P.Plain.Invoke();
+        ObserveResult('run', '');
+        Observer.Observe('stored at run', CodedRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', CodedRows());
+        Observer.Expect('log-run', '?');
+        Observer.Expect('stored at run', 'n1:K1');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostCode_Accepted_ActionFails()
+    // CLAIM: the control for Document_HostCode_Failed_ActionFails: on the same page, with the link value accepted, the action runs and its error reaches the test.
+    var
+        P: TestPage "PGF Document Coded Host";
+    begin
+        Initialize();
+        SeedCodedHosts('');
+        Commit(); // the error of the action rolls the rows back
+        P.OpenEdit();
+        LinkLog.Take();
+        asserterror P.Failing.Invoke();
+        Observer.Observe('error', GetLastErrorText());
+        ObserveResult('run', '');
+        Observer.Observe('stored at run', CodedRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', CodedRows());
+        Observer.Expect('error', '?');
+        Observer.Expect('log-run', '?');
+        Observer.Expect('stored at run', 'n1:K1');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'n1:K1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Document_HostCode_Accepted_FieldUpdates()
+    // CLAIM: the control for Document_HostCode_Failed_FieldUpdates: on the same page, with the link value accepted, OnValidate of the page field runs.
+    var
+        P: TestPage "PGF Document Coded Host";
+    begin
+        Initialize();
+        SeedCodedHosts('');
+        P.OpenEdit();
+        LinkLog.Take();
+        P.PageNote.SetValue('x');
+        ObserveResult('run', '');
+        Observer.Observe('stored at run', CodedRows());
+        P.Close();
+        ObserveResult('close', '');
+        Observer.Observe('stored', CodedRows());
+        Observer.Expect('log-run', '?');
+        Observer.Expect('stored at run', 'n1:K1');
+        Observer.Expect('log-close', '');
+        Observer.Expect('stored', 'n1:K1');
+        Observer.Verify();
+    end;
+
     local procedure SeedCodedHosts()
+    begin
+        SeedCodedHosts('all');
+    end;
+
+    local procedure SeedCodedHosts(Refused: Text)
     var
         CodedRow: Record "PGF Coded Host Row";
     begin
         CodedRow.DeleteAll();
-        SeedTwoHosts('all', 2);
+        SeedTwoHosts(Refused, 2);
         CodedRow."Code" := 'H1';
         CodedRow.Note := 'n1';
         CodedRow.Kind := 'K1';

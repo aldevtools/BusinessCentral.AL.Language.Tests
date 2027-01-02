@@ -4585,6 +4585,60 @@ codeunit 97733 "LT BACF Neighbors"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure CalcFields_UnsavedBlob_SecondRowBefore_Temporary_BlobOfTheRow()
+    // CLAIM: a temporary row was inserted with a Blob and then another row was inserted: what the row under the record's key holds before CalcFields, and that CalcFields
+    //   leaves the new value in the record.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryRowCells(Observer, 'second row');
+        Observer.Expect('row before assign', '?');
+        Observer.Expect('row after assign', '?');
+        Observer.Expect('record after assign', 'hv:new');
+        Observer.Expect('row before write', '?');
+        Observer.Expect('row after write', '?');
+        Observer.Expect('record after write', 'hv:new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_RenamedBefore_Temporary_BlobOfTheRow()
+    // CLAIM: a temporary row was inserted with a Blob and then the record was renamed: what the row under the record's key holds before CalcFields, and that CalcFields
+    //   leaves the new value in the record.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryRowCells(Observer, 'rename');
+        Observer.Expect('row before assign', '?');
+        Observer.Expect('row after assign', '?');
+        Observer.Expect('record after assign', 'hv:new');
+        Observer.Expect('row before write', '?');
+        Observer.Expect('row after write', '?');
+        Observer.Expect('record after write', 'hv:new');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure CalcFields_UnsavedBlob_DeletedAndInsertedBefore_Temporary_BlobOfTheRow()
+    // CLAIM: a temporary row was inserted with a Blob and then the record was deleted and inserted again: what the row under the record's key holds before CalcFields, and that CalcFields
+    //   leaves the new value in the record.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        TemporaryRowCells(Observer, 'delete and insert');
+        Observer.Expect('row before assign', '?');
+        Observer.Expect('row after assign', '?');
+        Observer.Expect('record after assign', 'hv:new');
+        Observer.Expect('row before write', '?');
+        Observer.Expect('row after write', '?');
+        Observer.Expect('record after write', 'hv:new');
+        Observer.Verify();
+    end;
+
     local procedure Initialize()
     var
         Row: Record "REC CalcFields Blob Row";
@@ -4613,6 +4667,34 @@ codeunit 97733 "LT BACF Neighbors"
     begin
         foreach Target in 'inserted,filled,none'.Split(',') do
             CellsOf(Observer, Row, Target, BeforeStep, Fill, AfterStep, ReadStep);
+    end;
+
+    // The Blob of the temporary row, read through a second variable that shares the table: after the step, after the new value is in the
+    // record, and then the record's own value after CalcFields.
+    local procedure TemporaryRowCells(var Observer: Codeunit "Probe Observer"; BeforeStep: Text)
+    var
+        Row: Record "REC CalcFields Blob Row" temporary;
+        Fill: Text;
+    begin
+        foreach Fill in 'assign,write'.Split(',') do begin
+            Prepare(Row, 'filled');
+            Between(Row, BeforeStep);
+            Observer.Observe('row before ' + Fill, BlobOfTheRow(Row));
+            FillContent(Row, Fill);
+            Observer.Observe('row after ' + Fill, BlobOfTheRow(Row));
+            Observer.Observe('record after ' + Fill, CalcAndRead(Row, ''));
+        end;
+    end;
+
+    local procedure BlobOfTheRow(var Row: Record "REC CalcFields Blob Row"): Text
+    var
+        TempOther: Record "REC CalcFields Blob Row" temporary;
+    begin
+        TempOther.Copy(Row, true);
+        if not TempOther.Get(Row.Key1) then
+            exit('no row');
+        TempOther.CalcFields(Content);
+        exit(ReadContent(TempOther));
     end;
 
     local procedure CellsOf(var Observer: Codeunit "Probe Observer"; var Row: Record "REC CalcFields Blob Row"; Target: Text; BeforeStep: Text; Fill: Text; AfterStep: Text; ReadStep: Text)

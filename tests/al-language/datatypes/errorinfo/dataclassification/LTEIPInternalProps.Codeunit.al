@@ -1549,15 +1549,33 @@ codeunit 77480 "LT EIP Internal Props"
         if not Seen.ContainsKey(Name + ': ' + Value) then
             Seen.Add(Name + ': ' + Value, 0);
         Seen.Set(Name + ': ' + Value, Seen.Get(Name + ': ' + Value) + 1);
+        if not SeenIn.ContainsKey(Name + ': ' + Value) then
+            SeenIn.Add(Name + ': ' + Value, '');
+        SeenIn.Set(Name + ': ' + Value, SeenIn.Get(Name + ': ' + Value) + ' ' + CurrentCase);
     end;
 
-    // Every path and value seen, with the number of times.
+    // Every path and value seen, with the number of times. A path with more than one value also shows where a value with up to 20
+    // times came from: the property set (the Bits of "LT EIP Paths".BuildSet), the held errors or the change.
     local procedure ObserveSeen(var Observer: Codeunit "Probe Observer"; Seen: Dictionary of [Text, Integer])
     var
+        Values: Dictionary of [Text, Integer];
+        Path: Text;
         Value: Text;
+        Where: Text;
     begin
-        foreach Value in Seen.Keys() do
-            Observer.Observe(Value.Split(': ').Get(1), Format(Seen.Get(Value)) + ' x ' + CopyStr(Value, StrPos(Value, ': ') + 2));
+        foreach Value in Seen.Keys() do begin
+            Path := Value.Split(': ').Get(1);
+            if not Values.ContainsKey(Path) then
+                Values.Add(Path, 0);
+            Values.Set(Path, Values.Get(Path) + 1);
+        end;
+        foreach Value in Seen.Keys() do begin
+            Path := Value.Split(': ').Get(1);
+            Where := '';
+            if (Values.Get(Path) > 1) and (Seen.Get(Value) <= 20) then
+                Where := ' (in:' + SeenIn.Get(Value) + ')';
+            Observer.Observe(Path, Format(Seen.Get(Value)) + ' x ' + CopyStr(Value, StrPos(Value, ': ') + 2) + Where);
+        end;
     end;
 
     // Every property alone, every pair and all of them (107 sets), raised not collectible.
@@ -1571,6 +1589,7 @@ codeunit 77480 "LT EIP Internal Props"
         Bits: Integer;
     begin
         foreach Bits in Paths.PropertySets() do begin
+            CurrentCase := Format(Bits, 0, 9);
             asserterror Paths.Raise('raise', Bits);
             Add(Seen, 'raise', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
             asserterror Paths.Raise('held', Bits);
@@ -1605,6 +1624,7 @@ codeunit 77480 "LT EIP Internal Props"
         Message: Text;
     begin
         foreach Bits in Paths.PropertySets() do begin
+            CurrentCase := Format(Bits, 0, 9);
             Message := Paths.CollectedMessage('collected', Bits, Before);
             Add(Seen, 'collected', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
             Message := Paths.CollectedMessage('second', Bits, Before);
@@ -1641,6 +1661,7 @@ codeunit 77480 "LT EIP Internal Props"
         Bits: Integer;
     begin
         foreach Bits in Paths.PropertySets() do begin
+            CurrentCase := Format(Bits, 0, 9);
             asserterror Paths.Raise('end', Bits);
             Add(Seen, 'end', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
             asserterror Paths.Raise('nested end', Bits);
@@ -1672,6 +1693,7 @@ codeunit 77480 "LT EIP Internal Props"
         Message: Text;
     begin
         foreach Held in Paths.HeldStates() do begin
+            CurrentCase := '''' + Held + '''';
             asserterror Paths.RaiseHeld('raise', Held);
             Add(Seen, 'raise', Shape(GetLastErrorText()) + ' | ' + GetLastErrorCode() + ' | ' + Shape(GetLastErrorText(true)));
             asserterror Paths.RaiseHeld('nested raise', Held);
@@ -1723,6 +1745,7 @@ codeunit 77480 "LT EIP Internal Props"
         Message: Text;
     begin
         foreach Change in Paths.Changes() do begin
+            CurrentCase := '''' + Change + '''';
             Message := Paths.CollectedChanged('collect', Change, Before);
             Add(Seen, 'collect', Shape(Message) + ' | ' + Format(IdOf(Message) = IdOf(Before)));
             Message := Paths.CollectedChanged('testfield', Change, Before);
@@ -1771,6 +1794,8 @@ codeunit 77480 "LT EIP Internal Props"
     end;
 
     var
+        SeenIn: Dictionary of [Text, Text];
+        CurrentCase: Text;
         InnerCount: Integer;
         InnerLastMessage: Text;
         CidLbl: Label 'Correlation ID: ', Locked = true;
