@@ -857,6 +857,10 @@ BC container. Run locally with the tools in `~/.al-tool-cache` it passes today w
 | 6326 | AL0104, AL0107, AL0111, AL0224, AL0110, AL0106, AL0162, AL0198 | an enum value, unquoted, after `::` (al-runner 8649) in every other trigger place and in a procedure of every other object kind, three words each. One object per word and place, 90 in all; measured with AL 16.2, 17.0 and 18.1. |
 | 6327 | AL0107, AL0104, AL0224, AL0198, AL0162 | a member after `.` and a name after `::`, unquoted, in the Visible of a page extension's `modify` of a systempart, a repeater, a cuegroup, a grid, a fixed, an actionref and a control the page does not have (al-runner 8650), three words each. One object per word and place, 42 in all; measured with AL 16.2, 17.0 and 18.1. |
 | 6328 to 6330 | AL0162 | A trigger name that no page has, in the request page of a reportextension (6328), a report (6329) and an XMLport (6330). |
+| 6405 | AL0161 | An extension of a table, page or report uses a `[TryFunction]` it cannot see: `local` in the extended object or in another extension (bare, through Rec, in a `with` statement), its own `local` one through Rec, and a `local` or `protected` one of another table in a `with` statement (al-runner 11244). |
+| 6406 | AL0118, AL0132 | A table, page or report uses a `[TryFunction]` of its own extension, of every access: AL0118 for the bare name, AL0132 through Rec (al-runner 11244). |
+| 6407 | AL0161, AL0118 | A table extension uses an `internal` and a `local` `[TryFunction]` of an extension in another app, `@depends AL Internals Test Fixture` (al-runner 11244, 12318). |
+| 6408 | AL0122 | The result of an `internal`, `protected` or public `[TryFunction]` of the extended object or of another extension is assigned to an Integer (al-runner 11244). |
 | 6530 | AL0440 | A codeunit procedure named `Run` without parameters: local, public, internal, with a return value, other case (al-runner 11754). |
 | 6531 | AL0155 | A codeunit global variable named `Run`, also in a test codeunit (al-runner 11754). |
 
