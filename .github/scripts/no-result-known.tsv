@@ -1,0 +1,13 @@
+# BC version (or *), codeunit id, test procedure, why it has no result. A line whose test has a result again fails the leg.
+*	82557	BP_LowerCaseSubtype_TestRuns	bc-linux does not find a test codeunit written 'Subtype = test' (lower case), issue 3209
+27.5	97185	TxN02_StartsWithThePreviousTestsType	the runner session ends after TxN01 (write not allowed for the transaction type), issues 2221 and 3209
+27.5	97185	TxN03_SetsTypeSnapshot	as TxN02
+27.5	97185	TxN04_StartsWithSnapshot	as TxN02
+27.5	97185	TxN05_SetsTypeReport	as TxN02
+27.5	97185	TxN06_StartsWithReport	as TxN02
+27.5	97185	TxN07_SetsTypeBrowseThenReads	as TxN02
+27.5	97185	TxN08_StartsWithBrowseAfterARead	as TxN02
+27.5	97185	TxN09_SetsTypeSnapshotReadsAndCommits	as TxN02
+27.5	97185	TxN10_StartsWithTheSnapshotACommitKept	as TxN02
+27.5	97185	TxN11_SetsTypeUpdate	as TxN02
+27.5	97185	TxN12_StartsWithUpdateAndAnUpdateReportJoinsTheTransaction	as TxN02

@@ -6,7 +6,7 @@ instead of about 24,000 (the publish step is most of a leg's time).
     slim-app.py apply [--repo DIR] --seeds-b64 TEXT [--config FILE]
     slim-app.py side  [--repo DIR] --apps DIR[,DIR...] [--config FILE] [--json FILE] [--github]
     slim-app.py check --shards JSON [--range R] JUNIT_FILE...
-    slim-app.py tests [--repo DIR] --apps DIR --ranges R [--symbols A,B] JUNIT_FILE
+    slim-app.py tests [--repo DIR] --apps DIR --ranges R [--symbols A,B] [--known FILE --bc-version V] JUNIT_FILE
 
 It is the SAME app: app.json, id, name, publisher and id ranges are not touched. Only .al files are left out of the
 build tree, so what BC measures about the app (module info, Internal access, permissions, texts that name the
@@ -263,14 +263,29 @@ def reads_same_rows(path, text, config):
     return bool(entry) and entry.get('sha256') == text_hash(text)
 
 
+COMMENT_OR_QUOTED = re.compile(r'''('(?:[^'\n]|'')*'|"[^"\n]*")|//[^\n]*|/\*.*?\*/''', re.S)
+
+
+def known_losses(path, version):
+    """{(codeunit id, test procedure)} that the file lists as without a result on this BC version: version, id, name, why."""
+    out = set()
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            if line.strip() and not line.startswith('#'):
+                ver, cid, name, _why = line.rstrip('\n').split('\t')
+                if ver in ('*', version):
+                    out.add((int(cid), name))
+    return out
+
+
 def app_tests(texts, symbols):
     """{(codeunit id, test procedure)} of the [Test] procedures that {path: text} compiles with these preprocessor symbols."""
     out = set()
     for text in texts.values():
         live, stack = [], []
-        for line in re.sub(r'/\*.*?\*/', ' ', text, flags=re.S).splitlines():
-            line = line.split('//')[0]
-            m = re.match(r'\s*#\s*(if|elif|else|endif)\b(.*)', line, re.I)
+        # Comments go; a '/*' or '//' inside a string or a quoted name ('migration/*') is not one.
+        for line in COMMENT_OR_QUOTED.sub(lambda m: m.group(1) or '\n' * m.group().count('\n') or ' ', text).splitlines():
+            m =re.match(r'\s*#\s*(if|elif|else|endif)\b(.*)', line, re.I)
             if m:
                 word, cond = m.group(1).lower(), m.group(2)
                 if word == 'if':
@@ -650,6 +665,8 @@ def main(argv=None):
     ap.add_argument('--range', default='', help="check: the leg's codeunit ids when --shards is 'null'")
     ap.add_argument('--ranges', help='tests: codeunit ids, "a..b|c"')
     ap.add_argument('--symbols', default='', help='tests: preprocessor symbols of the leg')
+    ap.add_argument('--known', help='tests: file of the tests known to have no result')
+    ap.add_argument('--bc-version', default='', help='tests: BC version of the leg, for --known')
     ap.add_argument('files', nargs='*')
     a = ap.parse_args(argv)
     if a.cmd == 'check':
@@ -673,11 +690,19 @@ def main(argv=None):
         return 0
     if a.cmd == 'tests':
         symbols = app_symbols(a.repo, a.apps, a.symbols)
-        total, missing = missing_tests(read_app(a.repo, a.apps), symbols, a.ranges, a.files[0])
-        print('%s: %d tests expected from the source, %d without a result' % (a.apps, total, len(missing)))
+        texts = read_app(a.repo, a.apps)
+        total, missing = missing_tests(texts, symbols, a.ranges, a.files[0])
+        known = known_losses(a.known, a.bc_version) if a.known else set()
+        expected = {t for t in app_tests(texts, symbols) if in_ranges(t[0], a.ranges)}
+        stale = sorted(known & expected - set(missing))
+        listed = [t for t in missing if t in known]
+        missing = [t for t in missing if t not in known]
+        print('%s: %d tests expected from the source, %d without a result, %d more listed as known' % (a.apps, total, len(missing), len(listed)))
         for cid, name in missing[:20]:
             print('  no result: codeunit %d %s' % (cid, name))
-        return 1 if missing or not total else 0
+        for cid, name in stale:
+            print('  has a result now, remove its line from %s: codeunit %d %s' % (a.known, cid, name))
+        return 1 if missing or stale or not total else 0
     config = load_config(a.config or os.path.join(a.repo, DEFAULT_CONFIG))
     if a.cmd == 'apply':
         apply(a.repo, config, decode_seeds(a.seeds_b64))
