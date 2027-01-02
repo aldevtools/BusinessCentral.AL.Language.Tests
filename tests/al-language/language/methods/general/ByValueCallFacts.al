@@ -10,18 +10,20 @@
 //     procedure, on the codeunit's procedure that calls it and on the third table's procedure that calls it; also Obsolete
 //     on the codeunit's procedure, TryFunction on the third table's, and a test method with HandlerFunctions; the call made in
 //     the OnValidate, OnModify, OnDelete or OnRename trigger itself; the record as the first of two or three parameters;
-//     MarkedOnly on without a mark; a record of a system table (Company) and of a virtual table (Field); each ReadIsolation level, and a
-//     SetLoadFields after a read, on the secondary key without a filter; the call in OnInstallAppPerCompany;
+//     MarkedOnly on without a mark; a record of a system table (Company) and of a virtual table (Field); on the secondary key without
+//     a filter, from a codeunit and from a third table: each ReadIsolation level (also descending), a SetLoadFields before, after and
+//     without a read, a SetAutoCalcFields, and each of these with each ReadIsolation level; the call in OnInstallAppPerCompany;
 //   - Proc(Local) within one table and within one table extension: the same four attributes on the procedure and on its
 //     caller; the record before a Text and a Decimal;
 //   - a list page's Rec to its own local procedure, and a worksheet's Rec to Rec.Proc(Rec): the four attributes, Obsolete
 //     and TryFunction on the procedure, and for the worksheet also on the page's procedure that makes the call; a CardPart over a system
 //     table and over a virtual table
 //     (the list's filter stands in group 0, the worksheet's in group 2, the CardPart's in group 4);
-//   - a card's record with a ReadIsolation level to the card's own procedure and to its ListPart's; a card over a system table
+//   - a card's record to the card's own procedure and to its ListPart's, with each ReadIsolation level, with a filter and on the
+//     secondary key without one; a card over a system table
 //     and over a virtual table.
 // Facts (observed on a local BC 28.5): in every cell the callee's record has the view of a fresh record (no filter, the primary
-//   key, ascending, filter group 0, every row) and the field values of the caller's record.
+//   key, ascending, filter group 0, every row) and the field values of the caller's record. A SetAutoCalcFields is not handed.
 //   Scope('OnPrem') is measured in tests/al-language-onprem/language/methods/ByValueCallFactsScope.al: a Cloud app may not call
 //   such a procedure (AL0296).
 // Not measured: an upgrade trigger (no app of the corpus is upgraded while the tests run), a table extension's procedure called from elsewhere, other system tables, a second key on a page's Rec.
@@ -35,6 +37,11 @@ table 57083 "BVFC Entry"
         field(1; "Entry No."; Integer) { }
         field(2; "Item Code"; Code[20]) { }
         field(3; "Company Name"; Text[30]) { }
+        field(4; "Item Entries"; Integer)
+        {
+            FieldClass = FlowField;
+            CalcFormula = count("BVFC Entry" where("Item Code" = field("Item Code")));
+        }
     }
 
     keys
@@ -197,6 +204,41 @@ table 57083 "BVFC Entry"
     procedure RowObsolete(E: Record "BVFC Entry"): Text
     begin
         exit(Facts(E));
+    end;
+
+    // The declared secondary key, no filter, a ReadIsolation level ('' is the default one) and one more state.
+    procedure PrepareState(var E: Record "BVFC Entry"; Level: Text; State: Text)
+    begin
+        E.SetLevel(E, Level);
+        E.SetCurrentKey("Item Code");
+        case State of
+            'LoadBeforeRead', 'LoadWithoutRead':
+                E.SetLoadFields("Item Code");
+            'AutoCalc':
+                E.SetAutoCalcFields("Item Entries");
+        end;
+        if State <> 'LoadWithoutRead' then
+            E.Get(1);
+        case State of
+            'LoadAfterRead':
+                E.SetLoadFields("Item Code");
+            'Descending':
+                E.Ascending(false);
+        end;
+    end;
+
+    procedure SetLevel(var E: Record "BVFC Entry"; Level: Text)
+    begin
+        case Level of
+            'ReadUncommitted':
+                E.ReadIsolation := IsolationLevel::ReadUncommitted;
+            'ReadCommitted':
+                E.ReadIsolation := IsolationLevel::ReadCommitted;
+            'RepeatableRead':
+                E.ReadIsolation := IsolationLevel::RepeatableRead;
+            'UpdLock':
+                E.ReadIsolation := IsolationLevel::UpdLock;
+        end;
     end;
 
     [TryFunction]
@@ -367,6 +409,15 @@ table 57085 "BVFC Buffer"
         exit(E.Facts(E));
     end;
 
+    // The view, whether a field outside the caller's SetLoadFields is loaded before and after a read of the copy, and the FlowField
+    // after it (0 when BC hands no SetAutoCalcFields).
+    procedure OfState(E: Record "BVFC Entry") Result: Text
+    begin
+        Result := E.Facts(E) + ' loaded=' + Format(E.AreFieldsLoaded("Company Name"));
+        E.FindLast();
+        Result += '/' + Format(E.AreFieldsLoaded("Company Name")) + ' calc=' + Format(E."Item Entries");
+    end;
+
     procedure OfFirstOfTwo(E: Record "BVFC Entry"; Qty: Integer): Text
     begin
         exit(Format(Qty) + ' ' + E.Facts(E));
@@ -485,6 +536,15 @@ table 57086 "BVFC Third"
     begin
         E.Prepare(E, Shape);
         exit(Buffer.OfPlain(E));
+    end;
+
+    procedure FromState(Level: Text; State: Text): Text
+    var
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
+    begin
+        E.PrepareState(E, Level, State);
+        exit(Buffer.OfState(E));
     end;
 
     procedure FromIsolated(): Text
@@ -972,15 +1032,19 @@ page 57094 "BVFC Card"
     }
 
     local procedure Isolated(var E: Record "BVFC Entry")
+    var
+        Log: Codeunit "BVFC Log";
     begin
-        E.ReadIsolation := IsolationLevel::UpdLock;
+        E.SetLevel(E, Log.GetMode());
         E.SetRange("Item Code", 'A');
         E.FindFirst();
     end;
 
     local procedure IsolatedKey(var E: Record "BVFC Entry")
+    var
+        Log: Codeunit "BVFC Log";
     begin
-        E.ReadIsolation := IsolationLevel::UpdLock;
+        E.SetLevel(E, Log.GetMode());
         E.SetCurrentKey("Item Code");
         E.Get(1);
     end;
@@ -1339,11 +1403,319 @@ codeunit 57097 "BVFC By Value Call Facts"
         Buffer: Record "BVFC Buffer";
     begin
         Initialize();
-        E.ReadIsolation := IsolationLevel::UpdLock;
-        E.Prepare(E, 2);
-        E.Ascending(false);
-        Observer.Observe('second key', Buffer.OfPlain(E));
-        Observer.Expect('second key', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Clear(E);
+        E.PrepareState(E, 'ReadUncommitted', 'Descending');
+        Observer.Observe('ReadUncommitted', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'ReadCommitted', 'Descending');
+        Observer.Observe('ReadCommitted', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'RepeatableRead', 'Descending');
+        Observer.Observe('RepeatableRead', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'UpdLock', 'Descending');
+        Observer.Observe('UpdLock', Buffer.OfState(E));
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_ReadIsolation_SecondKeyDescending_FromThirdTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Third: Record "BVFC Third";
+    begin
+        Initialize();
+        Observer.Observe('ReadUncommitted', Third.FromState('ReadUncommitted', 'Descending'));
+        Observer.Observe('ReadCommitted', Third.FromState('ReadCommitted', 'Descending'));
+        Observer.Observe('RepeatableRead', Third.FromState('RepeatableRead', 'Descending'));
+        Observer.Observe('UpdLock', Third.FromState('UpdLock', 'Descending'));
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_SetLoadFieldsBeforeRead_SecondKeyNoFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
+    begin
+        Initialize();
+        Clear(E);
+        E.PrepareState(E, '', 'LoadBeforeRead');
+        Observer.Observe('Default', Buffer.OfState(E));
+        Observer.Expect('Default', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_SetLoadFieldsBeforeRead_SecondKeyNoFilter_FromThirdTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Third: Record "BVFC Third";
+    begin
+        Initialize();
+        Observer.Observe('Default', Third.FromState('', 'LoadBeforeRead'));
+        Observer.Expect('Default', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_SetLoadFieldsWithoutRead_SecondKeyNoFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
+    begin
+        Initialize();
+        Clear(E);
+        E.PrepareState(E, '', 'LoadWithoutRead');
+        Observer.Observe('Default', Buffer.OfState(E));
+        Observer.Expect('Default', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_SetLoadFieldsWithoutRead_SecondKeyNoFilter_FromThirdTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Third: Record "BVFC Third";
+    begin
+        Initialize();
+        Observer.Observe('Default', Third.FromState('', 'LoadWithoutRead'));
+        Observer.Expect('Default', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_SetAutoCalcFields_SecondKeyNoFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
+    begin
+        Initialize();
+        Clear(E);
+        E.PrepareState(E, '', 'AutoCalc');
+        Observer.Observe('Default', Buffer.OfState(E));
+        E.FindLast();
+        Observer.Observe('caller', Format(E."Item Entries"));
+        Observer.Expect('Default', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('caller', '2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_SetAutoCalcFields_SecondKeyNoFilter_FromThirdTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Third: Record "BVFC Third";
+    begin
+        Initialize();
+        Observer.Observe('Default', Third.FromState('', 'AutoCalc'));
+        Observer.Expect('Default', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_ReadIsolation_SetLoadFieldsBeforeRead_SecondKeyNoFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
+    begin
+        Initialize();
+        Clear(E);
+        E.PrepareState(E, 'ReadUncommitted', 'LoadBeforeRead');
+        Observer.Observe('ReadUncommitted', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'ReadCommitted', 'LoadBeforeRead');
+        Observer.Observe('ReadCommitted', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'RepeatableRead', 'LoadBeforeRead');
+        Observer.Observe('RepeatableRead', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'UpdLock', 'LoadBeforeRead');
+        Observer.Observe('UpdLock', Buffer.OfState(E));
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_ReadIsolation_SetLoadFieldsBeforeRead_SecondKeyNoFilter_FromThirdTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Third: Record "BVFC Third";
+    begin
+        Initialize();
+        Observer.Observe('ReadUncommitted', Third.FromState('ReadUncommitted', 'LoadBeforeRead'));
+        Observer.Observe('ReadCommitted', Third.FromState('ReadCommitted', 'LoadBeforeRead'));
+        Observer.Observe('RepeatableRead', Third.FromState('RepeatableRead', 'LoadBeforeRead'));
+        Observer.Observe('UpdLock', Third.FromState('UpdLock', 'LoadBeforeRead'));
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_ReadIsolation_SetLoadFieldsAfterRead_SecondKeyNoFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
+    begin
+        Initialize();
+        Clear(E);
+        E.PrepareState(E, 'ReadUncommitted', 'LoadAfterRead');
+        Observer.Observe('ReadUncommitted', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'ReadCommitted', 'LoadAfterRead');
+        Observer.Observe('ReadCommitted', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'RepeatableRead', 'LoadAfterRead');
+        Observer.Observe('RepeatableRead', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'UpdLock', 'LoadAfterRead');
+        Observer.Observe('UpdLock', Buffer.OfState(E));
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_ReadIsolation_SetLoadFieldsAfterRead_SecondKeyNoFilter_FromThirdTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Third: Record "BVFC Third";
+    begin
+        Initialize();
+        Observer.Observe('ReadUncommitted', Third.FromState('ReadUncommitted', 'LoadAfterRead'));
+        Observer.Observe('ReadCommitted', Third.FromState('ReadCommitted', 'LoadAfterRead'));
+        Observer.Observe('RepeatableRead', Third.FromState('RepeatableRead', 'LoadAfterRead'));
+        Observer.Observe('UpdLock', Third.FromState('UpdLock', 'LoadAfterRead'));
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_ReadIsolation_SetLoadFieldsWithoutRead_SecondKeyNoFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
+    begin
+        Initialize();
+        Clear(E);
+        E.PrepareState(E, 'ReadUncommitted', 'LoadWithoutRead');
+        Observer.Observe('ReadUncommitted', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'ReadCommitted', 'LoadWithoutRead');
+        Observer.Observe('ReadCommitted', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'RepeatableRead', 'LoadWithoutRead');
+        Observer.Observe('RepeatableRead', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'UpdLock', 'LoadWithoutRead');
+        Observer.Observe('UpdLock', Buffer.OfState(E));
+        Observer.Expect('ReadUncommitted', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('ReadCommitted', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('RepeatableRead', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('UpdLock', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_ReadIsolation_SetLoadFieldsWithoutRead_SecondKeyNoFilter_FromThirdTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Third: Record "BVFC Third";
+    begin
+        Initialize();
+        Observer.Observe('ReadUncommitted', Third.FromState('ReadUncommitted', 'LoadWithoutRead'));
+        Observer.Observe('ReadCommitted', Third.FromState('ReadCommitted', 'LoadWithoutRead'));
+        Observer.Observe('RepeatableRead', Third.FromState('RepeatableRead', 'LoadWithoutRead'));
+        Observer.Observe('UpdLock', Third.FromState('UpdLock', 'LoadWithoutRead'));
+        Observer.Expect('ReadUncommitted', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('ReadCommitted', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('RepeatableRead', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Expect('UpdLock', 'id=0 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=No/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_ReadIsolation_SetAutoCalcFields_SecondKeyNoFilter()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVFC Entry";
+        Buffer: Record "BVFC Buffer";
+    begin
+        Initialize();
+        Clear(E);
+        E.PrepareState(E, 'ReadUncommitted', 'AutoCalc');
+        Observer.Observe('ReadUncommitted', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'ReadCommitted', 'AutoCalc');
+        Observer.Observe('ReadCommitted', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'RepeatableRead', 'AutoCalc');
+        Observer.Observe('RepeatableRead', Buffer.OfState(E));
+        Clear(E);
+        E.PrepareState(E, 'UpdLock', 'AutoCalc');
+        Observer.Observe('UpdLock', Buffer.OfState(E));
+        E.FindLast();
+        Observer.Observe('caller', Format(E."Item Entries"));
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('caller', '2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_ReadIsolation_SetAutoCalcFields_SecondKeyNoFilter_FromThirdTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Third: Record "BVFC Third";
+    begin
+        Initialize();
+        Observer.Observe('ReadUncommitted', Third.FromState('ReadUncommitted', 'AutoCalc'));
+        Observer.Observe('ReadCommitted', Third.FromState('ReadCommitted', 'AutoCalc'));
+        Observer.Observe('RepeatableRead', Third.FromState('RepeatableRead', 'AutoCalc'));
+        Observer.Observe('UpdLock', Third.FromState('UpdLock', 'AutoCalc'));
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_OtherTable_SetLoadFieldsAfterRead_SecondKeyNoFilter_FromThirdTable()
+    var
+        Observer: Codeunit "Probe Observer";
+        Third: Record "BVFC Third";
+    begin
+        Initialize();
+        Observer.Observe('Default', Third.FromState('', 'LoadAfterRead'));
+        Observer.Expect('Default', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0 loaded=Yes/Yes calc=0');
         Observer.Verify();
     end;
 
@@ -2237,10 +2609,23 @@ codeunit 57097 "BVFC By Value Call Facts"
         E.Get(1);
         Card.Trap();
         Page.Run(Page::"BVFC Card", E);
+        Log.Arm(1, 'ReadUncommitted');
         Card.LocalToOwn.Invoke();
-        Observer.Observe('filter', Log.Take());
+        Observer.Observe('ReadUncommitted', Log.Take());
+        Log.Arm(1, 'ReadCommitted');
+        Card.LocalToOwn.Invoke();
+        Observer.Observe('ReadCommitted', Log.Take());
+        Log.Arm(1, 'RepeatableRead');
+        Card.LocalToOwn.Invoke();
+        Observer.Observe('RepeatableRead', Log.Take());
+        Log.Arm(1, 'UpdLock');
+        Card.LocalToOwn.Invoke();
+        Observer.Observe('UpdLock', Log.Take());
         Card.Close();
-        Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
         Observer.Verify();
     end;
 
@@ -2255,10 +2640,23 @@ codeunit 57097 "BVFC By Value Call Facts"
         E.Get(1);
         Card.Trap();
         Page.Run(Page::"BVFC Card", E);
+        Log.Arm(1, 'ReadUncommitted');
         Card.LocalToPart.Invoke();
-        Observer.Observe('filter', Log.Take());
+        Observer.Observe('ReadUncommitted', Log.Take());
+        Log.Arm(1, 'ReadCommitted');
+        Card.LocalToPart.Invoke();
+        Observer.Observe('ReadCommitted', Log.Take());
+        Log.Arm(1, 'RepeatableRead');
+        Card.LocalToPart.Invoke();
+        Observer.Observe('RepeatableRead', Log.Take());
+        Log.Arm(1, 'UpdLock');
+        Card.LocalToPart.Invoke();
+        Observer.Observe('UpdLock', Log.Take());
         Card.Close();
-        Observer.Expect('filter', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
         Observer.Verify();
     end;
 
@@ -2273,10 +2671,23 @@ codeunit 57097 "BVFC By Value Call Facts"
         E.Get(1);
         Card.Trap();
         Page.Run(Page::"BVFC Card", E);
+        Log.Arm(1, 'ReadUncommitted');
         Card.KeyToOwn.Invoke();
-        Observer.Observe('second key', Log.Take());
+        Observer.Observe('ReadUncommitted', Log.Take());
+        Log.Arm(1, 'ReadCommitted');
+        Card.KeyToOwn.Invoke();
+        Observer.Observe('ReadCommitted', Log.Take());
+        Log.Arm(1, 'RepeatableRead');
+        Card.KeyToOwn.Invoke();
+        Observer.Observe('RepeatableRead', Log.Take());
+        Log.Arm(1, 'UpdLock');
+        Card.KeyToOwn.Invoke();
+        Observer.Observe('UpdLock', Log.Take());
         Card.Close();
-        Observer.Expect('second key', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
         Observer.Verify();
     end;
 
@@ -2291,6 +2702,57 @@ codeunit 57097 "BVFC By Value Call Facts"
         E.Get(1);
         Card.Trap();
         Page.Run(Page::"BVFC Card", E);
+        Log.Arm(1, 'ReadUncommitted');
+        Card.KeyToPart.Invoke();
+        Observer.Observe('ReadUncommitted', Log.Take());
+        Log.Arm(1, 'ReadCommitted');
+        Card.KeyToPart.Invoke();
+        Observer.Observe('ReadCommitted', Log.Take());
+        Log.Arm(1, 'RepeatableRead');
+        Card.KeyToPart.Invoke();
+        Observer.Observe('RepeatableRead', Log.Take());
+        Log.Arm(1, 'UpdLock');
+        Card.KeyToPart.Invoke();
+        Observer.Observe('UpdLock', Log.Take());
+        Card.Close();
+        Observer.Expect('ReadUncommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('ReadCommitted', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('RepeatableRead', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Expect('UpdLock', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_Card_SecondKeyNoFilter_LocalToOwn()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVFC Entry";
+        Card: TestPage "BVFC Card";
+    begin
+        Initialize();
+        E.Get(1);
+        Card.Trap();
+        Page.Run(Page::"BVFC Card", E);
+        Log.Arm(1, '');
+        Card.KeyToOwn.Invoke();
+        Observer.Observe('second key', Log.Take());
+        Card.Close();
+        Observer.Expect('second key', 'id=1 f={} n=4 key=Entry No. asc=Yes grp=0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValueFacts_Card_SecondKeyNoFilter_LocalToPart()
+    var
+        Observer: Codeunit "Probe Observer";
+        E: Record "BVFC Entry";
+        Card: TestPage "BVFC Card";
+    begin
+        Initialize();
+        E.Get(1);
+        Card.Trap();
+        Page.Run(Page::"BVFC Card", E);
+        Log.Arm(1, '');
         Card.KeyToPart.Invoke();
         Observer.Observe('second key', Log.Take());
         Card.Close();
