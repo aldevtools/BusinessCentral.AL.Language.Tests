@@ -2437,7 +2437,7 @@ codeunit 95943 "DEC FieldWrite Tests"
     end;
 
     [Test]
-    // CLAIM: List.Set with the field as old value raises the range error when the old element is past the range; with its result used it answers false, the field keeps its value and the list its element, so the next Get into the field raises.
+    // CLAIM: List.Set with the field as old value raises the range error when the old element is past the range; with its result used it answers false, the field keeps its value and the list its element, which still raises when it is assigned to the field.
     procedure Direct_ListSetOldValue_PastRange()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
