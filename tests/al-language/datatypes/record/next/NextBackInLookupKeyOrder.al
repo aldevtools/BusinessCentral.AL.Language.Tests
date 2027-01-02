@@ -5,7 +5,7 @@
 //   the loop. Crossed: how the loop starts (FindSet, Find('-'), Find('+'), FindFirst, FindLast), the rows that move (the current one, one read
 //   before, one not read yet), steps of more than one, the end of the table, CalcFields and SetAutoCalcFields, LockTable, the calls that end the set
 //   of rows and those that keep it, a value assigned to the FlowField, a second variable, a filter on the FlowField, other sort orders,
-//   a rollback, SetAutoCalcFields of two variables.
+//   a rollback, SetAutoCalcFields of two variables, MarkedOnly, a row read by a RecordRef, a copy by value.
 //   A program of short words drives each loop (Step below): n-1 is Next(-1), p3:45 writes the value that puts H3 where 45 belongs (H1 has 50, H2 40,
 //   H3 30, H4 20, H5 10, read in this order). The result lists what each Next answered and the row after it.
 //   Not covered: Find('='), Find('>') and Get inside the loop, a page or a report as the reader.
@@ -932,30 +932,6 @@ codeunit 93093 "REC Next Back Lookup Key"
     end;
 
     [Test]
-    procedure NextBackInLookupKey_EndsTheSetOfRows_Loadfields_Lookup()
-    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and SetLoadFields ran before: the loop goes on from the value the variable holds.
-    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
-    begin
-        Initialize();
-        Observer.Observe('loadfields', Walk(false, 'set n1 n1 p3:45 p2:5 loadfields n-1 n1'));
-        DeleteCommittedRows();
-        Observer.Expect('loadfields', '1H2 1H3 -1H2 1H3');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure NextBackInLookupKey_EndsTheSetOfRows_Loadfields_NegatedLookup()
-    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and SetLoadFields ran before: the loop goes on from the value the variable holds.
-    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
-    begin
-        Initialize();
-        Observer.Observe('loadfields', Walk(true, 'set n1 n1 p3:45 p2:5 loadfields n-1 n1'));
-        DeleteCommittedRows();
-        Observer.Expect('loadfields', '1H2 1H3 -1H2 1H3');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure NextBackInLookupKey_EndsTheSetOfRows_Isolation_Lookup()
     // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and a ReadIsolation ran before: the loop goes on from the value the variable holds.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
@@ -1000,6 +976,30 @@ codeunit 93093 "REC Next Back Lookup Key"
         Observer.Observe('transfer', Walk(true, 'set n1 n1 p3:45 p2:5 transfer n-1 n1'));
         DeleteCommittedRows();
         Observer.Expect('transfer', '1H2 1H3 -1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_KeepsTheSetOfRows_Loadfields_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and SetLoadFields ran before: the loop reads the rows again as it read them.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('loadfields', Walk(false, 'set n1 n1 p3:45 p2:5 loadfields n-1 n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('loadfields', '1H2 1H3 -1H2 -1H1 1H2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_KeepsTheSetOfRows_Loadfields_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and SetLoadFields ran before: the loop reads the rows again as it read them.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('loadfields', Walk(true, 'set n1 n1 p3:45 p2:5 loadfields n-1 n-1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('loadfields', '1H2 1H3 -1H2 -1H1 1H2');
         Observer.Verify();
     end;
 
@@ -1463,28 +1463,166 @@ codeunit 93093 "REC Next Back Lookup Key"
 
     [Test]
     procedure NextBackInLookupKey_OtherReaders_Lookup()
-    // CLAIM: in the order of a lookup FlowField: a RecordRef that took the record with GetTable, and a by-value parameter, after the current row and H2 moved.
+    // CLAIM: in the order of a lookup FlowField: a RecordRef that took the record with GetTable, and a by-value parameter, after rows moved: both go through the rows that were read, also the parameter that started where the primary key has another order.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
     begin
         Initialize();
         Observer.Observe('RecordRef', Walk(false, 'set n1 n1 p3:45 p2:5 rrwalk'));
-        Observer.Observe('ByValue', Walk(false, 'set n1 n1 p3:45 p2:5 byvalue'));
+        Observer.Observe('ByValue', Walk(false, 'p3:45 set n1 n1 p3:15 byvalue'));
         DeleteCommittedRows();
         Observer.Expect('RecordRef', '1H2 1H3 -1H2 -1H1 1H2 1H3');
-        Observer.Expect('ByValue', '1H2 1H3 -1H2 -1H1 1H2 1H3');
+        Observer.Expect('ByValue', '1H3 1H2 -1H3 -1H1 1H3 1H2');
         Observer.Verify();
     end;
 
     [Test]
     procedure NextBackInLookupKey_OtherReaders_NegatedLookup()
-    // CLAIM: in the order of a -lookup FlowField: a RecordRef that took the record with GetTable, and a by-value parameter, after the current row and H2 moved.
+    // CLAIM: in the order of a -lookup FlowField: a RecordRef that took the record with GetTable, and a by-value parameter, after rows moved: both go through the rows that were read, also the parameter that started where the primary key has another order.
     // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
     begin
         Initialize();
         Observer.Observe('RecordRef', Walk(true, 'set n1 n1 p3:45 p2:5 rrwalk'));
-        Observer.Observe('ByValue', Walk(true, 'set n1 n1 p3:45 p2:5 byvalue'));
+        Observer.Observe('ByValue', Walk(true, 'p3:45 set n1 n1 p3:15 byvalue'));
         DeleteCommittedRows();
         Observer.Expect('RecordRef', '1H2 1H3 -1H2 -1H1 1H2 1H3');
+        Observer.Expect('ByValue', '1H3 1H2 -1H3 -1H1 1H3 1H2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_SecondVariable_RowReadByARecordRef_Lookup()
+    // CLAIM: in the order of a lookup FlowField: a RecordRef reads on with Next, and RecordRef.SetTable hands the row to a variable under the same key: the variable goes on through the rows the RecordRef has read.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('SetTable', Walk(false, 'gkey set n1 rrnext p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        Observer.Observe('SetTable.FirstVariable', Walk(false, 'set n1 rrnextback p3:45 p2:5 n-1 n-1 n1 n1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('SetTable', '1H2 -1H2g -1H1g 1H2g 1H3g 1H4g');
+        Observer.Expect('SetTable.FirstVariable', '1H2 -1H2 -1H1 1H2 1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_SecondVariable_RowReadByARecordRef_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: a RecordRef reads on with Next, and RecordRef.SetTable hands the row to a variable under the same key: the variable goes on through the rows the RecordRef has read.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('SetTable', Walk(true, 'gkey set n1 rrnext p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        Observer.Observe('SetTable.FirstVariable', Walk(true, 'set n1 rrnextback p3:45 p2:5 n-1 n-1 n1 n1 n1'));
+        DeleteCommittedRows();
+        Observer.Expect('SetTable', '1H2 -1H2g -1H1g 1H2g 1H3g 1H4g');
+        Observer.Expect('SetTable.FirstVariable', '1H2 -1H2 -1H1 1H2 1H3 1H4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_ArrayElementByValue_Lookup()
+    // CLAIM: in the order of a lookup FlowField: an array of records is passed by value and the called procedure goes on with an element, after the current row and H2 moved: it goes through the rows that were read.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('Element', Walk(false, 'set n1 n1 p3:45 p2:5 arraybyvalue'));
+        DeleteCommittedRows();
+        Observer.Expect('Element', '1H2 1H3 -1H2 -1H1 1H2 1H3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_ArrayElementByValue_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: an array of records is passed by value and the called procedure goes on with an element, after the current row and H2 moved: it goes through the rows that were read.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('Element', Walk(true, 'set n1 n1 p3:45 p2:5 arraybyvalue'));
+        DeleteCommittedRows();
+        Observer.Expect('Element', '1H2 1H3 -1H2 -1H1 1H2 1H3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_MarkedOnly_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and MarkedOnly is set: on the variable of the loop, on the first variable, or on the second one, where the row goes over with an assignment, Copy or RecordRef.SetTable.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('Own', Walk(false, 'marked set n1 p3:45 p2:5 n-1 n-1 n1 n1 n1'));
+        Observer.Observe('First.Assigned', Walk(false, 'marked gkey set n1 let p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        Observer.Observe('First.Copy', Walk(false, 'marked gkey set n1 copy p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        Observer.Observe('First.SetTable', Walk(false, 'marked gkey set n1 settable p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        Observer.Observe('Second.Assigned', Walk(false, 'gmarked gkey set n1 n1 let p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        Observer.Observe('Second.Copy', Walk(false, 'gmarked gkey set n1 n1 copy p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        Observer.Observe('Second.SetTable', Walk(false, 'gmarked gkey set n1 n1 settable p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        DeleteCommittedRows();
+        Observer.Expect('Own', '1H2 -1H1 0H1 1H2 1H2 0H2');
+        Observer.Expect('First.Assigned', '1H2 -1H1g 0H1g 1H2g 1H2g 0H2g');
+        Observer.Expect('First.Copy', '1H2 -1H1g 0H1g 1H2g 1H2g 0H2g');
+        Observer.Expect('First.SetTable', '1H2 -1H1g 0H1g 1H2g 1H2g 0H2g');
+        Observer.Expect('Second.Assigned', '1H2 1H3 -1H2g -1H1g 1H2g 1H3g 1H4g');
+        Observer.Expect('Second.Copy', '1H2 1H3 -1H2g -1H1g 1H2g 1H3g 1H4g');
+        Observer.Expect('Second.SetTable', '1H2 1H3 -1H2g -1H1g 1H2g 1H3g 1H4g');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_MarkedOnly_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and MarkedOnly is set: on the variable of the loop, on the first variable, or on the second one, where the row goes over with an assignment, Copy or RecordRef.SetTable.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('Own', Walk(true, 'marked set n1 p3:45 p2:5 n-1 n-1 n1 n1 n1'));
+        Observer.Observe('First.Assigned', Walk(true, 'marked gkey set n1 let p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        Observer.Observe('First.Copy', Walk(true, 'marked gkey set n1 copy p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        Observer.Observe('Second.Assigned', Walk(true, 'gmarked gkey set n1 n1 let p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        Observer.Observe('Second.Copy', Walk(true, 'gmarked gkey set n1 n1 copy p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        DeleteCommittedRows();
+        Observer.Expect('Own', '1H2 -1H1 0H1 1H2 1H2 0H2');
+        Observer.Expect('First.Assigned', '1H2 -1H1g 0H1g 1H2g 1H2g 0H2g');
+        Observer.Expect('First.Copy', '1H2 -1H1g 0H1g 1H2g 1H2g 0H2g');
+        Observer.Expect('Second.Assigned', '1H2 1H3 -1H2g -1H1g 1H2g 1H3g 1H4g');
+        Observer.Expect('Second.Copy', '1H2 1H3 -1H2g -1H1g 1H2g 1H3g 1H4g');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_MarkedOnly_NegatedLookup_OtherStarts()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and MarkedOnly is set: on the variable of the loop, on the first variable, or on the second one, where the row goes over with an assignment, Copy or RecordRef.SetTable.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('First.SetTable', Walk(true, 'marked gkey set n1 settable p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        Observer.Observe('Second.SetTable', Walk(true, 'gmarked gkey set n1 n1 settable p3:45 p2:5 gn-1 gn-1 gn1 gn1 gn1'));
+        DeleteCommittedRows();
+        Observer.Expect('First.SetTable', '1H2 -1H1g 0H1g 1H2g 1H2g 0H2g');
+        Observer.Expect('Second.SetTable', '1H2 1H3 -1H2g -1H1g 1H2g 1H3g 1H4g');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_OwnCompanyByName_Lookup()
+    // CLAIM: in the order of a lookup FlowField: Next(-1) when the current row and H2 moved and ChangeCompany named the own company before the key was set: in the variable itself and in a by-value parameter.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('Variable', Walk(false, 'companykey set n1 n1 p3:45 p2:5 n-1 n-1 n1'));
+        Observer.Observe('ByValue', Walk(false, 'companykey set n1 n1 p3:45 p2:5 byvalue'));
+        DeleteCommittedRows();
+        Observer.Expect('Variable', '1H2 1H3 -1H2 -1H1 1H2');
+        Observer.Expect('ByValue', '1H2 1H3 -1H2 -1H1 1H2 1H3');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NextBackInLookupKey_OwnCompanyByName_NegatedLookup()
+    // CLAIM: in the order of a -lookup FlowField: Next(-1) when the current row and H2 moved and ChangeCompany named the own company before the key was set: in the variable itself and in a by-value parameter.
+    // DOCS: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-next-method
+    begin
+        Initialize();
+        Observer.Observe('Variable', Walk(true, 'companykey set n1 n1 p3:45 p2:5 n-1 n-1 n1'));
+        Observer.Observe('ByValue', Walk(true, 'companykey set n1 n1 p3:45 p2:5 byvalue'));
+        DeleteCommittedRows();
+        Observer.Expect('Variable', '1H2 1H3 -1H2 -1H1 1H2');
         Observer.Expect('ByValue', '1H2 1H3 -1H2 -1H1 1H2 1H3');
         Observer.Verify();
     end;
@@ -1687,6 +1825,19 @@ codeunit 93093 "REC Next Back Lookup Key"
                     H.Reset();
                     SetKey(H, Negated);
                 end;
+            'companykey':
+                begin
+                    H.Reset();
+                    H.ChangeCompany(CompanyName());
+                    SetKey(H, Negated);
+                end;
+            'marked':
+                begin
+                    MarkRows(H, 'H1,H2,H3');
+                    SetKey(H, Negated);
+                end;
+            'gmarked':
+                MarkRows(G, 'H1');
             'range':
                 H.SetRange(Rank);
             'filter':
@@ -1815,6 +1966,18 @@ codeunit 93093 "REC Next Back Lookup Key"
                     Boxed := H;
                     G := Boxed;
                 end;
+            'rrnext':
+                begin
+                    RecRef.GetTable(H);
+                    RecRef.Next();
+                    RecRef.SetTable(G);
+                end;
+            'rrnextback':
+                begin
+                    RecRef.GetTable(H);
+                    RecRef.Next();
+                    RecRef.SetTable(H);
+                end;
             'variantback':
                 begin
                     Boxed := H;
@@ -1835,6 +1998,8 @@ codeunit 93093 "REC Next Back Lookup Key"
     end;
 
     local procedure Other(var H: Record "FFM Ops Header"; Negated: Boolean; Word: Text; var Result: Text)
+    var
+        Rows: array[2] of Record "FFM Ops Header";
     begin
         case Word of
             'v':
@@ -1845,6 +2010,12 @@ codeunit 93093 "REC Next Back Lookup Key"
                 Result += WalkRecordRef(H);
             'byvalue':
                 Result += WalkByValue(H, Negated);
+            'arraybyvalue':
+                begin
+                    SetKey(Rows[1], Negated);
+                    Rows[1] := H;
+                    Result += WalkArrayByValue(Rows, Negated);
+                end;
             '':
                 ;
             else
@@ -1878,6 +2049,28 @@ codeunit 93093 "REC Next Back Lookup Key"
         Step(H, G, Negated, 'n-1', Result);
         Step(H, G, Negated, 'n1', Result);
         Step(H, G, Negated, 'n1', Result);
+    end;
+
+    local procedure WalkArrayByValue(Rows: array[2] of Record "FFM Ops Header"; Negated: Boolean) Result: Text
+    var
+        G: Record "FFM Ops Header";
+    begin
+        Step(Rows[1], G, Negated, 'n-1', Result);
+        Step(Rows[1], G, Negated, 'n-1', Result);
+        Step(Rows[1], G, Negated, 'n1', Result);
+        Step(Rows[1], G, Negated, 'n1', Result);
+    end;
+
+    local procedure MarkRows(var H: Record "FFM Ops Header"; Codes: Text)
+    var
+        OneCode: Text;
+    begin
+        H.Reset();
+        foreach OneCode in Codes.Split(',') do begin
+            H.Get(OneCode);
+            H.Mark(true);
+        end;
+        H.MarkedOnly(true);
     end;
 
     local procedure SetKey(var H: Record "FFM Ops Header"; Negated: Boolean)
