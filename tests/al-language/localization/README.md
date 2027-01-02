@@ -4,7 +4,7 @@ Captions in other languages, translation files, language and region settings.
 
 ## Topics
 
-- `app-xliff/`: app translation files (16 AL files; `XliffSiblingCulture.al` reads the four apps `tests/al-language-xapp-xliff-*`, each with another set of German translation files).
+- `app-xliff/`: app translation files (18 AL files; `XliffSiblingCulture.al` reads the four apps `tests/al-language-xapp-xliff-*`, each with another set of German translation files; `XliffLockedLabel.al` a Label declared Locked that has a unit; `XliffSwedishFinland.al` every reader under 2077).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

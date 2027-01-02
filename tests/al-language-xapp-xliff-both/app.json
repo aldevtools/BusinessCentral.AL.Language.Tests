@@ -3,8 +3,8 @@
   "name": "AL Language XApp Xliff Both",
   "publisher": "Xliff Probe Publisher",
   "version": "1.0.0.0",
-  "brief": "Cross-app fixture: a label, a table and a report with a de-DE and a de-AT translation file, for the sibling-culture probe.",
-  "description": "Ships a de-DE and a de-AT translation file for the objects in XsFixture.al. Read by tests/al-language/localization/app-xliff/XliffSiblingCulture.al. No app depends on it except the main test app.",
+  "brief": "Cross-app fixture: a label, a table and a report with a de-DE and a de-AT translation file, for the sibling-culture probe; objects with Swedish and en-US units too.",
+  "description": "Ships a de-DE and a de-AT translation file for the objects in XsFixture.al. Read by XliffSiblingCulture.al, XliffLockedLabel.al and XliffSwedishFinland.al in tests/al-language/localization/app-xliff; the last two also read its sv-SE, sv-FI and en-US files. No app depends on it except the main test app.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",
@@ -30,6 +30,10 @@
     {
       "from": 65190,
       "to": 65193
+    },
+    {
+      "from": 65021,
+      "to": 65022
     }
   ],
   "features": [],
