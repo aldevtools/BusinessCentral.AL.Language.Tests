@@ -454,6 +454,7 @@ codeunit 95942 "DEC FieldWrite Probe"
         RR: RecordRef;
         FR: FieldRef;
         A: Variant;
+        D: Decimal;
     begin
         L.Add(V);
         M.Add(1, V);
@@ -502,6 +503,22 @@ codeunit 95942 "DEC FieldWrite Probe"
                 L.Get(1, Row.Amount);
             'direct list get used':
                 if not L.Get(1, Row.Amount) then
+                    Row.Amount := LastErrorMark();
+            'direct list set':
+                L.Set(1, 5, Row.Amount);
+            'direct list set used':
+                if not L.Set(1, 5, Row.Amount) then
+                    Row.Amount := LastErrorMark();
+            'direct list set element':
+                begin
+                    if not L.Set(1, 5, Row.Amount) then;
+                    L.Get(1, D);
+                    Row.Amount := D;
+                end;
+            'direct dictionary set':
+                M.Set(1, 5, Row.Amount);
+            'direct dictionary set used':
+                if not M.Set(1, 5, Row.Amount) then
                     Row.Amount := LastErrorMark();
             'direct dictionary get':
                 M.Get(1, Row.Amount);
@@ -567,6 +584,16 @@ codeunit 95942 "DEC FieldWrite Probe"
                 L.Get(2, X);
             'var list get used':
                 if not L.Get(1, X) then
+                    X := LastErrorMark();
+            'var list set':
+                L.Set(1, 5, X);
+            'var list set used':
+                if not L.Set(1, 5, X) then
+                    X := LastErrorMark();
+            'var dictionary set':
+                M.Set(1, 5, X);
+            'var dictionary set used':
+                if not M.Set(1, 5, X) then
                     X := LastErrorMark();
             'var dictionary get':
                 M.Get(1, X);
@@ -808,6 +835,8 @@ codeunit 95942 "DEC FieldWrite Probe"
                     TempBlobRow.FindFirst();
                     Row.Amount := TempBlobRow.Amount;
                 end;
+            'other modifyall temporary no row':
+                TempBlobRow.ModifyAll(Amount, V);
             'other outstream write':
                 begin
                     TempBlobRow.Picture.CreateOutStream(OutStr);
@@ -864,11 +893,12 @@ codeunit 95942 "DEC FieldWrite Probe"
         case Name of
             'stored modifyall',
             'stored modifyall trigger',
-            'stored modifyall no row':
+            'stored modifyall no row',
+            'stored modifyall no row trigger':
                 begin
-                    if Name = 'stored modifyall no row' then
+                    if Name.StartsWith('stored modifyall no row') then
                         Row.SetRange(Id, 7);
-                    Row.ModifyAll(Amount, V, Name = 'stored modifyall trigger');
+                    Row.ModifyAll(Amount, V, Name.EndsWith(' trigger'));
                     Row.Reset();
                     Row.FindFirst();
                     After := Row.Amount;
@@ -1167,10 +1197,64 @@ codeunit 95942 "DEC FieldWrite Probe"
                     Row.Amount := 6;
             'text evaluate field':
                 Evaluate(Row.Amount, Written(V), 9);
+            'text evaluate plus':
+                begin
+                    Evaluate(D, WrittenAs('plus', V));
+                    Row.Amount := D;
+                end;
+            'text evaluate plus field':
+                Evaluate(Row.Amount, WrittenAs('plus', V));
+            'text evaluate groups':
+                begin
+                    Evaluate(D, WrittenAs('groups', V));
+                    Row.Amount := D;
+                end;
+            'text evaluate groups field':
+                Evaluate(Row.Amount, WrittenAs('groups', V));
+            'text evaluate blanks':
+                begin
+                    Evaluate(D, WrittenAs('blanks', V));
+                    Row.Amount := D;
+                end;
+            'text evaluate blanks field':
+                Evaluate(Row.Amount, WrittenAs('blanks', V));
+            'text evaluate digits':
+                begin
+                    Evaluate(D, WrittenAs('digits', V));
+                    Row.Amount := D;
+                end;
+            'text evaluate digits field':
+                Evaluate(Row.Amount, WrittenAs('digits', V));
         end;
     end;
 
     // The digits of a value of Values.
+    // Other texts of a value: a plus sign instead of a minus or nothing, digit groups, blanks around it, more than 18 digits.
+    local procedure WrittenAs(Form: Text; V: Decimal): Text
+    var
+        T: Text;
+        I: Integer;
+    begin
+        T := Written(V);
+        case Form of
+            'plus':
+                exit('+' + T.TrimStart('-'));
+            'blanks':
+                exit('  ' + T + '  ');
+            'digits':
+                if T.Contains('.') then
+                    exit(T + '00001')
+                else
+                    exit(T + '.00001');
+        end;
+        I := StrPos(T + '.', '.') - 3;
+        while I > 1 + StrLen(T) - StrLen(T.TrimStart('-')) do begin
+            T := CopyStr(T, 1, I - 1) + ',' + CopyStr(T, I);
+            I -= 3;
+        end;
+        exit(T);
+    end;
+
     local procedure Written(V: Decimal): Text
     begin
         case V of
@@ -2137,9 +2221,8 @@ codeunit 95943 "DEC FieldWrite Tests"
         Observer.Verify();
     end;
 
-    // The "no row" value depends on the installed apps: ModifyAll goes row by row when an app turns database triggers on for
-    // the table, else it is one SQL statement. Measured in CI with the test apps installed; with only this file installed,
-    // a local BC 28.5 raised no error.
+    // The "no row" value depends on the environment: CI raises on BC 27.5, 28.5 and 29.0; a local BC 28.5 with only this file
+    // installed raised no error, also not for a table with OnDatabaseModify turned on. The reason is not known.
     [Test]
     // CLAIM: ModifyAll of a value past the range raises the range error, with and without triggers, also when no row is in the filter.
     procedure Stored_ModifyAll_PastRange()
@@ -2350,6 +2433,129 @@ codeunit 95943 "DEC FieldWrite Tests"
         Observer.Expect('language var', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('language list get', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
         Observer.Expect('language format', 'raises in German 10,000,000,000,000,000, 1 | raises in German -10,000,000,000,000,000, 1 | raises in German 999,999,999,999,999.991, 1 | raises in German -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: List.Set with the field as old value raises the range error when the old element is past the range; with its result used it answers false, the field keeps its value and the list its element, so the next Get into the field raises.
+    procedure Direct_ListSetOldValue_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'direct list set');
+        Probe.Cell(Observer, 'direct list set used');
+        Probe.Cell(Observer, 'direct list set element');
+        Probe.TempCell(Observer, 'direct list set');
+        Probe.TempCell(Observer, 'direct list set used');
+        Probe.TempCell(Observer, 'direct list set element');
+
+        Observer.Expect('direct list set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('direct list set used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('direct list set element', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 5');
+        Observer.Expect('temp direct list set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('temp direct list set used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('temp direct list set element', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 5');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: Dictionary.Set with the field as old value raises the range error when the old value is past the range, also with its result used.
+    procedure Direct_DictionarySetOldValue_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'direct dictionary set');
+        Probe.Cell(Observer, 'direct dictionary set used');
+        Probe.TempCell(Observer, 'direct dictionary set');
+        Probe.TempCell(Observer, 'direct dictionary set used');
+
+        Observer.Expect('direct dictionary set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('direct dictionary set used', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('temp direct dictionary set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('temp direct dictionary set used', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: List.Set and Dictionary.Set with a var parameter bound to the field as old value raise the range error; List.Set with its result used answers false.
+    procedure Var_ListAndDictionarySetOldValue_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'var list set');
+        Probe.Cell(Observer, 'var list set used');
+        Probe.Cell(Observer, 'var dictionary set');
+        Probe.Cell(Observer, 'var dictionary set used');
+        Probe.TempCell(Observer, 'var list set');
+        Probe.TempCell(Observer, 'var list set used');
+        Probe.TempCell(Observer, 'var dictionary set');
+        Probe.TempCell(Observer, 'var dictionary set used');
+
+        Observer.Expect('var list set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('var list set used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('var dictionary set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('var dictionary set used', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('temp var list set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('temp var list set used', '7 | 7 | 7 | 7 | 999999999999999.99');
+        Observer.Expect('temp var dictionary set', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Expect('temp var dictionary set used', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 999999999999999.99');
+        Observer.Verify();
+    end;
+
+    [Test]
+    // CLAIM: Evaluate rejects a text past the range with a plus sign, digit groups, blanks around it or more than 18 digits, into a variable and into the field, with its own error; the largest value in range is read in each form.
+    procedure Text_EvaluateOtherForms_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'text evaluate plus');
+        Probe.Cell(Observer, 'text evaluate plus field');
+        Probe.Cell(Observer, 'text evaluate groups');
+        Probe.Cell(Observer, 'text evaluate groups field');
+        Probe.Cell(Observer, 'text evaluate blanks');
+        Probe.Cell(Observer, 'text evaluate blanks field');
+        Probe.Cell(Observer, 'text evaluate digits');
+        Probe.Cell(Observer, 'text evaluate digits field');
+
+        Observer.Expect('text evaluate plus', 'E: The value "+10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "+10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "+999999999999999.991" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "+999999999999999.995" can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
+        Observer.Expect('text evaluate plus field', 'E: The value "+10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "+10000000000000000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "+999999999999999.991" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "+999999999999999.995" can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
+        Observer.Expect('text evaluate groups', 'E: The value "10,000,000,000,000,000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10,000,000,000,000,000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "999,999,999,999,999.991" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-999,999,999,999,999.995" can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
+        Observer.Expect('text evaluate groups field', 'E: The value "10,000,000,000,000,000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10,000,000,000,000,000" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "999,999,999,999,999.991" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-999,999,999,999,999.995" can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
+        Observer.Expect('text evaluate blanks', 'E: The value "  10000000000000000  " can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "  -10000000000000000  " can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "  999999999999999.991  " can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "  -999999999999999.995  " can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
+        Observer.Expect('text evaluate blanks field', 'E: The value "  10000000000000000  " can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "  -10000000000000000  " can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "  999999999999999.991  " can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "  -999999999999999.995  " can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
+        Observer.Expect('text evaluate digits', 'E: The value "10000000000000000.00001" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10000000000000000.00001" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "999999999999999.99100001" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-999999999999999.99500001" can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
+        Observer.Expect('text evaluate digits field', 'E: The value "10000000000000000.00001" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-10000000000000000.00001" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "999999999999999.99100001" can''t be evaluated into type Decimal. [Evaluate], 1 | E: The value "-999999999999999.99500001" can''t be evaluated into type Decimal. [Evaluate], 1 | 999999999999999.99');
+        Observer.Verify();
+    end;
+
+    // The "no row" value depends on the environment: CI raises on BC 27.5, 28.5 and 29.0; a local BC 28.5 with only this file
+    // installed raised no error, also not for a table with OnDatabaseModify turned on. The reason is not known.
+    [Test]
+    // CLAIM: ModifyAll over no row with a value past the range raises on a stored record, with RunTrigger true, and does nothing on a temporary record.
+    procedure ModifyAll_NoRow_TemporaryAndRunTrigger_PastRange()
+    var
+        Probe: Codeunit "DEC FieldWrite Probe";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+
+        Probe.Cell(Observer, 'stored modifyall no row trigger');
+        Probe.Cell(Observer, 'other modifyall temporary no row');
+
+        Observer.Expect('stored modifyall no row trigger', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 1');
+        Observer.Expect('other modifyall temporary no row', '1 | 1 | 1 | 1 | 1');
         Observer.Verify();
     end;
 
