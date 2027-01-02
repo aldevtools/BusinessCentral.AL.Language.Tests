@@ -16,6 +16,7 @@ The simple data types: Date, Time, DateTime, Duration, Decimal, Integer, BigInte
 - `operators-expressions/`: operators, precedence, ternary, implicit conversions (34 AL files).
 - `operators-expressions/div-mod-result-type/`: the result type of `div` and `mod` per operand pair and operand source (local, field, parameter, global, call result, array element), zero divisors, typed sinks, a Decimal or a Variant as the argument of an Integer parameter of a builtin, and Format of a quotient (127 AL files).
 - `../objects/page/properties/styleexpr/`: PageStyle (1 AL file).
+- `../datatypes/option/platform-option-format/`: format strings and numbers of the platform option types from every source, and PromptMode (1 AL file).
 - `text-code-char/`: Text, Code, Char, Byte, Label and SecretText as values (16 AL files).
 - `variant/`: Variant and its Is* tests (40 AL files).
 
