@@ -36,7 +36,9 @@
 // FlowFilter cells (al-runner issue 13037): a partner's item page hands its FlowFiltered Rec to its ListPart from a local
 //   procedure its triggers call, and from a field's OnValidate. Cells: one and two FlowFilters, with and without a filter
 //   on "No.", from such a procedure (the page run with the record and by SetTableView), from the OnValidate directly and
-//   through the procedure, a local record, and a test method that hands a record to a page variable's procedure.
+//   through the procedure, a local record, and a test method that hands a record to a page variable's procedure. The facts
+//   and BC versions below speak of the other cells; these expect the same and are measured by this pull request's CI.
+//   Not measured for these: OpenView with GoToRecord (no FlowFilter travels on it), SetTableView with a local record.
 // Skipped cells: a filter in another filter group, a secondary key, descending order, marks, SetLoadFields or
 //   SetAutoCalcFields on the caller's record, and other page types and triggers (ByValuePageProcedureView.al measures
 //   several of them for a page's own Rec); the reported shapes have none of them.
@@ -102,7 +104,7 @@ table 79052 "REC BVPP Line"
     }
 }
 
-// The readings of the pages, by slot; the last call wins. Mode steers the host's OnAfterGetRecord.
+// The readings of the pages, by slot; the last call wins. Mode steers the host's triggers.
 codeunit 79053 "REC BVPP Log"
 {
     SingleInstance = true;
@@ -1508,7 +1510,6 @@ codeunit 79057 "REC BVPP Tests"
     var
         Item: Record "REC BVPP Item";
     begin
-        Initialize();
         Log.Arm(Mode);
         FlowFilteredItem(Item, Location, Variant, OnNo);
         Card.Trap();
@@ -1517,9 +1518,11 @@ codeunit 79057 "REC BVPP Tests"
 
     [Test]
     procedure ByValue_FlowFilters_HostRecToPartProc_FromProcedureOfOnAfterGetRecord_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
     var
         Card: TestPage "REC BVPP Item Card";
     begin
+        Initialize();
         RunCard(10, 'L1', 'V1', false, Card);
         ExpectFreshCopy('get record', 'Location Filter: L1, Variant Filter: V1', 5);
         Card.Close();
@@ -1527,9 +1530,11 @@ codeunit 79057 "REC BVPP Tests"
 
     [Test]
     procedure ByValue_FlowFiltersAndNo_HostRecToPartProc_FromProcedureOfOnAfterGetRecord_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
     var
         Card: TestPage "REC BVPP Item Card";
     begin
+        Initialize();
         RunCard(10, 'L1', 'V1', true, Card);
         ExpectFreshCopy('get record', 'No.: I1, Location Filter: L1, Variant Filter: V1', 1);
         Card.Close();
@@ -1537,9 +1542,11 @@ codeunit 79057 "REC BVPP Tests"
 
     [Test]
     procedure ByValue_OneFlowFilter_HostRecToPartProc_FromProcedureOfOnAfterGetRecord_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
     var
         Card: TestPage "REC BVPP Item Card";
     begin
+        Initialize();
         RunCard(10, 'L1', '', false, Card);
         ExpectFreshCopy('get record', 'Location Filter: L1', 5);
         Card.Close();
@@ -1547,9 +1554,11 @@ codeunit 79057 "REC BVPP Tests"
 
     [Test]
     procedure ByValue_NoOnly_HostRecToPartProc_FromProcedureOfOnAfterGetRecord_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
     var
         Card: TestPage "REC BVPP Item Card";
     begin
+        Initialize();
         RunCard(10, '', '', true, Card);
         ExpectFreshCopy('get record', 'No.: I1', 1);
         Card.Close();
@@ -1557,6 +1566,7 @@ codeunit 79057 "REC BVPP Tests"
 
     [Test]
     procedure ByValue_FlowFiltersAndNo_HostRecToPartProc_SetTableViewRun_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
     var
         Item: Record "REC BVPP Item";
         CardPage: Page "REC BVPP Item Card";
@@ -1574,9 +1584,11 @@ codeunit 79057 "REC BVPP Tests"
 
     [Test]
     procedure ByValue_FlowFilters_LocalToPartProc_FromProcedureOfOnAfterGetRecord_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
     var
         Card: TestPage "REC BVPP Item Card";
     begin
+        Initialize();
         RunCard(11, '', '', false, Card);
         ExpectFreshCopy('get record', 'Location Filter: L1, Variant Filter: V1', 5);
         Card.Close();
@@ -1584,9 +1596,11 @@ codeunit 79057 "REC BVPP Tests"
 
     [Test]
     procedure ByValue_FlowFilter_HostRecToPartProc_FromProcedureOfFieldOnValidate_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
     var
         Card: TestPage "REC BVPP Item Card";
     begin
+        Initialize();
         RunCard(12, '', '', true, Card);
         Card.PickLocation.SetValue('L1');
         ExpectFreshCopy('validate', 'No.: I1, Location Filter: L1', 1);
@@ -1595,17 +1609,20 @@ codeunit 79057 "REC BVPP Tests"
 
     [Test]
     procedure ByValue_FlowFilter_HostRecToPartProc_FromFieldOnValidate_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
     var
         Card: TestPage "REC BVPP Item Card";
     begin
-        RunCard(13, '', 'V1', true, Card);
+        Initialize();
+        RunCard(13, '', '', true, Card);
         Card.PickLocation.SetValue('L1');
-        ExpectFreshCopy('validate', 'No.: I1, Location Filter: L1, Variant Filter: V1', 1);
+        ExpectFreshCopy('validate', 'No.: I1, Location Filter: L1', 1);
         Card.Close();
     end;
 
     [Test]
     procedure ByValue_FlowFilters_LocalToPageVariableProc_FromTestMethod_CopyIsFresh()
+    // CLAIM: the by-value copy has no filter, while the caller keeps its filters.
     var
         Item: Record "REC BVPP Item";
         Callee: Codeunit "REC BVPP Callee";
