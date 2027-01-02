@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160)
 // BC versions: 27, 28, 29
 // Area: Format with a format string on the option types of the platform (not on an Option or an Enum an app declares: "LT OT Format Tests"),
-//   the numbers of PromptMode, and Evaluate of `-0` and of texts with white space other than blank and TAB into five of the types
+//   the numbers of PromptMode, and Evaluate of `-0` and of texts with white space other than blank and TAB into fourteen of the types
 //   ("LT SO Eval ..." hold the other texts). The type Action has its own codeunit, "DTY Action Values Tests".
 // Not here: PageStyle and HttpRequestType.
 
@@ -1525,6 +1525,63 @@ codeunit 88171 "DTY Platform Option Tests"
     end;
 
     [Test]
+    procedure TelemetryScope_EvaluateWhiteSpaceAndMinusZero()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: TelemetryScope;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Value := TelemetryScope::All;
+        Ok := Evaluate(Value, '-0');
+        Observer.Observe('-0', Format(Ok) + '/' + Format(Value));
+        Value := TelemetryScope::All;
+        Ok := Evaluate(Value, '-00');
+        Observer.Observe('-00', Format(Ok) + '/' + Format(Value));
+        Value := TelemetryScope::All;
+        Ok := Evaluate(Value, '-1');
+        Observer.Observe('-1', Format(Ok) + '/' + Format(Value));
+        Value := TelemetryScope::All;
+        Ok := Evaluate(Value, Character(160) + '1');
+        Observer.Observe('no-break space and number', Format(Ok) + '/' + Format(Value));
+        Value := TelemetryScope::All;
+        Ok := Evaluate(Value, '1' + Character(8195));
+        Observer.Observe('number and em space', Format(Ok) + '/' + Format(Value));
+        Value := TelemetryScope::All;
+        Ok := Evaluate(Value, Character(10) + '1');
+        Observer.Observe('line feed and number', Format(Ok) + '/' + Format(Value));
+        Value := TelemetryScope::All;
+        Ok := Evaluate(Value, Character(12288));
+        Observer.Observe('ideographic space', Format(Ok) + '/' + Format(Value));
+        Value := TelemetryScope::All;
+        Ok := Evaluate(Value, Character(8203) + '1');
+        Observer.Observe('zero width space and number', Format(Ok) + '/' + Format(Value));
+        Value := TelemetryScope::All;
+        Ok := Evaluate(Value, Character(31) + '1');
+        Observer.Observe('unit separator and number', Format(Ok) + '/' + Format(Value));
+        asserterror Evaluate(Value, Character(160) + 'bogus' + Character(10));
+        Observer.ObserveError('statement');
+        GlobalLanguage(1031);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1031);
+        Observer.Observe('German', GetLastErrorText());
+        GlobalLanguage(1033);
+        Observer.Expect('-0', 'No/All');
+        Observer.Expect('-00', 'No/All');
+        Observer.Expect('-1', 'No/All');
+        Observer.Expect('no-break space and number', 'Yes/ExtensionPublisher');
+        Observer.Expect('number and em space', 'Yes/ExtensionPublisher');
+        Observer.Expect('line feed and number', 'Yes/ExtensionPublisher');
+        Observer.Expect('ideographic space', 'Yes/ExtensionPublisher');
+        Observer.Expect('zero width space and number', 'No/All');
+        Observer.Expect('unit separator and number', 'No/All');
+        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: ExtensionPublisher, All');
+        Observer.Expect('statement|code', 'InvalidOptionString');
+        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: ExtensionPublisher, All');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure DataClassification_EvaluateWhiteSpaceAndMinusZero()
     var
         Observer: Codeunit "Probe Observer";
@@ -1578,6 +1635,63 @@ codeunit 88171 "DTY Platform Option Tests"
         Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: CustomerContent, ToBeClassified, EndUserIdentifiableInformation, AccountData, EndUserPseudonymousIdentifiers, OrganizationIdentifiableInformation, SystemMetadata');
         Observer.Expect('statement|code', 'InvalidOptionString');
         Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: CustomerContent, ToBeClassified, EndUserIdentifiableInformation, AccountData, EndUserPseudonymousIdentifiers, OrganizationIdentifiableInformation, SystemMetadata');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TransactionType_EvaluateWhiteSpaceAndMinusZero()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: TransactionType;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Value := TransactionType::Snapshot;
+        Ok := Evaluate(Value, '-0');
+        Observer.Observe('-0', Format(Ok) + '/' + Format(Value));
+        Value := TransactionType::Snapshot;
+        Ok := Evaluate(Value, '-00');
+        Observer.Observe('-00', Format(Ok) + '/' + Format(Value));
+        Value := TransactionType::Snapshot;
+        Ok := Evaluate(Value, '-1');
+        Observer.Observe('-1', Format(Ok) + '/' + Format(Value));
+        Value := TransactionType::Snapshot;
+        Ok := Evaluate(Value, Character(160) + '1');
+        Observer.Observe('no-break space and number', Format(Ok) + '/' + Format(Value));
+        Value := TransactionType::Snapshot;
+        Ok := Evaluate(Value, '1' + Character(8195));
+        Observer.Observe('number and em space', Format(Ok) + '/' + Format(Value));
+        Value := TransactionType::Snapshot;
+        Ok := Evaluate(Value, Character(10) + '1');
+        Observer.Observe('line feed and number', Format(Ok) + '/' + Format(Value));
+        Value := TransactionType::Snapshot;
+        Ok := Evaluate(Value, Character(12288));
+        Observer.Observe('ideographic space', Format(Ok) + '/' + Format(Value));
+        Value := TransactionType::Snapshot;
+        Ok := Evaluate(Value, Character(8203) + '1');
+        Observer.Observe('zero width space and number', Format(Ok) + '/' + Format(Value));
+        Value := TransactionType::Snapshot;
+        Ok := Evaluate(Value, Character(31) + '1');
+        Observer.Observe('unit separator and number', Format(Ok) + '/' + Format(Value));
+        asserterror Evaluate(Value, Character(160) + 'bogus' + Character(10));
+        Observer.ObserveError('statement');
+        GlobalLanguage(1031);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1031);
+        Observer.Observe('German', GetLastErrorText());
+        GlobalLanguage(1033);
+        Observer.Expect('-0', 'Yes/UpdateNoLocks');
+        Observer.Expect('-00', 'Yes/UpdateNoLocks');
+        Observer.Expect('-1', 'No/Snapshot');
+        Observer.Expect('no-break space and number', 'Yes/Update');
+        Observer.Expect('number and em space', 'Yes/Update');
+        Observer.Expect('line feed and number', 'Yes/Update');
+        Observer.Expect('ideographic space', 'Yes/UpdateNoLocks');
+        Observer.Expect('zero width space and number', 'No/Snapshot');
+        Observer.Expect('unit separator and number', 'No/Snapshot');
+        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: UpdateNoLocks, Update, Snapshot, Browse, Report');
+        Observer.Expect('statement|code', 'InvalidOptionString');
+        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: UpdateNoLocks, Update, Snapshot, Browse, Report');
         Observer.Verify();
     end;
 
@@ -1639,6 +1753,405 @@ codeunit 88171 "DTY Platform Option Tests"
     end;
 
     [Test]
+    procedure ErrorType_EvaluateWhiteSpaceAndMinusZero()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: ErrorType;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Value := ErrorType::Internal;
+        Ok := Evaluate(Value, '-0');
+        Observer.Observe('-0', Format(Ok) + '/' + Format(Value));
+        Value := ErrorType::Internal;
+        Ok := Evaluate(Value, '-00');
+        Observer.Observe('-00', Format(Ok) + '/' + Format(Value));
+        Value := ErrorType::Internal;
+        Ok := Evaluate(Value, '-1');
+        Observer.Observe('-1', Format(Ok) + '/' + Format(Value));
+        Value := ErrorType::Internal;
+        Ok := Evaluate(Value, Character(160) + '1');
+        Observer.Observe('no-break space and number', Format(Ok) + '/' + Format(Value));
+        Value := ErrorType::Internal;
+        Ok := Evaluate(Value, '1' + Character(8195));
+        Observer.Observe('number and em space', Format(Ok) + '/' + Format(Value));
+        Value := ErrorType::Internal;
+        Ok := Evaluate(Value, Character(10) + '1');
+        Observer.Observe('line feed and number', Format(Ok) + '/' + Format(Value));
+        Value := ErrorType::Internal;
+        Ok := Evaluate(Value, Character(12288));
+        Observer.Observe('ideographic space', Format(Ok) + '/' + Format(Value));
+        Value := ErrorType::Internal;
+        Ok := Evaluate(Value, Character(8203) + '1');
+        Observer.Observe('zero width space and number', Format(Ok) + '/' + Format(Value));
+        Value := ErrorType::Internal;
+        Ok := Evaluate(Value, Character(31) + '1');
+        Observer.Observe('unit separator and number', Format(Ok) + '/' + Format(Value));
+        asserterror Evaluate(Value, Character(160) + 'bogus' + Character(10));
+        Observer.ObserveError('statement');
+        GlobalLanguage(1031);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1031);
+        Observer.Observe('German', GetLastErrorText());
+        GlobalLanguage(1033);
+        Observer.Expect('-0', 'Yes/Client');
+        Observer.Expect('-00', 'Yes/Client');
+        Observer.Expect('-1', 'No/Internal');
+        Observer.Expect('no-break space and number', 'Yes/Internal');
+        Observer.Expect('number and em space', 'Yes/Internal');
+        Observer.Expect('line feed and number', 'Yes/Internal');
+        Observer.Expect('ideographic space', 'Yes/Client');
+        Observer.Expect('zero width space and number', 'No/Internal');
+        Observer.Expect('unit separator and number', 'No/Internal');
+        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: Client, Internal');
+        Observer.Expect('statement|code', 'InvalidOptionString');
+        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Client, Internal');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DefaultLayout_EvaluateWhiteSpaceAndMinusZero()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: DefaultLayout;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Value := DefaultLayout::Word;
+        Ok := Evaluate(Value, '-0');
+        Observer.Observe('-0', Format(Ok) + '/' + Format(Value));
+        Value := DefaultLayout::Word;
+        Ok := Evaluate(Value, '-00');
+        Observer.Observe('-00', Format(Ok) + '/' + Format(Value));
+        Value := DefaultLayout::Word;
+        Ok := Evaluate(Value, '-1');
+        Observer.Observe('-1', Format(Ok) + '/' + Format(Value));
+        Value := DefaultLayout::Word;
+        Ok := Evaluate(Value, Character(160) + '1');
+        Observer.Observe('no-break space and number', Format(Ok) + '/' + Format(Value));
+        Value := DefaultLayout::Word;
+        Ok := Evaluate(Value, '1' + Character(8195));
+        Observer.Observe('number and em space', Format(Ok) + '/' + Format(Value));
+        Value := DefaultLayout::Word;
+        Ok := Evaluate(Value, Character(10) + '1');
+        Observer.Observe('line feed and number', Format(Ok) + '/' + Format(Value));
+        Value := DefaultLayout::Word;
+        Ok := Evaluate(Value, Character(12288));
+        Observer.Observe('ideographic space', Format(Ok) + '/' + Format(Value));
+        Value := DefaultLayout::Word;
+        Ok := Evaluate(Value, Character(8203) + '1');
+        Observer.Observe('zero width space and number', Format(Ok) + '/' + Format(Value));
+        Value := DefaultLayout::Word;
+        Ok := Evaluate(Value, Character(31) + '1');
+        Observer.Observe('unit separator and number', Format(Ok) + '/' + Format(Value));
+        asserterror Evaluate(Value, Character(160) + 'bogus' + Character(10));
+        Observer.ObserveError('statement');
+        GlobalLanguage(1031);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1031);
+        Observer.Observe('German', GetLastErrorText());
+        GlobalLanguage(1033);
+        Observer.Expect('-0', 'Yes/None');
+        Observer.Expect('-00', 'Yes/None');
+        Observer.Expect('-1', 'No/Word');
+        Observer.Expect('no-break space and number', 'Yes/RDLC');
+        Observer.Expect('number and em space', 'Yes/RDLC');
+        Observer.Expect('line feed and number', 'Yes/RDLC');
+        Observer.Expect('ideographic space', 'Yes/None');
+        Observer.Expect('zero width space and number', 'No/Word');
+        Observer.Expect('unit separator and number', 'No/Word');
+        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: None, RDLC, Word, Excel');
+        Observer.Expect('statement|code', 'InvalidOptionString');
+        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: None, RDLC, Word, Excel');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPermissions_EvaluateWhiteSpaceAndMinusZero()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: TestPermissions;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Value := TestPermissions::Disabled;
+        Ok := Evaluate(Value, '-0');
+        Observer.Observe('-0', Format(Ok) + '/' + Format(Value));
+        Value := TestPermissions::Disabled;
+        Ok := Evaluate(Value, '-00');
+        Observer.Observe('-00', Format(Ok) + '/' + Format(Value));
+        Value := TestPermissions::Disabled;
+        Ok := Evaluate(Value, '-1');
+        Observer.Observe('-1', Format(Ok) + '/' + Format(Value));
+        Value := TestPermissions::Disabled;
+        Ok := Evaluate(Value, Character(160) + '1');
+        Observer.Observe('no-break space and number', Format(Ok) + '/' + Format(Value));
+        Value := TestPermissions::Disabled;
+        Ok := Evaluate(Value, '1' + Character(8195));
+        Observer.Observe('number and em space', Format(Ok) + '/' + Format(Value));
+        Value := TestPermissions::Disabled;
+        Ok := Evaluate(Value, Character(10) + '1');
+        Observer.Observe('line feed and number', Format(Ok) + '/' + Format(Value));
+        Value := TestPermissions::Disabled;
+        Ok := Evaluate(Value, Character(12288));
+        Observer.Observe('ideographic space', Format(Ok) + '/' + Format(Value));
+        Value := TestPermissions::Disabled;
+        Ok := Evaluate(Value, Character(8203) + '1');
+        Observer.Observe('zero width space and number', Format(Ok) + '/' + Format(Value));
+        Value := TestPermissions::Disabled;
+        Ok := Evaluate(Value, Character(31) + '1');
+        Observer.Observe('unit separator and number', Format(Ok) + '/' + Format(Value));
+        asserterror Evaluate(Value, Character(160) + 'bogus' + Character(10));
+        Observer.ObserveError('statement');
+        GlobalLanguage(1031);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1031);
+        Observer.Observe('German', GetLastErrorText());
+        GlobalLanguage(1033);
+        Observer.Expect('-0', 'Yes/InheritFromTestCodeunit');
+        Observer.Expect('-00', 'Yes/InheritFromTestCodeunit');
+        Observer.Expect('-1', 'No/Disabled');
+        Observer.Expect('no-break space and number', 'Yes/Restrictive');
+        Observer.Expect('number and em space', 'Yes/Restrictive');
+        Observer.Expect('line feed and number', 'Yes/Restrictive');
+        Observer.Expect('ideographic space', 'Yes/InheritFromTestCodeunit');
+        Observer.Expect('zero width space and number', 'No/Disabled');
+        Observer.Expect('unit separator and number', 'No/Disabled');
+        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: InheritFromTestCodeunit, Restrictive, NonRestrictive, Disabled');
+        Observer.Expect('statement|code', 'InvalidOptionString');
+        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: InheritFromTestCodeunit, Restrictive, NonRestrictive, Disabled');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataScope_EvaluateWhiteSpaceAndMinusZero()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: DataScope;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Value := DataScope::User;
+        Ok := Evaluate(Value, '-0');
+        Observer.Observe('-0', Format(Ok) + '/' + Format(Value));
+        Value := DataScope::User;
+        Ok := Evaluate(Value, '-00');
+        Observer.Observe('-00', Format(Ok) + '/' + Format(Value));
+        Value := DataScope::User;
+        Ok := Evaluate(Value, '-1');
+        Observer.Observe('-1', Format(Ok) + '/' + Format(Value));
+        Value := DataScope::User;
+        Ok := Evaluate(Value, Character(160) + '1');
+        Observer.Observe('no-break space and number', Format(Ok) + '/' + Format(Value));
+        Value := DataScope::User;
+        Ok := Evaluate(Value, '1' + Character(8195));
+        Observer.Observe('number and em space', Format(Ok) + '/' + Format(Value));
+        Value := DataScope::User;
+        Ok := Evaluate(Value, Character(10) + '1');
+        Observer.Observe('line feed and number', Format(Ok) + '/' + Format(Value));
+        Value := DataScope::User;
+        Ok := Evaluate(Value, Character(12288));
+        Observer.Observe('ideographic space', Format(Ok) + '/' + Format(Value));
+        Value := DataScope::User;
+        Ok := Evaluate(Value, Character(8203) + '1');
+        Observer.Observe('zero width space and number', Format(Ok) + '/' + Format(Value));
+        Value := DataScope::User;
+        Ok := Evaluate(Value, Character(31) + '1');
+        Observer.Observe('unit separator and number', Format(Ok) + '/' + Format(Value));
+        asserterror Evaluate(Value, Character(160) + 'bogus' + Character(10));
+        Observer.ObserveError('statement');
+        GlobalLanguage(1031);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1031);
+        Observer.Observe('German', GetLastErrorText());
+        GlobalLanguage(1033);
+        Observer.Expect('-0', 'Yes/Module');
+        Observer.Expect('-00', 'Yes/Module');
+        Observer.Expect('-1', 'No/User');
+        Observer.Expect('no-break space and number', 'Yes/Company');
+        Observer.Expect('number and em space', 'Yes/Company');
+        Observer.Expect('line feed and number', 'Yes/Company');
+        Observer.Expect('ideographic space', 'Yes/Module');
+        Observer.Expect('zero width space and number', 'No/User');
+        Observer.Expect('unit separator and number', 'No/User');
+        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: Module, Company, User, CompanyAndUser');
+        Observer.Expect('statement|code', 'InvalidOptionString');
+        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Module, Company, User, CompanyAndUser');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExecutionContext_EvaluateWhiteSpaceAndMinusZero()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: ExecutionContext;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Value := ExecutionContext::Upgrade;
+        Ok := Evaluate(Value, '-0');
+        Observer.Observe('-0', Format(Ok) + '/' + Format(Value));
+        Value := ExecutionContext::Upgrade;
+        Ok := Evaluate(Value, '-00');
+        Observer.Observe('-00', Format(Ok) + '/' + Format(Value));
+        Value := ExecutionContext::Upgrade;
+        Ok := Evaluate(Value, '-1');
+        Observer.Observe('-1', Format(Ok) + '/' + Format(Value));
+        Value := ExecutionContext::Upgrade;
+        Ok := Evaluate(Value, Character(160) + '1');
+        Observer.Observe('no-break space and number', Format(Ok) + '/' + Format(Value));
+        Value := ExecutionContext::Upgrade;
+        Ok := Evaluate(Value, '1' + Character(8195));
+        Observer.Observe('number and em space', Format(Ok) + '/' + Format(Value));
+        Value := ExecutionContext::Upgrade;
+        Ok := Evaluate(Value, Character(10) + '1');
+        Observer.Observe('line feed and number', Format(Ok) + '/' + Format(Value));
+        Value := ExecutionContext::Upgrade;
+        Ok := Evaluate(Value, Character(12288));
+        Observer.Observe('ideographic space', Format(Ok) + '/' + Format(Value));
+        Value := ExecutionContext::Upgrade;
+        Ok := Evaluate(Value, Character(8203) + '1');
+        Observer.Observe('zero width space and number', Format(Ok) + '/' + Format(Value));
+        Value := ExecutionContext::Upgrade;
+        Ok := Evaluate(Value, Character(31) + '1');
+        Observer.Observe('unit separator and number', Format(Ok) + '/' + Format(Value));
+        asserterror Evaluate(Value, Character(160) + 'bogus' + Character(10));
+        Observer.ObserveError('statement');
+        GlobalLanguage(1031);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1031);
+        Observer.Observe('German', GetLastErrorText());
+        GlobalLanguage(1033);
+        Observer.Expect('-0', 'Yes/Normal');
+        Observer.Expect('-00', 'Yes/Normal');
+        Observer.Expect('-1', 'No/Upgrade');
+        Observer.Expect('no-break space and number', 'Yes/Install');
+        Observer.Expect('number and em space', 'Yes/Install');
+        Observer.Expect('line feed and number', 'Yes/Install');
+        Observer.Expect('ideographic space', 'Yes/Normal');
+        Observer.Expect('zero width space and number', 'No/Upgrade');
+        Observer.Expect('unit separator and number', 'No/Upgrade');
+        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: Normal, Install, Uninstall, Upgrade');
+        Observer.Expect('statement|code', 'InvalidOptionString');
+        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, Install, Uninstall, Upgrade');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NotificationScope_EvaluateWhiteSpaceAndMinusZero()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: NotificationScope;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Value := NotificationScope::GlobalScope;
+        Ok := Evaluate(Value, '-0');
+        Observer.Observe('-0', Format(Ok) + '/' + Format(Value));
+        Value := NotificationScope::GlobalScope;
+        Ok := Evaluate(Value, '-00');
+        Observer.Observe('-00', Format(Ok) + '/' + Format(Value));
+        Value := NotificationScope::GlobalScope;
+        Ok := Evaluate(Value, '-1');
+        Observer.Observe('-1', Format(Ok) + '/' + Format(Value));
+        Value := NotificationScope::GlobalScope;
+        Ok := Evaluate(Value, Character(160) + '1');
+        Observer.Observe('no-break space and number', Format(Ok) + '/' + Format(Value));
+        Value := NotificationScope::GlobalScope;
+        Ok := Evaluate(Value, '1' + Character(8195));
+        Observer.Observe('number and em space', Format(Ok) + '/' + Format(Value));
+        Value := NotificationScope::GlobalScope;
+        Ok := Evaluate(Value, Character(10) + '1');
+        Observer.Observe('line feed and number', Format(Ok) + '/' + Format(Value));
+        Value := NotificationScope::GlobalScope;
+        Ok := Evaluate(Value, Character(12288));
+        Observer.Observe('ideographic space', Format(Ok) + '/' + Format(Value));
+        Value := NotificationScope::GlobalScope;
+        Ok := Evaluate(Value, Character(8203) + '1');
+        Observer.Observe('zero width space and number', Format(Ok) + '/' + Format(Value));
+        Value := NotificationScope::GlobalScope;
+        Ok := Evaluate(Value, Character(31) + '1');
+        Observer.Observe('unit separator and number', Format(Ok) + '/' + Format(Value));
+        asserterror Evaluate(Value, Character(160) + 'bogus' + Character(10));
+        Observer.ObserveError('statement');
+        GlobalLanguage(1031);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1031);
+        Observer.Observe('German', GetLastErrorText());
+        GlobalLanguage(1033);
+        Observer.Expect('-0', 'Yes/LocalScope');
+        Observer.Expect('-00', 'Yes/LocalScope');
+        Observer.Expect('-1', 'No/GlobalScope');
+        Observer.Expect('no-break space and number', 'Yes/GlobalScope');
+        Observer.Expect('number and em space', 'Yes/GlobalScope');
+        Observer.Expect('line feed and number', 'Yes/GlobalScope');
+        Observer.Expect('ideographic space', 'Yes/LocalScope');
+        Observer.Expect('zero width space and number', 'No/GlobalScope');
+        Observer.Expect('unit separator and number', 'No/GlobalScope');
+        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: LocalScope, GlobalScope');
+        Observer.Expect('statement|code', 'InvalidOptionString');
+        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: LocalScope, GlobalScope');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WebServiceActionResultCode_EvaluateWhiteSpaceAndMinusZero()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: WebServiceActionResultCode;
+        Ok: Boolean;
+    begin
+        Initialize();
+        Value := WebServiceActionResultCode::Created;
+        Ok := Evaluate(Value, '-0');
+        Observer.Observe('-0', Format(Ok) + '/' + Format(Value));
+        Value := WebServiceActionResultCode::Created;
+        Ok := Evaluate(Value, '-00');
+        Observer.Observe('-00', Format(Ok) + '/' + Format(Value));
+        Value := WebServiceActionResultCode::Created;
+        Ok := Evaluate(Value, '-1');
+        Observer.Observe('-1', Format(Ok) + '/' + Format(Value));
+        Value := WebServiceActionResultCode::Created;
+        Ok := Evaluate(Value, Character(160) + '1');
+        Observer.Observe('no-break space and number', Format(Ok) + '/' + Format(Value));
+        Value := WebServiceActionResultCode::Created;
+        Ok := Evaluate(Value, '1' + Character(8195));
+        Observer.Observe('number and em space', Format(Ok) + '/' + Format(Value));
+        Value := WebServiceActionResultCode::Created;
+        Ok := Evaluate(Value, Character(10) + '1');
+        Observer.Observe('line feed and number', Format(Ok) + '/' + Format(Value));
+        Value := WebServiceActionResultCode::Created;
+        Ok := Evaluate(Value, Character(12288));
+        Observer.Observe('ideographic space', Format(Ok) + '/' + Format(Value));
+        Value := WebServiceActionResultCode::Created;
+        Ok := Evaluate(Value, Character(8203) + '1');
+        Observer.Observe('zero width space and number', Format(Ok) + '/' + Format(Value));
+        Value := WebServiceActionResultCode::Created;
+        Ok := Evaluate(Value, Character(31) + '1');
+        Observer.Observe('unit separator and number', Format(Ok) + '/' + Format(Value));
+        asserterror Evaluate(Value, Character(160) + 'bogus' + Character(10));
+        Observer.ObserveError('statement');
+        GlobalLanguage(1031);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1031);
+        Observer.Observe('German', GetLastErrorText());
+        GlobalLanguage(1033);
+        Observer.Expect('-0', 'Yes/None');
+        Observer.Expect('-00', 'Yes/None');
+        Observer.Expect('-1', 'No/Created');
+        Observer.Expect('no-break space and number', 'No/Created');
+        Observer.Expect('number and em space', 'No/Created');
+        Observer.Expect('line feed and number', 'No/Created');
+        Observer.Expect('ideographic space', 'Yes/None');
+        Observer.Expect('zero width space and number', 'No/Created');
+        Observer.Expect('unit separator and number', 'No/Created');
+        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: None, Get, Created, Updated, Deleted');
+        Observer.Expect('statement|code', 'InvalidOptionString');
+        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: None, Get, Created, Updated, Deleted');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure FieldClass_EvaluateWhiteSpaceAndMinusZero()
     var
         Observer: Codeunit "Probe Observer";
@@ -1689,9 +2202,9 @@ codeunit 88171 "DTY Platform Option Tests"
         Observer.Expect('ideographic space', 'Yes/Normal');
         Observer.Expect('zero width space and number', 'No/FlowFilter');
         Observer.Expect('unit separator and number', 'No/FlowFilter');
-        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: Normal, FlowField, FlowFilter, KeyFieldReference');
+        Observer.Expect('statement|text', '''bogus'' is not an option. The existing options are: Normal, FlowField, FlowFilter');
         Observer.Expect('statement|code', 'InvalidOptionString');
-        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, FlowField, FlowFilter, KeyFieldReference');
+        Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, FlowField, FlowFilter');
         Observer.Verify();
     end;
 

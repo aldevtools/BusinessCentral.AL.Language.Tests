@@ -459,7 +459,14 @@ codeunit 88170 "DTY Action Values Tests"
         Initialize();
         asserterror Evaluate(A, Character(160) + 'a' + Character(9) + 'b' + Character(160) + 'c' + Character(10));
         Observer.Observe('inside', CopyStr(GetLastErrorText(), 1, 60));
+        Observer.Observe('holds a TAB', Format(StrPos(GetLastErrorText(), Character(9))));
+        asserterror Evaluate(A, 'a' + Character(10) + 'b');
+        Observer.Observe('line feed', CopyStr(GetLastErrorText(), 1, 40));
+        Observer.Observe('holds a line feed', Format(StrPos(GetLastErrorText(), Character(10))));
         Observer.Expect('inside', '''a\tb c'' is not an option. The existing options are: None, OK');
+        Observer.Expect('holds a TAB', '3');
+        Observer.Expect('line feed', '''a\nb'' is not an option. The existing opt');
+        Observer.Expect('holds a line feed', '3');
         Observer.Verify();
     end;
 
