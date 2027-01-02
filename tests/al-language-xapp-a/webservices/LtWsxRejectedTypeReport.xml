@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExportedData>
+  <TenantWebServiceCollection>
+    <TenantWebService>
+      <ObjectType>CodeUnit</ObjectType>
+      <ServiceName>LtWsxBeforeTypeReport</ServiceName>
+      <ObjectID>65010</ObjectID>
+      <Published>true</Published>
+    </TenantWebService>
+    <TenantWebService>
+      <ObjectType>Report</ObjectType>
+      <ServiceName>LtWsxVTypeReport</ServiceName>
+      <ObjectID>65010</ObjectID>
+      <Published>true</Published>
+    </TenantWebService>
+    <TenantWebService>
+      <ObjectType>CodeUnit</ObjectType>
+      <ServiceName>LtWsxAfterTypeReport</ServiceName>
+      <ObjectID>65010</ObjectID>
+      <Published>true</Published>
+    </TenantWebService>
+  </TenantWebServiceCollection>
+</ExportedData>
