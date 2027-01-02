@@ -403,8 +403,15 @@ tableextension 54236 "LT XPR Location Ext" extends Location
     local procedure LogTrigger(Tag: Text)
     var
         Log: Codeunit "LT XPR Log";
+        XsmLog: Codeunit "XA XSM Log";
     begin
         if not (Log.Kind() in ['', 'm']) and (Tag in ['AI', 'AI-end', 'AD', 'AD-end']) then
             Log.Add(Tag + ' r=' + Show() + ' x=' + ShowX());
+        // XRecTwoExtOneAppTests.al: all six triggers into the log that the other Location extensions write. Only for its own rows
+        // (code XTW*), because the tests of "LT XSM Location Ext" assert the whole log.
+        if (Log.Kind() = 'two') and (CopyStr(Code, 1, 3) = 'XTW') and (Tag in ['BI', 'I', 'AI', 'BD', 'D', 'AD']) then
+            XsmLog.Add('M2.LO.' + Tag + ' r=' + Show() + ' x=' + ShowX());
     end;
 }
+
+// singleinstance-shared-on-purpose: "LT XPR Log" is also armed by "LT XTW Tests" (XRecTwoExtOneAppTests.al); every test there and in "LT XPR Tests" resets it first.
