@@ -8,7 +8,7 @@
 //   "every call" stands for all of them.
 // Measured on BC 28.5 (build 28.5.54976.60678) and BC 27.5 (build 27.5.54899.60456); every reading is asserted verbatim.
 
-codeunit 96153 "REC FRef Convert Source Tests"
+codeunit 96169 "REC FRef Convert Source Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

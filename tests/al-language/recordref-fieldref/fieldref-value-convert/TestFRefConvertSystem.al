@@ -9,7 +9,7 @@
 // Measured on BC 28.5 (build 28.5.54976.60678) and BC 27.5 (build 27.5.54899.60456); every reading is asserted verbatim.
 
 // local object: helper codeunit "REC FRef Convert More Cells" holds the calls three test codeunits share.
-codeunit 96151 "REC FRef Convert System Tests"
+codeunit 96167 "REC FRef Convert System Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
