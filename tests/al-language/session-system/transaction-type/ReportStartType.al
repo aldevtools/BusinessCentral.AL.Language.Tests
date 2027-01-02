@@ -20,7 +20,7 @@
 //   runner stops there on a local container. SaveAs in a format other than Xml needs a layout.
 //   Measured on BC 28.5 (Docker, Linux); 27.5 and 29.0 are left to CI.
 // BC versions: 27.5+
-// Fixtures used: Probe Observer; own objects 52760 to 52777
+// Fixtures used: Probe Observer; own objects 52760 to 52782
 table 52760 "SES ReportType Row"
 {
     DataClassification = SystemMetadata;
@@ -91,6 +91,11 @@ codeunit 52760 "SES ReportType Publisher"
     procedure OnRunTheReport()
     begin
     end;
+
+    [IntegrationEvent(false, false, true)]
+    procedure OnRunTheReportIsolated()
+    begin
+    end;
 }
 
 // Bound by the test, no SingleInstance.
@@ -140,6 +145,14 @@ codeunit 52763 "SES ReportType Subscriber"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"SES ReportType Publisher", 'OnRunTheReport', '', false, false)]
     local procedure RunOnRunTheReport()
+    var
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        StepsReport.Run();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"SES ReportType Publisher", 'OnRunTheReportIsolated', '', false, false)]
+    local procedure RunOnRunTheReportIsolated()
     var
         StepsReport: Report "SES ReportType Steps";
     begin
@@ -332,6 +345,28 @@ report 52765 "SES ReportType Init Set"
 
     var
         Publisher: Codeunit "SES ReportType Publisher";
+}
+
+report 52769 "SES ReportType Init Fails"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnInitReport()
+    begin
+        Error('the report fails');
+    end;
+}
+
+report 52770 "SES ReportType Init Quits"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnInitReport()
+    begin
+        CurrReport.Quit();
+    end;
 }
 
 report 52766 "SES ReportType Page"
@@ -942,6 +977,44 @@ codeunit 52767 "SES ReportType Later"
         CurrentTransactionType(TransactionType::UpdateNoLocks);
         Observer.Observe('types', Recorder.Seen());
         Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_Later_IsolatedSubscriber_AtUpdate_KeepsTheTypeOfTheCaller()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Publisher.OnRunTheReportIsolated();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_Later_IsolatedSubscriber_AtBrowse_KeepsTheTypeOfTheCaller()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        Publisher.OnRunTheReportIsolated();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=Browse');
         Observer.Verify();
     end;
 
@@ -2807,6 +2880,648 @@ codeunit 52767 "SES ReportType Later"
     end;
 
     [Test]
+    procedure ReportType_AfterNumberSequenceInsert_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        NumberSequence.Insert('SESReportTypeNo');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterNumberSequenceInsert_AtBrowse_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        NumberSequence.Insert('SESReportTypeNo');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterNumberSequenceNext_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Number: Integer;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        NumberSequence.Insert('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Number := NumberSequence.Next('SESReportTypeNo');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterNumberSequenceNext_AtBrowse_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Number: Integer;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        NumberSequence.Insert('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        Number := NumberSequence.Next('SESReportTypeNo');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterNumberSequenceRange_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Number: Integer;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        NumberSequence.Insert('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Number := NumberSequence.Range('SESReportTypeNo', 2);
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterNumberSequenceRange_AtBrowse_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Number: Integer;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        NumberSequence.Insert('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        Number := NumberSequence.Range('SESReportTypeNo', 2);
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterNumberSequenceCurrent_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Number: Integer;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        NumberSequence.Insert('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Number := NumberSequence.Current('SESReportTypeNo');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterNumberSequenceCurrent_AtBrowse_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Number: Integer;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        NumberSequence.Insert('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        Number := NumberSequence.Current('SESReportTypeNo');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterNumberSequenceRestart_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        NumberSequence.Insert('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        NumberSequence.Restart('SESReportTypeNo', 5);
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterNumberSequenceRestart_AtBrowse_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        NumberSequence.Insert('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        NumberSequence.Restart('SESReportTypeNo', 5);
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterNumberSequenceDelete_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        NumberSequence.Insert('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        NumberSequence.Delete('SESReportTypeNo');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterNumberSequenceDelete_AtBrowse_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        if NumberSequence.Exists('SESReportTypeNo') then
+            NumberSequence.Delete('SESReportTypeNo');
+        NumberSequence.Insert('SESReportTypeNo');
+        Commit();
+        CurrentTransactionType(TransactionType::Browse);
+        NumberSequence.Delete('SESReportTypeNo');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterQueryThenRollback_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Rows: Query "SES ReportType Rows";
+        Found: Boolean;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Rows.Open();
+        Found := Rows.Read();
+        Rows.Close();
+        asserterror Error('trapped');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterQueryThenGuardedCodeunitRunThatFails_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Rows: Query "SES ReportType Rows";
+        Found: Boolean;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Rows.Open();
+        Found := Rows.Read();
+        Rows.Close();
+        Found := Codeunit.Run(Codeunit::"SES ReportType Failing");
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterQueryThenGuardedCodeunitRun_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Rows: Query "SES ReportType Rows";
+        Found: Boolean;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Rows.Open();
+        Found := Rows.Read();
+        Rows.Close();
+        Found := Codeunit.Run(Codeunit::"SES ReportType Empty");
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterIsolatedStorageThenRollback_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Found: Boolean;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Found := IsolatedStorage.Contains('SESReportType');
+        asserterror Error('trapped');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterIsolatedStorageThenGuardedCodeunitRunThatFails_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Found: Boolean;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Found := IsolatedStorage.Contains('SESReportType');
+        Found := Codeunit.Run(Codeunit::"SES ReportType Failing");
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterIsolatedStorageThenGuardedCodeunitRun_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Found: Boolean;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Found := IsolatedStorage.Contains('SESReportType');
+        Found := Codeunit.Run(Codeunit::"SES ReportType Empty");
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterIsolatedStorageSetThenRollback_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        IsolatedStorage.Set('SESReportType', '1');
+        asserterror Error('trapped');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterTestPageThenRollback_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        RowList: TestPage "SES ReportType List";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        RowList.OpenView();
+        RowList.Close();
+        asserterror Error('trapped');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterTestPageThenGuardedCodeunitRunThatFails_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        RowList: TestPage "SES ReportType List";
+        Found: Boolean;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        RowList.OpenView();
+        RowList.Close();
+        Found := Codeunit.Run(Codeunit::"SES ReportType Failing");
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterTestPageThenGuardedCodeunitRun_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        RowList: TestPage "SES ReportType List";
+        Found: Boolean;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        RowList.OpenView();
+        RowList.Close();
+        Found := Codeunit.Run(Codeunit::"SES ReportType Empty");
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterLockTableThenRollback_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Row: Record "SES ReportType Row";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Row.LockTable();
+        asserterror Error('trapped');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterGetThenRollback_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Row: Record "SES ReportType Row";
+        Found: Boolean;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Found := Row.Get(1);
+        asserterror Error('trapped');
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterGetThenGuardedCodeunitRunThatFails_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Row: Record "SES ReportType Row";
+        Found: Boolean;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Found := Row.Get(1);
+        Found := Codeunit.Run(Codeunit::"SES ReportType Failing");
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_AfterGetThenGuardedCodeunitRun_AtUpdate_SetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+        Row: Record "SES ReportType Row";
+        Found: Boolean;
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Found := Row.Get(1);
+        Found := Codeunit.Run(Codeunit::"SES ReportType Empty");
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure ReportType_AfterARolledBackInsert_AtUpdate_SetsUpdateNoLocks()
     var
         Observer: Codeunit "Probe Observer";
@@ -3485,7 +4200,248 @@ codeunit 52770 "SES ReportType First Hidden"
     end;
 }
 
-codeunit 52771 "SES ReportType First Update"
+codeunit 52771 "SES ReportType First Failing"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure ReportType_FirstFailing_AtUpdate_KeepsTheType()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        StepsReport.SetStep('Error');
+        asserterror StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=Update after=Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_FirstFailing_ThenTheSecondSetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+}
+
+codeunit 52772 "SES ReportType First Bad Init"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure ReportType_FirstBadInit_AtUpdate_KeepsTheType()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        FailingReport: Report "SES ReportType Init Fails";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        asserterror FailingReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'after=Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_FirstBadInit_ThenTheSecondKeepsTheType()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=Update after=Update');
+        Observer.Verify();
+    end;
+}
+
+codeunit 52773 "SES ReportType First Quit"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure ReportType_FirstQuit_AtUpdate_KeepsTheType()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        QuittingReport: Report "SES ReportType Init Quits";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        QuittingReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'after=Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_FirstQuit_ThenTheSecondSetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+}
+
+codeunit 52774 "SES ReportType First Cancel"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    [HandlerFunctions('PressCancel')]
+    procedure ReportType_FirstCancel_AtUpdate_KeepsTheType()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        PageReport: Report "SES ReportType Page";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        PageReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'after=Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_FirstCancel_ThenTheSecondSetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+
+    [RequestPageHandler]
+    procedure PressCancel(var RequestPage: TestRequestPage "SES ReportType Page")
+    begin
+        RequestPage.Cancel().Invoke();
+    end;
+}
+
+codeunit 52775 "SES ReportType First Pending"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure ReportType_FirstPending_AtUpdate_KeepsTheType()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        PageReport: Report "SES ReportType Page";
+        Row: Record "SES ReportType Row";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        Row."Entry No." := 52725020;
+        Row.Insert();
+        asserterror PageReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'after=Update');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportType_FirstPending_ThenTheSecondSetsUpdateNoLocks()
+    var
+        Observer: Codeunit "Probe Observer";
+        Publisher: Codeunit "SES ReportType Publisher";
+        Recorder: Codeunit "SES ReportType Recorder";
+        StepsReport: Report "SES ReportType Steps";
+    begin
+        BindSubscription(Recorder);
+        Commit();
+        CurrentTransactionType(TransactionType::Update);
+        StepsReport.Run();
+        Publisher.Note('after');
+        Commit();
+        CurrentTransactionType(TransactionType::UpdateNoLocks);
+        Observer.Observe('types', Recorder.Seen());
+        Observer.Expect('types', 'pre=UpdateNoLocks after=UpdateNoLocks');
+        Observer.Verify();
+    end;
+}
+
+codeunit 52776 "SES ReportType First Update"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3531,7 +4487,7 @@ codeunit 52771 "SES ReportType First Update"
     end;
 }
 
-codeunit 52772 "SES ReportType First RunPage"
+codeunit 52777 "SES ReportType First RunPage"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3584,7 +4540,7 @@ codeunit 52772 "SES ReportType First RunPage"
     end;
 }
 
-codeunit 52773 "SES ReportType First Guarded"
+codeunit 52778 "SES ReportType First Guarded"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3631,7 +4587,7 @@ codeunit 52773 "SES ReportType First Guarded"
     end;
 }
 
-codeunit 52774 "SES ReportType Set Update"
+codeunit 52779 "SES ReportType Set Update"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3661,7 +4617,7 @@ codeunit 52774 "SES ReportType Set Update"
     end;
 }
 
-codeunit 52775 "SES ReportType Set Browse"
+codeunit 52780 "SES ReportType Set Browse"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3687,7 +4643,7 @@ codeunit 52775 "SES ReportType Set Browse"
     end;
 }
 
-codeunit 52776 "SES ReportType Set Snapshot"
+codeunit 52781 "SES ReportType Set Snapshot"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3717,7 +4673,7 @@ codeunit 52776 "SES ReportType Set Snapshot"
     end;
 }
 
-codeunit 52777 "SES ReportType Set Report"
+codeunit 52782 "SES ReportType Set Report"
 {
     Subtype = Test;
     TestPermissions = Disabled;
