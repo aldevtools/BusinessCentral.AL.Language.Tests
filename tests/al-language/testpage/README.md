@@ -26,6 +26,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `typed-date-text/`: texts typed into DateTime and Date controls: two-digit years, times, ISO dates, date words, refused texts (3 AL files).
 - `find-field-deleted-row/`: Find...Field, GoToKey and GoToRecord after the row the page stands on was deleted or renamed, on lists and cards, and GoToKey and GoToRecord misses on a card (7 AL files).
 - `worksheet-refill/`: a Worksheet over a temporary table whose header field or action empties and refills its rows, from an empty page or with held rows gone, and what an action reads around its trigger, per page trigger, row count, open mode, Find and CurrPage.Update (5 AL files).
+- `cue-states/`: what a control in a cuegroup answers on a page without a row after each call a test can make, with a number format, over a FlowField, from a page extension, without a source table, on every page kind, by the source and the type of its value, with HideValue, its typed reads, each of these on every page kind and in every part, and after a call on a part of the page (9 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
