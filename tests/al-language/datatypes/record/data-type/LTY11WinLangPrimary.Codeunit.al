@@ -6,7 +6,7 @@
 // Facts: the number in "Primary Language ID" of the Windows Language virtual table for a broad set of LCIDs: primary cultures
 //   (1030 da-DK, 1031 de-DE, 1033 en-US, ...), regional cultures of the same language (3079 de-AT, 2057 en-GB, 2070 pt-PT, ...),
 //   Chinese, Arabic, Serbian and other scripts, and ids that have no row. Each value is "<Language Tag>|<Primary Language ID>",
-//   or "no row" when Get fails. record/TestWindowsLanguageTable.al pins only that en-US and en-GB share the value.
+//   or "no row" when Get fails. datatypes/record/data-type/TestWindowsLanguageTable.al pins only that en-US and en-GB share the value.
 // Result (SaaS BC 29): the value is a full LCID, the LCID of the language's primary culture: 3079 de-AT -> 1031, 2057 en-GB -> 1033, 2070 pt-PT -> 1046.
 //   Not always the "-<country of the language>" culture: 2052 zh-CN -> 1028 (zh-TW), 9242 sr-Latn-RS and 10266 sr-Cyrl-RS -> 1050 (hr-HR),
 //   2108 ga-IE -> 1084. The Chinese regional rows 1028, 3076, 4100, 5124 differ on the Linux CI legs (Linux image bug, aldevtools/MsDyn365Bc.On.Linux issue 198; Windows 27.5/28.5 = SaaS) and are held (no [Test]). 2074 and 3098 (old Serbian ids) and 0, 6, 9, 127, 1024, 2048, 4096, 99999 have no row.

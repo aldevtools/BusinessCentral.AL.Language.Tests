@@ -11,8 +11,8 @@
 ///
 /// The corpus already pins the two halves separately and neither covers this. `pageupdate`
 /// (codeunit 60496) drives CurrPage.Update() and asserts TRIGGERS -- it never reads a stored
-/// field. `record/TestBCSystemFieldContracts.al` (codeunit 60172) and
-/// `record/TestAutoIncrementContracts.al` (codeunit 60201) read exactly these fields but only
+/// field. `objects/table/system-fields/TestBCSystemFieldContracts.al` (codeunit 60172) and
+/// `objects/table/properties/autoincrement/TestAutoIncrementContracts.al` (codeunit 60201) read exactly these fields but only
 /// ever through Record.Insert / Record.Modify -- neither file names TestPage at all. The
 /// intersection, a system field or an AutoIncrement value on a row a PAGE saved, is what this
 /// file measures.
