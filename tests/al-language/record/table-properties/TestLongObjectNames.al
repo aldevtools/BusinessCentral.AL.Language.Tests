@@ -11,8 +11,9 @@
 // tables, with the name cut and the caption full, as for an enum. The object id of that row is a number that the platform gives.
 // CDS tables, the other kind with a long name, are in TestCdsLongTableNames.al: there "Object Caption" is not cut on any version.
 //
-// Not measured here: a Caption on a short enum name; non-ASCII names; objects of another app than the reader; how the platform
-// makes the object id of an interface row.
+// An enum, enumextension or permissionsetextension of another app than the reader is held the same way.
+//
+// Not measured here: a Caption on a short enum name; non-ASCII names; how the platform makes the object id of an interface row.
 
 codeunit 70561 "Test Long Object Names"
 {
@@ -111,6 +112,41 @@ codeunit 70561 "Test Long Object Names"
         Assert.AreEqual(0, AllObj.Count(), 'interface AllObj');
         Assert.AreEqual(0, AllObjWithCaption.Count(), 'interface AllObjWithCaption');
 #endif
+    end;
+
+    [Test]
+    procedure ObjectsOfAnotherAppAreHeldTheSameWay()
+    var
+        AllObj: Record AllObj;
+    begin
+        // Base Application, System Application, then AL Language Coverage Tests Support.
+        VerifyOtherApp(AllObj."Object Type"::Enum, 1022, 'Job Planning Line Invoice Document Type');
+        VerifyOtherApp(AllObj."Object Type"::Enum, 1993, 'Checklist Completion Requirements');
+        VerifyOtherApp(AllObj."Object Type"::Enum, 60950, 'LNOA Enum ABCDEFGHIJ KLMNOPQRSTUVWXYZ');
+        VerifyOtherApp(AllObj."Object Type"::EnumExtension, 60951, 'LNOA Ext ABCDEFGHIJ KLMNOPQRSTUVWXYZ');
+        VerifyOtherApp(AllObj."Object Type"::PermissionSetExtension, 60952, 'LNOA SetExt ABCDEFGHIJ KLMNOPQRSTUVWXYZ');
+    end;
+
+    local procedure VerifyOtherApp(ObjectType: Integer; Id: Integer; FullName: Text)
+    var
+        AllObj: Record AllObj;
+        WithCaption: Record AllObjWithCaption;
+        Expected: Text;
+    begin
+#if BC29PLUS
+        Expected := FullName;
+#else
+        Expected := CopyStr(FullName, 1, 30);
+#endif
+        AllObj.Get(ObjectType, Id);
+        Assert.AreEqual(CopyStr(FullName, 1, 30), AllObj."Object Name", 'AllObj name ' + FullName);
+        WithCaption.Get(ObjectType, Id);
+        Assert.AreEqual(CopyStr(FullName, 1, 30), WithCaption."Object Name", 'name ' + FullName);
+        Assert.AreEqual(Expected, WithCaption."Object Caption", 'caption ' + FullName);
+
+        WithCaption.SetRange("Object Type", ObjectType);
+        WithCaption.SetRange("Object Caption", Expected);
+        Assert.AreEqual(1, WithCaption.Count(), 'caption filter ' + FullName);
     end;
 
     local procedure VerifyRow(ObjectType: Integer; Id: Integer; FullName: Text; Subtype: Text)
