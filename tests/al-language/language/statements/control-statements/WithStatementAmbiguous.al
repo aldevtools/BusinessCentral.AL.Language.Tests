@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-control-statements
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 72784 and 72785, test codeunit 72786
+// Fixtures used: Probe Observer (codeunit 69160), ALTFixtureCleanup (the With_ tests); self-contained tables 72784 and 72785, test codeunit 72786
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 // RISKY: a name that is a record member and also a member of the enclosing codeunit may be refused as ambiguous (compile error) or may bind silently; this file is separate so only it drops.
@@ -280,6 +280,90 @@ codeunit 72786 "LT WithAmb"
 #endif
         Observer.Verify();
     end;
+
+    [Test]
+    procedure With_LocalProcedureOfCallingTable_RunsOnCurrentRecord()
+    // CLAIM: a with record of the same table does not show the local procedures, so they read and write the current record;
+    // a protected one runs on the with record.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT WithAmb Hidden";
+        Other: Record "LT WithAmb Hidden";
+    begin
+        Initialize();
+        Row.Qty := 1;
+        Other.Qty := 2;
+        Observer.Observe('local;protected', Row.CallOnSameTable(Other));
+        Observer.Observe('current mark', Format(Row.Mark));
+        Observer.Observe('with mark', Format(Other.Mark));
+        Observer.Expect('local;protected', '1;2;');
+        Observer.Expect('current mark', '101');
+        Observer.Expect('with mark', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure With_LocalProcedureOfCallingTableExtension_RunsOnCurrentRecord()
+    // CLAIM: the same for the procedures of a table extension.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT WithAmb Hidden";
+        Other: Record "LT WithAmb Hidden";
+    begin
+        Initialize();
+        Row.Qty := 1;
+        Other.Qty := 2;
+        Observer.Observe('local;protected', Row.CallFromExtension(Other));
+        Observer.Expect('local;protected', '1;2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure With_HiddenProcedureOfOtherTable_CallsTheCallersProcedure()
+    // CLAIM: a local and a protected procedure of another table are skipped: the caller's own procedure of the name runs, in
+    // a table on the current record, in a codeunit as its own. A public one of the with record wins.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT WithAmb Hidden";
+        Other: Record "LT WithAmb Hidden Other";
+    begin
+        Initialize();
+        Row.Qty := 1;
+        Other.Qty := 3;
+        Observer.Observe('table', Row.CallOnOtherTable(Other));
+        with Other do begin
+            Observer.Observe('codeunit local', Format(SameLocal()));
+            Observer.Observe('codeunit protected', Format(SameProtected()));
+            Observer.Observe('codeunit public', Format(SamePublic()));
+        end;
+        Observer.Expect('table', '1;1;3;');
+        Observer.Expect('codeunit local', '77');
+        Observer.Expect('codeunit protected', '78');
+        Observer.Expect('codeunit public', '3');
+        Observer.Verify();
+    end;
+
+    local procedure SameLocal(): Integer
+    begin
+        exit(77);
+    end;
+
+    local procedure SameProtected(): Integer
+    begin
+        exit(78);
+    end;
+
+    local procedure SamePublic(): Integer
+    begin
+        exit(79);
+    end;
+
+    local procedure Initialize()
+    var
+        Cleanup: Codeunit ALTFixtureCleanup;
+    begin
+        Cleanup.Initialize();
+    end;
 }
 
 // corpus issue 664 (writer BN): objects for the BN_With_* tests of codeunit 72786.
@@ -437,3 +521,120 @@ codeunit 82156 "LT BN Implicit IsDirty"
     end;
 }
 #endif
+
+// Procedures the with record does not show to the caller: a local one, and a protected one of another table.
+// local object: the access modifiers of the procedures are under test
+table 94621 "LT WithAmb Hidden"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Qty; Integer) { }
+        field(3; Mark; Integer) { }
+    }
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    procedure CallOnSameTable(var Other: Record "LT WithAmb Hidden") Log: Text
+    begin
+        with Other do begin
+            Log := Format(ReadLocal()) + ';';
+            Log += Format(ReadProtected()) + ';';
+            SetMark();
+        end;
+    end;
+
+    procedure CallOnOtherTable(var Other: Record "LT WithAmb Hidden Other") Log: Text
+    begin
+        with Other do begin
+            Log := Format(SameLocal()) + ';';
+            Log += Format(SameProtected()) + ';';
+            Log += Format(SamePublic()) + ';';
+        end;
+    end;
+
+    local procedure ReadLocal(): Integer
+    begin
+        exit(Qty);
+    end;
+
+    protected procedure ReadProtected(): Integer
+    begin
+        exit(Qty);
+    end;
+
+    local procedure SetMark()
+    begin
+        Mark := 100 + Qty;
+    end;
+
+    local procedure SameLocal(): Integer
+    begin
+        exit(Qty);
+    end;
+
+    local procedure SameProtected(): Integer
+    begin
+        exit(Qty);
+    end;
+
+    local procedure SamePublic(): Integer
+    begin
+        exit(Qty);
+    end;
+}
+
+tableextension 94622 "LT WithAmb Hidden Ext" extends "LT WithAmb Hidden"
+{
+    procedure CallFromExtension(var Other: Record "LT WithAmb Hidden") Log: Text
+    begin
+        with Other do begin
+            Log := Format(ExtensionLocal()) + ';';
+            Log += Format(ExtensionProtected()) + ';';
+        end;
+    end;
+
+    local procedure ExtensionLocal(): Integer
+    begin
+        exit(Qty);
+    end;
+
+    protected procedure ExtensionProtected(): Integer
+    begin
+        exit(Qty);
+    end;
+}
+
+table 94623 "LT WithAmb Hidden Other"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Qty; Integer) { }
+    }
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    local procedure SameLocal(): Integer
+    begin
+        exit(Qty);
+    end;
+
+    protected procedure SameProtected(): Integer
+    begin
+        exit(Qty);
+    end;
+
+    procedure SamePublic(): Integer
+    begin
+        exit(Qty);
+    end;
+}
