@@ -25,7 +25,8 @@
 // Reading of a cell: what the run returned, the triggers and the rows then (only when it came back) | the error code | the error
 //   text | the triggers | the rows after the error took back what was not committed.
 // Measured: a caught error changes nothing, whoever caught it, with one exception. When a close trigger catches an error after the
-//   handler raised one, the caught error comes out of Page.Run and Page.RunModal, not the handler's.
+//   handler raised one, GetLastErrorText gives the caught error, not the handler's: here Page.Run and Page.RunModal stand in the
+//   asserterror itself. With the run in a procedure it gives the handler's error (CemRunBesideTests.al, ViaCodeunit).
 // The order of the tests matters only for the log: after an OK that a line's table refused, the closes of the document can run in the next
 //   Page.Run of the codeunit, so the plain runs come first.
 // Skipped: a table field trigger or a part's trigger that catches; request pages and TestPage.Trap (no such close here).
