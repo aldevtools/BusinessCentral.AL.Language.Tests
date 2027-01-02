@@ -1708,16 +1708,25 @@ codeunit 89976 "DTY Action Values Tests"
         Short: Code[10];
         Span: Duration;
         Blank: Variant;
+        Letter: Char;
+        Small: Byte;
+        OneLetter: Variant;
     begin
         Initialize();
         Members := Members::Second;
         Short := 'a';
+        Letter := 'a';
+        Small := 5;
+        OneLetter := 'a';
         RejectedVariant(Observer, 'Integer', 1, '3');
         RejectedVariant(Observer, 'BigInteger', 4294967296L, '3');
         RejectedVariant(Observer, 'Decimal', 1.5, '3');
         RejectedVariant(Observer, 'Boolean', true, 'false');
         RejectedVariant(Observer, 'Text', 'a', 'b');
         RejectedVariant(Observer, 'Code', Short, 'b');
+        RejectedVariant(Observer, 'Char', Letter, 'b');
+        RejectedVariant(Observer, 'Byte', Small, '3');
+        RejectedVariant(Observer, 'literal of one letter', OneLetter, 'b');
         RejectedVariant(Observer, 'Date', 20250101D, '01/02/2025');
         RejectedVariant(Observer, 'Time', 120000T, '13:00');
         RejectedVariant(Observer, 'DateTime', CreateDateTime(20250101D, 120000T), '01/02/2025 13:00');
@@ -1739,6 +1748,12 @@ codeunit 89976 "DTY Action Values Tests"
         Observer.Expect('Text statement', 'NotSupportedType|The type Variant is unknown.');
         Observer.Expect('Code', 'No, kept Yes');
         Observer.Expect('Code statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Char', 'No, kept Yes');
+        Observer.Expect('Char statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Byte', 'No, kept Yes');
+        Observer.Expect('Byte statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('literal of one letter', 'No, kept Yes');
+        Observer.Expect('literal of one letter statement', 'NotSupportedType|The type Variant is unknown.');
         Observer.Expect('Date', 'No, kept Yes');
         Observer.Expect('Date statement', 'NotSupportedType|The type Variant is unknown.');
         Observer.Expect('Time', 'No, kept Yes');
