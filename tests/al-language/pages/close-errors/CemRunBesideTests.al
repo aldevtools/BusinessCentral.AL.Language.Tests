@@ -3461,24 +3461,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_EditReturns_ModifyRecordError_ModifyOwnRow()
-    begin
-        Initialize();
-
-        RunCard('modrec', 4, 5, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_EditReturns_ModifyRecordError_DeleteOwnRow()
-    begin
-        Initialize();
-
-        RunCard('modrec', 4, 6, 'ran M-card EDIT; (0 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_EditReturns_ModifyRecordError_InsertCommit()
     begin
         Initialize();
@@ -4334,24 +4316,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_EditOk_ModifyRecordError_ModifyOwnRow()
-    begin
-        Initialize();
-
-        RunCard('modrec', 5, 5, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_EditOk_ModifyRecordError_DeleteOwnRow()
-    begin
-        Initialize();
-
-        RunCard('modrec', 5, 6, 'ran M-card EDIT; (0 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_EditOk_ModifyRecordError_InsertCommit()
     begin
         Initialize();
@@ -4478,24 +4442,6 @@ codeunit 88308 "CEM Run Beside Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
-    procedure CardRun_RefusedReturns_NoError_ModifyOwnRow()
-    begin
-        Initialize();
-
-        RunCard('none', 8, 5, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_RefusedReturns_NoError_DeleteOwnRow()
-    begin
-        Initialize();
-
-        RunCard('none', 8, 6, 'ran M-card FAILMOD; T-mod R1 FAILMOD; (0 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
     procedure CardRun_RefusedReturns_NoError_InsertCommit()
     begin
         Initialize();
@@ -4618,24 +4564,6 @@ codeunit 88308 "CEM Run Beside Tests"
         Initialize();
 
         RunCard('none', 9, 4, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ R2=/ (2 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_RefusedOk_NoError_ModifyOwnRow()
-    begin
-        Initialize();
-
-        RunCard('none', 9, 5, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
-    end;
-
-    [Test]
-    [HandlerFunctions('CardRun')]
-    procedure CardRun_RefusedOk_NoError_DeleteOwnRow()
-    begin
-        Initialize();
-
-        RunCard('none', 9, 6, 'ran M-card FAILMOD; T-mod R1 FAILMOD; (0 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
@@ -8516,6 +8444,24 @@ codeunit 88315 "CEM Run Beside Own Row Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_ModifyRecordError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCard('modrec', 4, 5, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditReturns_ModifyRecordError_DeleteOwnRow()
+    begin
+        Initialize();
+
+        RunCard('modrec', 4, 6, 'ran M-card EDIT; (0 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_EditReturns_ModifyRecordError_ModifyOwnBefore()
     begin
         Initialize();
@@ -8561,6 +8507,24 @@ codeunit 88315 "CEM Run Beside Own Row Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_ModifyRecordError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCard('modrec', 5, 5, 'ran M-card EDIT; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_EditOk_ModifyRecordError_DeleteOwnRow()
+    begin
+        Initialize();
+
+        RunCard('modrec', 5, 6, 'ran M-card EDIT; (0 rows) L1=1 L2=2 | Dialog | returned | M-card EDIT; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_EditOk_ModifyRecordError_ModifyOwnBefore()
     begin
         Initialize();
@@ -8570,11 +8534,47 @@ codeunit 88315 "CEM Run Beside Own Row Tests"
 
     [Test]
     [HandlerFunctions('CardRun')]
+    procedure CardRun_RefusedReturns_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCard('none', 8, 5, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_RefusedReturns_NoError_DeleteOwnRow()
+    begin
+        Initialize();
+
+        RunCard('none', 8, 6, 'ran M-card FAILMOD; T-mod R1 FAILMOD; (0 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
     procedure CardRun_RefusedReturns_NoError_ModifyOwnBefore()
     begin
         Initialize();
 
         RunCard('none', 8, 45, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_RefusedOk_NoError_ModifyOwnRow()
+    begin
+        Initialize();
+
+        RunCard('none', 9, 5, 'ran M-card FAILMOD; T-mod R1 FAILMOD; R1=start/ (1 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
+    end;
+
+    [Test]
+    [HandlerFunctions('CardRun')]
+    procedure CardRun_RefusedOk_NoError_DeleteOwnRow()
+    begin
+        Initialize();
+
+        RunCard('none', 9, 6, 'ran M-card FAILMOD; T-mod R1 FAILMOD; (0 rows) L1=1 L2=2 | Dialog | returned | M-card FAILMOD; T-mod R1 FAILMOD; | R1=start/ (1 rows) L1=1 L2=2');
     end;
 
     [Test]
