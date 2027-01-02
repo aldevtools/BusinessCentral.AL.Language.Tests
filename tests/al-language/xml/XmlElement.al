@@ -1503,4 +1503,377 @@ codeunit 73401 "LT XmT Element"
         Observer.Expect('add separators', 'T::Z');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure XmlElement_SiblingContent_ValuesAndTextsJoinIntoOneTextNode()
+    // CLAIM: several values or texts given to AddAfterSelf, AddBeforeSelf or ReplaceWith make one text node
+    var
+        E: XmlElement;
+        C: XmlElement;
+        D1: Date;
+        D2: Date;
+    begin
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        D1 := DMY2Date(5, 3, 2026);
+        D2 := DMY2Date(6, 3, 2026);
+        C.AddAfterSelf(D1, D2);
+        ObserveContent('after dates', E, '<r><c />2026-03-052026-03-06</r>', 2);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.AddAfterSelf('s', 't');
+        ObserveContent('after texts', E, '<r><c />st</r>', 2);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.AddBeforeSelf(D1, 't');
+        ObserveContent('before date text', E, '<r>2026-03-05t<c /></r>', 2);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.AddBeforeSelf(1.5, -2);
+        ObserveContent('before decimals', E, '<r>1.5-2<c /></r>', 2);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.ReplaceWith(D1, D2);
+        ObserveContent('replace dates', E, '<r>2026-03-052026-03-06</r>', 1);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.ReplaceWith('s', 't');
+        ObserveContent('replace texts', E, '<r>st</r>', 1);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.ReplaceWith(true);
+        ObserveContent('replace boolean', E, '<r>true</r>', 1);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_ReplaceNodesAndAdd_ValuesJoinTexts_ZeroDateAddsNoNode()
+    // CLAIM: ReplaceNodes, AddFirst and Add join values with texts, and 0D adds no node
+    var
+        E: XmlElement;
+        C: XmlElement;
+        D1: Date;
+        D2: Date;
+    begin
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        D1 := DMY2Date(5, 3, 2026);
+        D2 := DMY2Date(6, 3, 2026);
+        E.ReplaceNodes(D1, D2);
+        ObserveContent('replace nodes dates', E, '<r>2026-03-052026-03-06</r>', 1);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        E.ReplaceNodes(1, XmlElement.Create('d'), 'u', false);
+        ObserveContent('replace nodes mixed', E, '<r>1<d />ufalse</r>', 3);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        E.AddFirst(D1, 't');
+        ObserveContent('add first', E, '<r>2026-03-05t<c /></r>', 2);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        E.Add('s');
+        E.Add(D1);
+        E.Add(5);
+        ObserveContent('add after text', E, '<r><c />s2026-03-055</r>', 2);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.AddAfterSelf(0D);
+        ObserveContent('after zero date', E, '<r><c /></r>', 1);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.ReplaceWith(0D);
+        ObserveContent('replace with zero date', E, '<r></r>', 0);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        E.ReplaceNodes(0D);
+        ObserveContent('replace nodes zero date', E, '<r></r>', 0);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlText_SiblingValueContent_AfterSelfAppendsToTheText()
+    // CLAIM: a value added after an XmlText becomes part of that text node, and ReplaceWith of the text writes the value
+    var
+        E: XmlElement;
+        C: XmlElement;
+        T: XmlText;
+        D1: Date;
+    begin
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        D1 := DMY2Date(5, 3, 2026);
+        T := XmlText.Create('x');
+        E.Add(T);
+        T.AddAfterSelf(D1);
+        ObserveContent('text after date', E, '<r><c />x2026-03-05</r>', 2);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        T := XmlText.Create('x');
+        E.Add(T);
+        T.ReplaceWith(1.5);
+        ObserveContent('text replaced', E, '<r><c />1.5</r>', 2);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_Add_LabelDateFormulaByteAndVariantContent()
+    // CLAIM: a Label, a DateFormula and a Variant that holds a value are written as that value; a Byte 65 is written as the character A
+    var
+        E: XmlElement;
+        C: XmlElement;
+        F: DateFormula;
+        B: Byte;
+        V: Variant;
+        D1: Date;
+        Dec: Decimal;
+        Lbl: Label 'La <b>', Locked = true;
+    begin
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        E.Add(Lbl);
+        ObserveContent('label', E, '<r><c />La &lt;b&gt;</r>', 2);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        Evaluate(F, '<1M+2D>');
+        E.Add(F);
+        ObserveContent('date formula', E, '<r><c />1M+2D</r>', 2);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        B := 65;
+        E.Add(B);
+        ObserveContent('byte', E, '<r><c />A</r>', 2);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        D1 := DMY2Date(5, 3, 2026);
+        V := D1;
+        E.Add(V);
+        ObserveContent('variant date', E, '<r><c />2026-03-05</r>', 2);
+        E := XmlElement.Create('r');
+        C := XmlElement.Create('c');
+        E.Add(C);
+        Dec := -1234567.25;
+        V := Dec;
+        E.Add(V);
+        ObserveContent('variant decimal', E, '<r><c />-1234567.25</r>', 2);
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_Content_ValueBehindText_IsAppendedToTheTextNode()
+    // CLAIM: a value inserted behind a text node is appended to that node, and not to a CDATA node or the text after it
+    var
+        E: XmlElement;
+        C: XmlElement;
+        X: XmlText;
+        Z: XmlText;
+        CD: XmlCData;
+        D: Date;
+    begin
+        D := DMY2Date(5, 3, 2026);
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.AddBeforeSelf(D);
+        ObserveNodes('before element', E, 'T[x2026-03-05]E[c]');
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.ReplaceWith(D);
+        ObserveNodes('replace element', E, 'T[x2026-03-05]');
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.AddBeforeSelf(D, 1.5);
+        ObserveNodes('two values', E, 'T[x2026-03-051.5]E[c]');
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.AddBeforeSelf('s', D);
+        ObserveNodes('text and value', E, 'T[xs2026-03-05]E[c]');
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.AddBeforeSelf(D, XmlElement.Create('d'));
+        ObserveNodes('value and element', E, 'T[x2026-03-05]E[d]E[c]');
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.AddBeforeSelf(XmlElement.Create('d'), D);
+        ObserveNodes('element and value', E, 'T[x]E[d]T[2026-03-05]E[c]');
+        E := XmlElement.Create('r');
+        E.Add(XmlCData.Create('x'));
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.AddBeforeSelf(D);
+        ObserveNodes('behind CDATA', E, 'CD[x]T[2026-03-05]E[c]');
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        C := XmlElement.Create('c');
+        E.Add(C);
+        Z := XmlText.Create('z');
+        E.Add(Z);
+        C.ReplaceWith(D);
+        ObserveNodes('text after stays', E, 'T[x2026-03-05]T[z]');
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        Z := XmlText.Create('z');
+        E.Add(Z);
+        Z.AddBeforeSelf(D);
+        ObserveNodes('before a text', E, 'T[x2026-03-05]T[z]');
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        CD := XmlCData.Create('q');
+        E.Add(CD);
+        CD.ReplaceWith(D);
+        ObserveNodes('CDATA replaced', E, 'T[x2026-03-05]');
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        E.Add(D);
+        ObserveNodes('add', E, 'T[x2026-03-05]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_Content_ValueBehindXmlText_TextNodeThenValue()
+    // CLAIM: a value after an XmlText argument is appended to that text
+    var
+        E: XmlElement;
+        C: XmlElement;
+        X: XmlText;
+        Z: XmlText;
+        CD: XmlCData;
+        D: Date;
+    begin
+        D := DMY2Date(5, 3, 2026);
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        C := XmlElement.Create('c');
+        E.Add(C);
+        C.AddBeforeSelf(XmlText.Create('t'), D);
+        ObserveNodes('before element', E, 'T[x]T[t2026-03-05]E[c]');
+        E := XmlElement.Create('r');
+        E := XmlElement.Create('r', '', XmlText.Create('t'), D);
+        ObserveNodes('create', E, 'T[t2026-03-05]');
+        E := XmlElement.Create('r');
+        E.Add(XmlText.Create('t'), D);
+        ObserveNodes('add', E, 'T[t2026-03-05]');
+        E := XmlElement.Create('r');
+        E.AddFirst(XmlText.Create('t'), D);
+        ObserveNodes('add first', E, 'T[t2026-03-05]');
+        E := XmlElement.Create('r');
+        E.ReplaceNodes(XmlText.Create('t'), D);
+        ObserveNodes('replace nodes', E, 'T[t2026-03-05]');
+        E := XmlElement.Create('r');
+        E.ReplaceNodes(D, XmlAttribute.Create('n', 'v'), D);
+        ObserveNodes('attribute between values', E, 'T[2026-03-052026-03-05]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XmlElement_Content_ValueBeforeAttributeSibling_IsNotWritten()
+    // CLAIM: a value right before an attribute given as a sibling is not written
+    var
+        E: XmlElement;
+        C: XmlElement;
+        X: XmlText;
+        Z: XmlText;
+        CD: XmlCData;
+        D: Date;
+    begin
+        D := DMY2Date(5, 3, 2026);
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        C := XmlElement.Create('c');
+        E.Add(C);
+        asserterror C.AddBeforeSelf(D, XmlAttribute.Create('n', 'v'));
+        Observer.ObserveError('beside an element error');
+        Observer.Expect('beside an element error|text', 'Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
+        Observer.Expect('beside an element error|code', 'Argument');
+        ObserveNodes('beside an element', E, 'T[x]E[c]');
+        E := XmlElement.Create('r');
+        X := XmlText.Create('x');
+        E.Add(X);
+        asserterror X.AddAfterSelf(D, XmlAttribute.Create('n', 'v'));
+        Observer.ObserveError('beside a text error');
+        Observer.Expect('beside a text error|text', 'Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLArgumentException'' was thrown.');
+        Observer.Expect('beside a text error|code', 'Argument');
+        ObserveNodes('beside a text', E, 'T[x]');
+        Observer.Verify();
+    end;
+
+    local procedure ObserveNodes(Cell: Text; E: XmlElement; Expected: Text)
+    var
+        L: XmlNodeList;
+        N: XmlNode;
+        Nodes: Text;
+    begin
+        L := E.GetChildNodes();
+        foreach N in L do
+            if N.IsXmlText() then
+                Nodes += 'T[' + N.AsXmlText().Value() + ']'
+            else
+                if N.IsXmlCData() then
+                    Nodes += 'CD[' + N.AsXmlCData().Value() + ']'
+                else
+                    Nodes += 'E[' + N.AsXmlElement().Name() + ']';
+        Observer.Observe(Cell, Nodes);
+        Observer.Expect(Cell, Expected);
+    end;
+
+    local procedure ObserveContent(Cell: Text; E: XmlElement; Expected: Text; Nodes: Integer)
+    var
+        L: XmlNodeList;
+        Txt: Text;
+        LineFeed: Char;
+        CarriageReturn: Char;
+    begin
+        // The indented output of WriteTo is compared without its line breaks and indentation.
+        LineFeed := 10;
+        CarriageReturn := 13;
+        E.WriteTo(Txt);
+        Txt := Txt.Replace(Format(CarriageReturn), '').Replace(Format(LineFeed), '').Replace('  <', '<');
+        L := E.GetChildNodes();
+        Observer.Observe(Cell, Txt);
+        Observer.Observe(Cell + ' nodes', Format(L.Count()));
+        Observer.Expect(Cell, Expected);
+        Observer.Expect(Cell + ' nodes', Format(Nodes));
+    end;
 }
