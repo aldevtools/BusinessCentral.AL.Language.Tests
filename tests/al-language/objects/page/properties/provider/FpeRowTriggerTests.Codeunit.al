@@ -13,7 +13,7 @@ codeunit 68281 "FPE Row Trigger Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "FPE Log";
+        Log: Codeunit "FPE RT Log";
         Setup: Codeunit "FPE RT Setup";
         Observer: Codeunit "Probe Observer";
 

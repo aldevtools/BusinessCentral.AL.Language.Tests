@@ -41,6 +41,86 @@ codeunit 68280 "FPE RT Setup"
     end;
 }
 
+codeunit 68282 "FPE RT Log"
+{
+    SingleInstance = true;
+
+    var
+        Trace: Text;
+
+    procedure Add(Entry: Text)
+    begin
+        Trace += Entry + ';';
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := Trace;
+        Trace := '';
+    end;
+}
+
+page 68295 "FPE RT Find Box"
+{
+    PageType = CardPart;
+    SourceTable = "FPE Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Details)
+            {
+                Visible = HasLine;
+                field(Shown; Rec."Line No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnFindRecord(Which: Text): Boolean
+    var
+        LineNo: Integer;
+    begin
+        Log.Add('B.find(' + Which + '):' + State());
+        Rec.FilterGroup(4);
+        if Rec.GetFilter("Line No.") <> '' then
+            LineNo := Rec.GetRangeMin("Line No.");
+        Rec.FilterGroup(0);
+        if not Rec.Get(LineNo) then begin
+            Rec."Line No." := LineNo;
+            Rec.Insert();
+        end;
+        exit(Rec.Find(Which));
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Log.Add('B.row:' + State());
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    begin
+        HasLine := Rec."Line No." <> 0;
+        Log.Add('B.curr:' + State());
+    end;
+
+    local procedure State() Result: Text
+    var
+        Group: Integer;
+    begin
+        Group := Rec.FilterGroup();
+        Rec.FilterGroup(4);
+        Result := Format(Rec."Line No.") + '[' + Rec.GetFilter("Line No.") + ']';
+        Rec.FilterGroup(Group);
+    end;
+
+    var
+        Log: Codeunit "FPE RT Log";
+        HasLine: Boolean;
+}
+
 page 68284 "FPE RT Lines"
 {
     PageType = ListPart;
@@ -122,7 +202,7 @@ page 68284 "FPE RT Lines"
     end;
 
     var
-        Log: Codeunit "FPE Log";
+        Log: Codeunit "FPE RT Log";
         Setup: Codeunit "FPE RT Setup";
         Hidden: Boolean;
 }
@@ -213,7 +293,7 @@ page 68285 "FPE RT Card"
         }
         area(FactBoxes)
         {
-            part(Details; "FPE Find Box")
+            part(Details; "FPE RT Find Box")
             {
                 ApplicationArea = All;
                 Provider = Lines;
@@ -323,7 +403,7 @@ page 68286 "FPE RT Document"
         }
         area(FactBoxes)
         {
-            part(Details; "FPE Find Box")
+            part(Details; "FPE RT Find Box")
             {
                 ApplicationArea = All;
                 Provider = Lines;
@@ -417,7 +497,7 @@ page 68287 "FPE RT Row Only Lines"
     end;
 
     var
-        Log: Codeunit "FPE Log";
+        Log: Codeunit "FPE RT Log";
         Setup: Codeunit "FPE RT Setup";
         Hidden: Boolean;
 }
@@ -508,7 +588,7 @@ page 68288 "FPE RT Row Only Card"
         }
         area(FactBoxes)
         {
-            part(Details; "FPE Find Box")
+            part(Details; "FPE RT Find Box")
             {
                 ApplicationArea = All;
                 Provider = Lines;
@@ -608,7 +688,7 @@ page 68289 "FPE RT Curr Only Lines"
     end;
 
     var
-        Log: Codeunit "FPE Log";
+        Log: Codeunit "FPE RT Log";
         Setup: Codeunit "FPE RT Setup";
         Hidden: Boolean;
 }
@@ -699,7 +779,7 @@ page 68290 "FPE RT Curr Only Card"
         }
         area(FactBoxes)
         {
-            part(Details; "FPE Find Box")
+            part(Details; "FPE RT Find Box")
             {
                 ApplicationArea = All;
                 Provider = Lines;
@@ -780,7 +860,7 @@ page 68291 "FPE RT Plain Lines"
     end;
 
     var
-        Log: Codeunit "FPE Log";
+        Log: Codeunit "FPE RT Log";
         Setup: Codeunit "FPE RT Setup";
 }
 
@@ -840,7 +920,7 @@ page 68292 "FPE RT Plain Card"
         }
         area(FactBoxes)
         {
-            part(Details; "FPE Find Box")
+            part(Details; "FPE RT Find Box")
             {
                 ApplicationArea = All;
                 Provider = Lines;
@@ -917,7 +997,7 @@ page 68293 "FPE RT Stored Lines"
     end;
 
     var
-        Log: Codeunit "FPE Log";
+        Log: Codeunit "FPE RT Log";
         Setup: Codeunit "FPE RT Setup";
 }
 
@@ -977,7 +1057,7 @@ page 68294 "FPE RT Stored Card"
         }
         area(FactBoxes)
         {
-            part(Details; "FPE Find Box")
+            part(Details; "FPE RT Find Box")
             {
                 ApplicationArea = All;
                 Provider = Lines;
