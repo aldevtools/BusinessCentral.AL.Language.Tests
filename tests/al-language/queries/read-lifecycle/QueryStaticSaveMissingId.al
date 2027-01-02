@@ -14,6 +14,9 @@
 //     and a TryFunction whose result is used names the codeunit that has it.
 //   SaveAsCsv_UnknownQueryId and SaveAsXml_UnknownQueryId ("LT XpT Query Save") do not raise because query 1 exists: it is "Distinct
 //   Items Sold" of the Base Application.
+//   * An OutStream nothing created changes none of it.
+//   * SaveAsJson of a query that exists writes the file of the query variable and answers Yes (the two other methods: "LT SM QryXml Content"
+//     and "LT XpT Query Save").
 //   Skipped: the overloads with a file name do not compile for the cloud (must-not-compile 0647 to 0649). The direct call from the test
 //   method names the test runner's codeunit, so only its code and the end of its text are asserted.
 //   Measured on BC 28.5 (Docker, Linux); 27.5 and 29.0 are left to CI.
@@ -403,6 +406,22 @@ report 51008 "QRY MissingId Report"
         FormOf := Form;
         IdOf := Id;
     end;
+}
+
+query 51009 "QRY MissingId Rows"
+{
+    QueryType = Normal;
+    OrderBy = ascending(FormColumn);
+
+    elements
+    {
+        dataitem(Row; "QRY MissingId Row")
+        {
+            column(FormColumn; Form) { }
+            column(QueryId; "Query Id") { }
+            column(SaveNow; "Save Now") { }
+        }
+    }
 }
 
 codeunit 51013 "QRY MissingId Tests"
@@ -2454,6 +2473,179 @@ codeunit 51013 "QRY MissingId Tests"
         Observer.ObserveError('error');
         Observer.Expect('error|text', 'You tried to invoke the Query object with the ID 99999999 from the object QRY MissingId Tests. An object with that ID does not exist in the current application compiled with emit version n.');
         Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticXml_MissingId_NoOutStream_AsWithOne()
+    var
+        OutS: OutStream;
+        Ok: Boolean;
+    begin
+        Initialize();
+
+        asserterror Query.SaveAsXml(99999999, OutS);
+        Observer.Observe('dropped code', GetLastErrorCode());
+        Observer.Observe('dropped start', CopyStr(GetLastErrorText(), 1, 64));
+        ClearLastError();
+        Ok := Query.SaveAsXml(99999999, OutS);
+        Observer.Observe('used', Format(Ok));
+        Observer.Observe('used code', GetLastErrorCode());
+        Observer.Expect('dropped code', 'AL:MetadataNotFound');
+        Observer.Expect('dropped start', 'You tried to invoke the Query object with the ID 99999999 from t');
+        Observer.Expect('used', 'No');
+        Observer.Expect('used code', 'MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_MissingId_NoOutStream_AsWithOne()
+    var
+        OutS: OutStream;
+        Ok: Boolean;
+    begin
+        Initialize();
+
+        asserterror Query.SaveAsJson(99999999, OutS);
+        Observer.Observe('dropped code', GetLastErrorCode());
+        Observer.Observe('dropped start', CopyStr(GetLastErrorText(), 1, 64));
+        ClearLastError();
+        Ok := Query.SaveAsJson(99999999, OutS);
+        Observer.Observe('used', Format(Ok));
+        Observer.Observe('used code', GetLastErrorCode());
+        Observer.Expect('dropped code', 'AL:MetadataNotFound');
+        Observer.Expect('dropped start', 'You tried to invoke the Query object with the ID 99999999 from t');
+        Observer.Expect('used', 'No');
+        Observer.Expect('used code', 'MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticCsv_MissingId_NoOutStream_AsWithOne()
+    var
+        OutS: OutStream;
+        Ok: Boolean;
+    begin
+        Initialize();
+
+        asserterror Query.SaveAsCsv(99999999, OutS);
+        Observer.Observe('dropped code', GetLastErrorCode());
+        Observer.Observe('dropped start', CopyStr(GetLastErrorText(), 1, 64));
+        ClearLastError();
+        Ok := Query.SaveAsCsv(99999999, OutS);
+        Observer.Observe('used', Format(Ok));
+        Observer.Observe('used code', GetLastErrorCode());
+        Observer.Expect('dropped code', 'AL:MetadataNotFound');
+        Observer.Expect('dropped start', 'You tried to invoke the Query object with the ID 99999999 from t');
+        Observer.Expect('used', 'No');
+        Observer.Expect('used code', 'MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_Query_ResultUsed_FileOfTheVariable()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        Rows: Query "QRY MissingId Rows";
+        OutS: OutStream;
+        InS: InStream;
+        Content: Text;
+        Ok: Boolean;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Ok := Query.SaveAsJson(Query::"QRY MissingId Rows", OutS);
+        Observer.Observe('answer', Format(Ok));
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file', Content);
+        Clear(TempBlob);
+        TempBlob.CreateOutStream(OutS);
+        Rows.SaveAsJson(OutS);
+        Clear(Content);
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file of the variable', Content);
+        Observer.Expect('answer', 'Yes');
+        Observer.Expect('file', '[{"FormColumn":1,"QueryId":1200,"SaveNow":false},{"FormColumn":2,"QueryId":-5,"SaveNow":true}]');
+        Observer.Expect('file of the variable', '[{"FormColumn":1,"QueryId":1200,"SaveNow":false},{"FormColumn":2,"QueryId":-5,"SaveNow":true}]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_Query_ResultDropped_FileOfTheVariable()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        Rows: Query "QRY MissingId Rows";
+        OutS: OutStream;
+        InS: InStream;
+        Content: Text;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Query.SaveAsJson(Query::"QRY MissingId Rows", OutS);
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file', Content);
+        Clear(TempBlob);
+        TempBlob.CreateOutStream(OutS);
+        Rows.SaveAsJson(OutS);
+        Clear(Content);
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file of the variable', Content);
+        Observer.Expect('file', '[{"FormColumn":1,"QueryId":1200,"SaveNow":false},{"FormColumn":2,"QueryId":-5,"SaveNow":true}]');
+        Observer.Expect('file of the variable', '[{"FormColumn":1,"QueryId":1200,"SaveNow":false},{"FormColumn":2,"QueryId":-5,"SaveNow":true}]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_Query_NoRows_FileOfTheVariable()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        Rows: Query "QRY MissingId Rows";
+        OutS: OutStream;
+        InS: InStream;
+        Content: Text;
+        Ok: Boolean;
+    begin
+        Initialize();
+
+        TempBlob.CreateOutStream(OutS);
+        Ok := Query.SaveAsJson(Query::"QRY MissingId Rows", OutS);
+        Observer.Observe('answer', Format(Ok));
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file', Content);
+        Clear(TempBlob);
+        TempBlob.CreateOutStream(OutS);
+        Rows.SaveAsJson(OutS);
+        Clear(Content);
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file of the variable', Content);
+        Observer.Expect('answer', 'Yes');
+        Observer.Expect('file', '[]');
+        Observer.Expect('file of the variable', '[]');
         Observer.Verify();
     end;
 
