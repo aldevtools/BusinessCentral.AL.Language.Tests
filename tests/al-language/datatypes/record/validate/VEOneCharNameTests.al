@@ -93,6 +93,13 @@ codeunit 68973 "VE One Char Name Tests"
     var
         Observer: Codeunit "Probe Observer";
 
+    local procedure Initialize()
+    var
+        Row: Record "VE One Char Row";
+    begin
+        Row.DeleteAll();
+    end;
+
     [EventSubscriber(ObjectType::Table, Database::"VE One Char Row", 'OnBeforeValidateEvent', 'Q', false, false)]
     local procedure BeforeQ(var Rec: Record "VE One Char Row")
     begin
@@ -196,6 +203,7 @@ codeunit 68973 "VE One Char Name Tests"
         Subscribers: Codeunit "VE One Char Name Tests";
         Row: Record "VE One Char Row";
     begin
+        Initialize();
         BindSubscription(Subscribers);
         Row.Validate(X, 'V');
         Observer.Observe('X', Row.Trace);
@@ -214,6 +222,7 @@ codeunit 68973 "VE One Char Name Tests"
         Subscribers: Codeunit "VE One Char Name Tests";
         Row: Record "VE One Char Row";
     begin
+        Initialize();
         BindSubscription(Subscribers);
         Row.Validate(Q, 7);
         Observer.Observe('Q', Row.Trace);
@@ -234,6 +243,7 @@ codeunit 68973 "VE One Char Name Tests"
         RecRef: RecordRef;
         FldRef: FieldRef;
     begin
+        Initialize();
         BindSubscription(Subscribers);
         RecRef.Open(Database::"VE One Char Row");
         FldRef := RecRef.Field(Row.FieldNo(Q));
@@ -258,6 +268,7 @@ codeunit 68973 "VE One Char Name Tests"
         Subscribers: Codeunit "VE One Char Name Tests";
         Card: TestPage "VE One Char Card";
     begin
+        Initialize();
         BindSubscription(Subscribers);
         Card.OpenNew();
         Card.K.SetValue('Q');
@@ -281,6 +292,7 @@ codeunit 68973 "VE One Char Name Tests"
         Subscribers: Codeunit "VE One Char Name Tests";
         Card: TestPage "VE One Char Card";
     begin
+        Initialize();
         BindSubscription(Subscribers);
         Card.OpenNew();
         Card.K.SetValue('C');
@@ -306,6 +318,7 @@ codeunit 68973 "VE One Char Name Tests"
         Subscribers: Codeunit "VE One Char Name Tests";
         Row: Record "VE One Char Row";
     begin
+        Initialize();
         BindSubscription(Subscribers);
         Row.Validate("_", 'V');
         Observer.Observe('_', Row.Trace);
