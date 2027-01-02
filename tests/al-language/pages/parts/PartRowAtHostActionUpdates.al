@@ -6,7 +6,8 @@
 // Fact: the client stands below the first row of the part when an action of the host runs. A CurrPage.Update of the host in the
 //   action changes nothing in the reads of the part: alone, twice, before or after a fill, after an Update of the part, after a
 //   filter on the part, with the client's row removed. Two Updates of the part, one of them Update(true), and a fill of
-//   twenty-five rows are read from the client's row as well.
+//   twenty-five rows are read from the client's row as well. After an action that failed the part is read again at the test's
+//   next step on the page, not at the close.
 // Result: on BC 28.5 (local, the same cells as a standalone extension), the traces asserted below.
 // A trace: R a read of the part's row, A the action starts, B and b the fill starts and ends; after the bar the close.
 // al-runner issues 12572 and 13038.
@@ -234,6 +235,21 @@ page 91427 "PAG HA Update Card"
                                 CurrPage.Update(false);
                                 Error('stop');
                             end;
+                        'Error':
+                            Error('stop');
+                        'HostUpdateTrueThenRefill':
+                            begin
+                                CurrPage.Update(true);
+                                CurrPage.Lines.Page.Build(7);
+                            end;
+                        'RemoveThenHostUpdate':
+                            begin
+                                CurrPage.Lines.Page.Remove(2);
+                                CurrPage.Lines.Page.AskUpdates();
+                                CurrPage.Update(false);
+                            end;
+                        'Remove':
+                            CurrPage.Lines.Page.Remove(2);
                         'Refill':
                             CurrPage.Lines.Page.Build(7);
                         'RemoveFirst':
@@ -364,12 +380,210 @@ codeunit 91427 "PAG HA Update Tests"
         Act(3, 2, 'Refill', 3, 2, 'FT', 'R2;A;B;b;R2;R2;R3;R2;R1;|R2;');
     end;
 
+    // CLAIM: Update(true) of the part, then a host Update: as without the host Update.
+    [Test]
+    procedure UpdateTrueThenHostUpdate()
+    begin
+        Act(3, 2, 'RefillThenHostUpdate', 3, 2, 'T', 'R2;A;B;b;R2;R2;R3;R2;R1;|R2;');
+    end;
+
+    // CLAIM: the same with the host Update first.
+    [Test]
+    procedure HostUpdateThenUpdateTrue()
+    begin
+        Act(3, 2, 'HostUpdateThenRefill', 3, 2, 'T', 'R2;A;B;b;R2;R2;R3;R2;R1;|R2;');
+    end;
+
+    // CLAIM: two Updates of the part, then a host Update: as without the host Update.
+    [Test]
+    procedure TwoUpdatesThenHostUpdate()
+    begin
+        Act(3, 2, 'RefillThenHostUpdate', 3, 2, 'TF', 'R2;A;B;b;R2;R2;R3;R2;R1;|R2;');
+    end;
+
+    // CLAIM: Update(true) of the part with Rec left on row one, then a host Update: row two is read once more first.
+    [Test]
+    procedure UpdateTrueOnFirstThenHostUpdate()
+    begin
+        Act(3, 2, 'RefillThenHostUpdate', 3, 1, 'T', 'R2;A;B;b;R2;R2;R3;R2;R1;|R2;');
+    end;
+
+    // CLAIM: Update(false) of the part with Rec left on row one, then a host Update: row two is read twice more first.
+    [Test]
+    procedure UpdateFalseOnFirstThenHostUpdate()
+    begin
+        Act(3, 2, 'RefillThenHostUpdate', 3, 1, 'F', 'R2;A;B;b;R2;R2;R2;R3;R2;R1;|R2;');
+    end;
+
+    // CLAIM: Update(true) of the host, then a fill that leaves Rec on row one: as with Update(false) of the host.
+    [Test]
+    procedure HostUpdateTrueThenRefillOnFirst()
+    begin
+        Act(3, 2, 'HostUpdateTrueThenRefill', 3, 1, '', 'R2;A;B;b;R2;R2;R3;R2;R1;|R2;');
+    end;
+
+    // CLAIM: twenty-five rows filled again, then a host Update: twenty rows from row three, then back up.
+    [Test]
+    procedure TwentyFiveRowsThenHostUpdate()
+    begin
+        Act(25, 3, 'RefillThenHostUpdate', 25, 3, '',
+            'R3;A;B;b;R3;R4;R5;R6;R7;R8;R9;R10;R11;R12;R13;R14;R15;R16;R17;R18;R19;R20;R21;R22;R3;R2;R1;|R3;');
+    end;
+
+    // CLAIM: the same with Update(true) of the part: row three is read once more first.
+    [Test]
+    procedure TwentyFiveRowsUpdateTrueThenHostUpdate()
+    begin
+        Act(25, 3, 'RefillThenHostUpdate', 25, 3, 'T',
+            'R3;A;B;b;R3;R3;R4;R5;R6;R7;R8;R9;R10;R11;R12;R13;R14;R15;R16;R17;R18;R19;R20;R21;R22;R3;R2;R1;|R3;');
+    end;
+
+    // CLAIM: twenty-five rows filled again with Rec left on row one and Update(false): row three is read twice more first.
+    [Test]
+    procedure TwentyFiveRowsOnFirstUpdateFalse()
+    begin
+        Act(25, 3, 'Refill', 25, 1, 'F',
+            'R3;A;B;b;R3;R3;R3;R4;R5;R6;R7;R8;R9;R10;R11;R12;R13;R14;R15;R16;R17;R18;R19;R20;R21;R22;R3;R2;R1;|R3;');
+    end;
+
+    // CLAIM: one row left by a fill, then a host Update: the client goes to row one.
+    [Test]
+    procedure OneRowLeftThenHostUpdate()
+    begin
+        Act(3, 2, 'RefillThenHostUpdate', 1, 1, '', 'R2;A;B;b;R1;|');
+    end;
+
+    // CLAIM: no row left by a fill, then a host Update: nothing is read.
+    [Test]
+    procedure NoRowLeftThenHostUpdate()
+    begin
+        Act(3, 2, 'RefillThenHostUpdate', 0, 1, '', 'R2;A;B;b;|');
+    end;
+
+    // CLAIM: the client's row removed and Rec left on row three: row one is read once more first.
+    [Test]
+    procedure RowRemovedOnLast()
+    begin
+        Act(3, 2, 'Remove', 3, 3, '', 'R2;A;R1;R1;R3;R1;|');
+    end;
+
+    // CLAIM: the same with a host Update after it.
+    [Test]
+    procedure RowRemovedOnLastThenHostUpdate()
+    begin
+        Act(3, 2, 'RemoveThenHostUpdate', 3, 3, '', 'R2;A;R1;R1;R3;R1;|');
+    end;
+
+    // CLAIM: the client's row removed, Update(false) of the part and a host Update: row one is read once more first.
+    [Test]
+    procedure RowRemovedThenUpdateFalse()
+    begin
+        Act(3, 2, 'RemoveThenHostUpdate', 3, 1, 'F', 'R2;A;R1;R1;R3;R1;|');
+    end;
+
+    // CLAIM: one row left by a fill with Update(false), then a host Update: row one is read twice.
+    [Test]
+    procedure OneRowLeftUpdateFalseThenHostUpdate()
+    begin
+        Act(3, 2, 'RefillThenHostUpdate', 1, 1, 'F', 'R2;A;B;b;R1;R1;|');
+    end;
+
+    // CLAIM: an action that failed: nothing more is read up to the close.
+    [Test]
+    procedure ErrorThenClose()
+    begin
+        ActFails('Error', '', 'R2;A;||');
+    end;
+
+    // CLAIM: the same with a host Update before the error.
+    [Test]
+    procedure HostUpdateErrorThenClose()
+    begin
+        ActFails('HostUpdateThenError', '', 'R2;A;||');
+    end;
+
+    // CLAIM: Next after an action that failed reads the part again, from row three.
+    [Test]
+    procedure ErrorThenNext()
+    begin
+        ActFails('Error', 'Next', 'R2;A;|R3;R3;R2;R1;|R3;');
+    end;
+
+    // CLAIM: the same with a host Update before the error.
+    [Test]
+    procedure HostUpdateErrorThenNext()
+    begin
+        ActFails('HostUpdateThenError', 'Next', 'R2;A;|R3;R3;R2;R1;|R3;');
+    end;
+
+    // CLAIM: First after an action that failed reads row one twice, then the rows.
+    [Test]
+    procedure HostUpdateErrorThenFirst()
+    begin
+        ActFails('HostUpdateThenError', 'First', 'R2;A;|R1;R1;R2;R3;R1;|');
+    end;
+
+    // CLAIM: the control set after an action that failed: the part is read from row two before the fill and after it.
+    [Test]
+    procedure ErrorThenSet()
+    begin
+        ActFails('Error', 'Set', 'R2;A;|R2;R3;R2;R1;B;b;R2;R2;R3;R2;R1;|R2;');
+    end;
+
+    // CLAIM: the same with a host Update before the error.
+    [Test]
+    procedure HostUpdateErrorThenSet()
+    begin
+        ActFails('HostUpdateThenError', 'Set', 'R2;A;|R2;R3;R2;R1;B;b;R2;R2;R3;R2;R1;|R2;');
+    end;
+
+    // The client stands on row two of three and the control is set; the action fails; then the test makes the step After.
+    local procedure ActFails(Body: Text; After: Text; Expected: Text)
+    var
+        Card: TestPage "PAG HA Update Card";
+        Trace: Text;
+    begin
+        Open(Card, 3, 2);
+        Log.PlanBody(Body);
+        if Log.Take() <> '' then;
+        asserterror Card.Act.Invoke();
+        Assert.ExpectedError('stop');
+        Trace := Log.Take() + '|';
+        case After of
+            'Next':
+                Assert.IsTrue(Card.Lines.Next(), 'row three');
+            'First':
+                Assert.IsTrue(Card.Lines.First(), 'row one');
+            'Set':
+                begin
+                    Log.Plan(3, 1, 'F');
+                    Card.Factor.SetValue(3);
+                end;
+        end;
+        Trace += Log.Take() + '|';
+        Card.Close();
+        Assert.AreEqual(Expected, Trace + Log.Take(), 'reads of the part');
+    end;
+
     // The client goes to row Row of a part of Rows rows and the control is set; then the action runs.
     local procedure Act(Rows: Integer; Row: Integer; Body: Text; NewRows: Integer; NewRow: Integer; Updates: Text; Expected: Text)
     var
-        Head: Record "PAG HA Update Head";
         Card: TestPage "PAG HA Update Card";
         Trace: Text;
+    begin
+        Open(Card, Rows, Row);
+        Log.PlanBody(Body);
+        Log.Plan(NewRows, NewRow, Updates);
+        if Log.Take() <> '' then;
+        Card.Act.Invoke();
+        Trace := Log.Take();
+        Card.Close();
+        Assert.AreEqual(Expected, Trace + '|' + Log.Take(), 'reads of the part');
+    end;
+
+    local procedure Open(var Card: TestPage "PAG HA Update Card"; Rows: Integer; Row: Integer)
+    var
+        Head: Record "PAG HA Update Head";
         i: Integer;
     begin
         Head.DeleteAll();
@@ -382,12 +596,5 @@ codeunit 91427 "PAG HA Update Tests"
         for i := 2 to Row do
             Card.Lines.Next();
         Card.Factor.SetValue(2);
-        Log.PlanBody(Body);
-        Log.Plan(NewRows, NewRow, Updates);
-        if Log.Take() <> '' then;
-        Card.Act.Invoke();
-        Trace := Log.Take();
-        Card.Close();
-        Assert.AreEqual(Expected, Trace + '|' + Log.Take(), 'reads of the part');
     end;
 }
