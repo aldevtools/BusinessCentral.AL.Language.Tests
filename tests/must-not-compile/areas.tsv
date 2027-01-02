@@ -2980,5 +2980,11 @@ stem	area
 6328-reportext-requestpage-unknown-trigger	reports
 6329-report-requestpage-unknown-trigger	reports
 6330-xmlport-requestpage-unknown-trigger	xmlports
+6331-crm-table-name-31-characters	table-objects
+6332-temporary-table-name-31-characters	table-objects
+6333-normal-table-name-31-characters	table-objects
+6334-cds-tableextension-name-31-characters	table-objects
+6335-cds-table-name-119-characters	table-objects
+6336-event-subscriber-report-constant-as-codeunit-id	events
 6530-codeunit-procedure-named-run	codeunits
 6531-codeunit-global-var-named-run	codeunits

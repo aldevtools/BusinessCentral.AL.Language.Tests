@@ -14,9 +14,74 @@
     "tests/al-language-testlibraries/testing/test-runner/general/LTBITPEnv.Codeunit.al": {
       "sha256": "dd75e3278da0491a480496c09e199bc885f2e69a5366e887178992701d9868f6",
       "why": "AllObj is read with Get for Microsoft codeunit ids (130440 to 132553) only; none is an object of al-language."
+    },
+    "tests/al-language-onprem/datatypes/record/insert/PtOnPremTables.al": {
+      "sha256": "d46e1ebd70ec9c0995f738e75eb8696ee01f60ed8d46ea8c414d139c9f543532",
+      "why": "Table Information: the first row is a platform table of the database (number 78, company blank), which a slim app cannot move; every other read and write filters on company LTPT, table 99999, which no app has."
+    },
+    "tests/al-language-onprem/datatypes/record/rename/TestTenantProfileRenameCascade.al": {
+      "sha256": "5452f3da9d6d5b804389023c33f6d457c71021c5dee3fd69cd99d1b26e0779d7",
+      "why": "All Profile is read and written only for the tenant profiles the test inserts itself; every profile of al-language is always kept."
+    },
+    "tests/al-language-onprem/datatypes/system/exportobjects/PExportObjects.al": {
+      "sha256": "c6090331b9bf4299a8905f8268dcd316d4c9a4acd1aa49bc3a4670063f9633fb",
+      "why": "AllObj is only the argument of ExportObjects, filtered on object id -1, and the call raises 'not supported'."
+    },
+    "tests/al-language-onprem/objects/table/general/TestObjectMetadataSysTable.Codeunit.al": {
+      "sha256": "b5174233b179811e95642c9e68e03b079a8308e5e42ecb9da39848d88bd664e2",
+      "why": "Object Metadata holds only Microsoft's application database tables (43 rows, the count is asserted); no row is of an object of al-language."
+    },
+    "tests/al-language-onprem/objects/table/general/TestObjectSysTable.Codeunit.al": {
+      "sha256": "d1aa1bfe18e8ec3307bcc9fc0999bcb4ebef919d54221639b4e27dc7590e1333",
+      "why": "Object is empty and Object Metadata holds Microsoft's tables only; AllObj and AllObjWithCaption are counted for the codeunits 'Test Object Sys*', whose one row is the codeunit of this file."
+    },
+    "tests/al-language-onprem/objects/table/properties/optimizefortextsearch/LTAKFtsTestOp.Codeunit.al": {
+      "sha256": "902afa68c74b30f6fb573a892fa7faef92f6568f7ea6a81ee27b8f13c1d961e8",
+      "why": "Field is read for the table LT AK Fts Row Op of the OnPrem app only."
+    },
+    "tests/al-language-onprem/platform/system-tables/LTAWOnPremRowText.Codeunit.al": {
+      "sha256": "b6927bcdf761ae1423cf0b17f14cd68f32a98ff2731a5d960c73e510f651afd4",
+      "why": "API Webhook Entity: the row of the OnPrem app's own page, and the first row, which is page 5480 of the Base Application (fewer rows after it cannot change it). Table Information: table 308 of the Base Application, and table 80301 of al-language, which has no row in the full app."
+    },
+    "tests/al-language-onprem/platform/system-tables/LTPIListsApp.Codeunit.al": {
+      "sha256": "de82edd02df405f0e8550cc7f2f8d811d328617fca422efb12e71fbf4ec2db42",
+      "why": "Each listing is filtered on an object, permission set or app id of the OnPrem app itself."
+    },
+    "tests/al-language-onprem/platform/system-tables/LTY21EnvColumnsOnPrem.Codeunit.al": {
+      "sha256": "bcea2e64c3309d7e1c3b4032a661028525427e047e644cf742bd4c1085fc9c82",
+      "why": "Table Information and Database Index are read for the OnPrem app's tables 98662 and 98663, and by rule for a platform and a Base Application table."
+    },
+    "tests/al-language-onprem/platform/system-tables/LTY35StoredTableRunner.Codeunit.al": {
+      "sha256": "6deac4db536975e4daf56478a36ee3bc6ddd84c689116e645bfffa9c9b8dab4f",
+      "why": "All Profile: the profile ALT Profile SameApp and the profiles with Default Role Center; every profile of al-language is always kept."
+    },
+    "tests/al-language-onprem/platform/system-tables/LTY48PAModify.Codeunit.al": {
+      "sha256": "65eb77f396bdf01426ee3f454904878c2ec79bd1c3fa2bc7b686bd2e3adef44d",
+      "why": "AllObjWithCaption is read for two Microsoft tables and counted for the package ids of Application (0 rows) and Base Application (more than 0)."
+    },
+    "tests/al-language-onprem/platform/system-tables/LTY59AllProfileGhost.Codeunit.al": {
+      "sha256": "84f053c72485c91b5948bd40c4ec42830f36dfc74f655018890c5fac7fa1b223",
+      "why": "All Profile: profile ids that no app has, and the default profile; every profile of al-language is always kept."
+    },
+    "tests/al-language-onprem/platform/system-tables/PZPlatformOp.Codeunit.al": {
+      "sha256": "517ffa15437a9dd35ccec0febdf4cce5bd4287e4cb66e48ab29a2d0741aeab8c",
+      "why": "AllObj gives the id of platform tables by name; Report Layout List is only asked for 'not empty', and the Base Application has layouts."
+    },
+    "tests/al-language-onprem/record/TestPublishedApplicationSysTable.al": {
+      "sha256": "7ea349a88ccd06294ccf44f7361274bde50e67f424e0ba063e63e73bd71ab028",
+      "why": "AllObj is read with Get for the codeunit of this file and for the table ALT Universal, a shared fixture that is always kept."
     }
   },
   "_reviewed_reads_comment": "Files that read a listing of the whole app and get the same rows from a slim app, checked by a person. sha256 is the hash of the file text: an edit ends the exception (the leg takes the full app, and test-slim-app.py fails until the file is checked again).",
+  "reviewed_numbers": {
+    "tests/al-language-onprem/app-lifecycle/app-json/LTUSAppLogoJpegSizes.Codeunit.al": {
+      "numbers": [
+        "62851"
+      ],
+      "why": "The size in bytes of a logo file (400 x 300 JPEG), not an object id. Read as an id it brings codeunit 62851 LT XpD Import 7 and, through the extensions of Base Application tables, test files that read listings of the whole app."
+    }
+  },
+  "_reviewed_numbers_comment": "Numbers in a file of a side app that are no object id, checked by a person: they seed nothing. Every other number still counts as an id.",
   "full_tokens": [
     "allobj",
     "allobjwithcaption",

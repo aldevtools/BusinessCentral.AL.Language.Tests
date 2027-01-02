@@ -76,28 +76,7 @@
 //   version.
 // BC versions: 27, 28, 29
 
-// local object: the own table the narrow sets grant, so a set grants something besides the system tables.
-table 75450 "LT SR Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-// local object: the narrow set: the own table only.
-permissionset 75451 "LT SR Own Only"
-{
-    Assignable = true;
-    Permissions = tabledata "LT SR Row" = R;
-}
+// The own table "LT SR Row" and the narrow set "LT SR Own Only" are in SystemTableReadsNarrowSetObjects.al.
 
 // local object: Read on every system table of this file, and the own table.
 permissionset 75452 "LT SR Grant Read"

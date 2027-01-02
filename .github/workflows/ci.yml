@@ -511,7 +511,7 @@ jobs:
         continue-on-error: true
         env:
           EVENT: ${{ github.event_name }}
-        run: python3 .github/scripts/slim-app.py side --event "$EVENT" --apps "tests/al-language-onprem,tests/al-language-onprem-dotnet,tests/al-language-testlibraries,tests/al-language-install-session,tests/al-language-login-session,tests/al-language-login-narrowed,tests/al-language-implied-app,tests/al-language-subord-app,tests/al-language-de-de" --github
+        run: python3 .github/scripts/slim-app.py side --event "$EVENT" --apps "tests/al-language-onprem,tests/al-language-onprem-dotnet,tests/al-language-testlibraries,tests/al-language-install-session,tests/al-language-login-session,tests/al-language-held-state,tests/al-language-login-narrowed,tests/al-language-implied-app,tests/al-language-subord-app,tests/al-language-de-de" --github
 
       - id: slim
         name: Plan the slim app
@@ -671,10 +671,10 @@ jobs:
       pre_compile_script:     bash .github/scripts/add-swap.sh
       # Temporary, only until al-language is split into several main apps: the pull request that lands the last step of the split
       # sets publish_timeout back to 5400 s and timeout_minutes back to 140, here and in bc-leg.yml (its comment has the numbers).
-      timeout_minutes:        240
+      timeout_minutes:        350
       # The same limit per test codeunit as the shards (bc-leg.yml, shard_slim). No tests run in this job today.
       codeunit_timeout_minutes: 20
-      publish_timeout:        "10800"
+      publish_timeout:        "18000"
       rdlc_renderer:          true
       rdlc_trust_layouts:     true
 
@@ -1519,7 +1519,7 @@ jobs:
   # WHY A SEPARATE JOB. The main test app must hold no global subscriber that reads a System Application table: then a test of
   # al-language does not depend on the System Application at company open. Moving the probe into an app that only this job
   # publishes keeps that true and keeps the measurement: XApp A and al-language are installed before this app, as XApp A was
-  # installed before al-language when the probe lived there. Its objects live in 75430..75439 and 79270..79279.
+  # installed before al-language when the probe lived there. Its objects live in 75430..75439 and 79270..79289.
   #
   # Not a required status check yet: its checks are named "BC Install Session <ver> / test".
   test-install-session:
@@ -1594,7 +1594,7 @@ jobs:
         tests/al-language-support
         tests/al-language
       test_app_dirs:        "tests/al-language-install-session"
-      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-install-session'] || '75430..75439|79270..79279' }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-install-session'] || '75430..75439|79270..79279|79282..79289' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
@@ -1698,10 +1698,98 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-held-state, in a job of its own: which session state set by a login later test codeunits read
+  # (al-runner PR 11666). tests/al-language-held-state-login sets the language and the application area at every login, so no other
+  # job publishes it.
+  #
+  # Not a required status check: its checks are named "BC Held State <ver> / test".
+  test-held-state:
+    name: BC Held State ${{ matrix.bc_version }}
+    needs: [prepare, base]
+    # Runs whatever the result of the job base, and fails at once when that is not success (see the job test).
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      leg: test-held-state
+      # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
+      base_database:        ${{ needs.base.result != 'skipped' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_result:          ${{ needs.base.result }}
+      compiled_apps:        ${{ needs.base.result != 'skipped' && format('compiled-apps-base-{0}', matrix.bc_version) || '' }}
+      compile_first:        true
+      base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-held-state']) }}
+      slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-held-state'] }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-64466f88c8b906301c238e2452dfbf5f8e710cd3"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # al-language is published because the test app depends on it (Probe Observer). Same publish order as test-install-session.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-twin-alpha
+        tests/al-language-twin-beta
+        tests/al-language-twin-gamma
+        tests/al-language-twin-delta
+        tests/al-language-twin-ext
+        tests/al-language-tx-t
+        tests/al-language-tx-s1
+        tests/al-language-tx-s2
+        tests/al-language-tx-e
+        tests/al-language-tx-sub
+        tests/al-language-tx-r
+        tests/al-language-tx-q
+        tests/al-language-tx-w
+        tests/al-language-tx-v
+        tests/al-language-tx-z
+        tests/al-language-tx-zx
+        tests/al-language-tx-ms
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
+        tests/al-language-xapp-xliff-deat
+        tests/al-language-xapp-xliff-dede
+        tests/al-language-xapp-xliff-de
+        tests/al-language-xapp-xliff-both
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+        tests/al-language
+        tests/al-language-held-state-login
+      test_app_dirs:        "tests/al-language-held-state"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-held-state'] || '87232..87233|87251..87259|89611..89620|89623..89626|89630..89646|89650..89665' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # The test app tests/al-language-login-upgrade-tags, in a job of its own: what a test sees after the login of a dependency app set
   # Upgrade Tags and filled a SingleInstance holder (al-runner issues 10428, 10624). The fixture app tests/al-language-login-upgrade-fixture
   # leaves Upgrade Tags rows and holder state in every session of the job that publishes it, so only this job does. Objects in
-  # 98150..98169 (fixture 98150..98159, test app 98160..98169).
+  # 98150..98199 (fixture 98150..98159 and 98190..98194; test app 98160..98169, 98180..98189 and 98195..98199). The test codeunits are in
+  # 98160..98169 and 98180..98189, the two parts of codeunit_range below.
   test-login-upgrade-tags:
     name: BC Login Upgrade Tags ${{ matrix.bc_version }}
     needs: prepare
@@ -1736,7 +1824,7 @@ jobs:
         tests/al-language-support
         tests/al-language-login-upgrade-fixture
       test_app_dirs:        "tests/al-language-login-upgrade-tags"
-      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-upgrade-tags'] || '98160..98169' }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-login-upgrade-tags'] || '98160..98169|98180..98189' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
@@ -2207,8 +2295,8 @@ jobs:
   # there is nothing left to re-run, so delete them (0.55 GB per BC version).
   base-cleanup:
     name: Delete the base databases
-    needs: [base, test, test-install-session, test-login-session, test-login-narrowed, test-implied-app, test-subscriber-order, test-de-de]
-    if: ${{ !cancelled() && needs.base.result == 'success' && contains(fromJson('["success","skipped"]'), needs.test.result) && contains(fromJson('["success","skipped"]'), needs.test-install-session.result) && contains(fromJson('["success","skipped"]'), needs.test-login-session.result) && contains(fromJson('["success","skipped"]'), needs.test-login-narrowed.result) && contains(fromJson('["success","skipped"]'), needs.test-implied-app.result) && contains(fromJson('["success","skipped"]'), needs.test-subscriber-order.result) && contains(fromJson('["success","skipped"]'), needs.test-de-de.result) }}
+    needs: [base, test, test-install-session, test-login-session, test-held-state,test-login-narrowed, test-implied-app, test-subscriber-order, test-de-de]
+    if: ${{ !cancelled() && needs.base.result == 'success' && contains(fromJson('["success","skipped"]'), needs.test.result) && contains(fromJson('["success","skipped"]'), needs.test-install-session.result) && contains(fromJson('["success","skipped"]'), needs.test-login-session.result) && contains(fromJson('["success","skipped"]'), needs.test-held-state.result) && contains(fromJson('["success","skipped"]'), needs.test-login-narrowed.result) && contains(fromJson('["success","skipped"]'), needs.test-implied-app.result) && contains(fromJson('["success","skipped"]'), needs.test-subscriber-order.result) && contains(fromJson('["success","skipped"]'), needs.test-de-de.result) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -2233,7 +2321,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-geturl, test-install-session, test-login-session, test-login-upgrade-tags, test-login-narrowed, test-implied-app, test-subscriber-order, test-subscriber-cells, test-de-de]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-geturl, test-install-session, test-login-session, test-held-state, test-login-upgrade-tags,test-login-narrowed, test-implied-app, test-subscriber-order, test-subscriber-cells, test-de-de]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -2343,7 +2431,7 @@ jobs:
   # the legs and reads their JUnit files. A required check of the master ruleset (owner, 2026-12-05).
   restructure-check:
     name: Restructure keeps every result
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-geturl, test-install-session, test-login-session, test-login-narrowed, test-implied-app, test-webservice, test-subscriber-order, test-subscriber-cells, test-de-de]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-geturl, test-install-session, test-login-session, test-held-state, test-login-narrowed, test-implied-app, test-webservice, test-subscriber-order, test-subscriber-cells, test-de-de]
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20

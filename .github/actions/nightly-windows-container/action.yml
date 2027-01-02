@@ -36,6 +36,47 @@ runs:
       }
       Write-Host "docker daemon is up (OSType: $os)"
 
+  # Run 52729234522 (BC 28.4, shard 1): C: had 35.5 GB free before the container was created
+  # and 0.1 GB when the publish of tests/al-language lost its connection after 49 minutes.
+  # D: still had 216 GB free. Docker keeps the image and the container, with its database,
+  # under its data root, which is on C: by default. So move the data root to the fixed drive
+  # with the most free space before anything is pulled.
+  - name: Put the docker data root on the drive with the most free space
+    shell: pwsh
+    run: |
+      $ErrorActionPreference = 'Stop'
+      $best = Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" |
+                Sort-Object FreeSpace -Descending | Select-Object -First 1
+      $root = (docker info --format '{{.DockerRootDir}}').Trim()
+      if ($root.StartsWith($best.DeviceID, [StringComparison]::OrdinalIgnoreCase)) {
+        Write-Host "docker data root $root is already on $($best.DeviceID)"
+        exit 0
+      }
+      $target = "$($best.DeviceID)\docker-data"
+      New-Item -ItemType Directory -Force -Path $target | Out-Null
+
+      # Keep every other setting of the runner's daemon.json.
+      $file = Join-Path $env:ProgramData 'docker\config\daemon.json'
+      $config = @{}
+      if (Test-Path $file) { $config = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable }
+      if ($null -eq $config) { $config = @{} }
+      $config['data-root'] = $target
+      New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null
+      $config | ConvertTo-Json -Depth 10 | Set-Content -Path $file -Encoding ascii
+
+      Restart-Service -Name docker -Force
+      $now = ''
+      $deadline = (Get-Date).AddMinutes(3)
+      while ((Get-Date) -lt $deadline) {
+        $now = docker info --format '{{.DockerRootDir}}' 2>$null
+        if ($LASTEXITCODE -eq 0 -and $now) { break }
+        Start-Sleep -Seconds 5
+      }
+      if ("$now".Trim() -ne $target) {
+        throw "docker did not come back with its data root on $target (answer: '$now')."
+      }
+      Write-Host "docker data root: $root -> $target"
+
   # ---------------------------------------------------------------------------------
   # Measurement first. If a GitHub-hosted Windows runner cannot carry a BC container,
   # this is where that shows up, with numbers attached rather than as a vague timeout.
@@ -95,8 +136,10 @@ runs:
 
       # A BC generic image (~10 GB) plus extracted artifacts (~15 GB) plus the container's
       # own database and working set. 45 GB is the point below which it is worth paying to
-      # clean; above it, cleaning buys nothing and costs minutes.
-      $requiredGB = 45
+      # clean; above it, cleaning buys nothing and costs minutes. With the docker data root
+      # on another drive, C: only holds BcContainerHelper's own folders: 15 GB is enough.
+      $onC = (docker info --format '{{.DockerRootDir}}').Trim() -like 'C:*'
+      $requiredGB = if ($onC) { 45 } else { 15 }
       $free = (Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'").FreeSpace / 1GB
       Write-Host ("C: free: {0:n1} GB (threshold {1} GB)" -f $free, $requiredGB)
       if ($free -ge $requiredGB) {
