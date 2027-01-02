@@ -5,6 +5,7 @@
 //
 // Area: what a long Integer in a cuegroup, which a Card shows as `999+`, answers on the other page kinds and in a CardPart and a ListPart
 // of six host kinds, and what a cue over a page variable answers on a Card without a source table.
+// Result: every page kind answers as a Card does, and a page without a source table as one with it; a label shows its caption.
 // local object: the page type and the missing source table of pages 70169 to 70183 are what is under test
 page 70169 "TP Cue On Worksheet"
 {

@@ -6,6 +6,8 @@
 // Area: what an Integer and a Decimal in a cuegroup of a Card with BlankZero, BlankNumbers, DecimalPlaces or AutoFormatType, on the
 // control or on its table field, and an Option with a long ordinal answer on a stored row, where a cue shows `999+` for a long Integer;
 // and AsDate of whole numbers.
+// Result: an Integer or an ordinal of more than three characters shows `999+` and a shorter one itself, also 0 and negative ones, whatever
+// the blank properties say. A Decimal shows its decimal places and never `999+`.
 // local object: page 70168 shows an Option whose stored ordinal has no member
 page 70168 "TP Cue State Option"
 {
