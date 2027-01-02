@@ -5,10 +5,11 @@
 // BC versions: 27.5+
 //
 // Area: who still holds the Blob of the row after a temporary record was inserted with an empty Blob and got the value 'abc'
-//   (al-runner issue 11730). Seven families: a copy of the record by 7 routes, TransferFields into the record from 6 sources, another
+//   (al-runner issue 11730). Nine families: a copy of the record by 7 routes, TransferFields into the record from 6 sources, another
 //   variable on the same temporary rows that changed the row in 6 ways before or after the value came, and 10 ways to open or write an
 //   OutStream after the record left the row, a copy of the record by 8 routes after it left the row, and streams opened before or after
-//   it left, used after 11 steps, and what an Insert after the record left stores, after 6 steps, and who gets a later write. Cells give the Blob in hand as text[Length], then the rows with key 1 and key 2 after Get
+//   it left, used after 11 steps; what an Insert after the record left stores, after 6 steps, and who gets a later write;
+//   the same for a Modify, and two OutStreams used in turns. Cells give the Blob in hand as text[Length], then the rows with key 1 and key 2 after Get
 //   and CalcFields; '-' is a Blob without a value, 'none' no row.
 // Facts: a copy never held the row's Blob: another key or a failed Insert leaves its value as it is. TransferFields that changes the key
 //   and does not bring the Blob field parts the record from the row as `:=` on the key does: Length 3, no text, not stored by an Insert.
@@ -2565,6 +2566,102 @@ codeunit 96328 "REC Blob Left Row Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Blob_LeftRow_Modify_FailedInsert_Unchanged()
+    // The record left its row because its Insert failed, and is on the key of that row; before its Modify: nothing else.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        ModifyCells(Observer, 'nothing');
+        Observer.Expect('nothing', '[3] | abc[3]');
+        Observer.Expect('write', 'Q[1] | abc[3]');
+        Observer.Expect('clear, write', 'Q[1] | abc[3]');
+        Observer.Expect('stream opened before', 'xQ[2] | x[1]');
+        Observer.Expect('assign', 'Q[1] | abc[3]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Modify_FailedInsert_CalcFields()
+    // The record left its row because its Insert failed, and is on the key of that row; before its Modify: CalcFields.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        ModifyCells(Observer, 'calc');
+        Observer.Expect('nothing', 'abc[3] | abc[3]');
+        Observer.Expect('write', 'Qbc[3] | abc[3]');
+        Observer.Expect('clear, write', 'Q[1] | abc[3]');
+        Observer.Expect('stream opened before', 'xQc[3] | xbc[3]');
+        Observer.Expect('assign', 'Q[1] | abc[3]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_Modify_FailedInsert_Written()
+    // The record left its row because its Insert failed, and is on the key of that row; before its Modify: a text written.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        ModifyCells(Observer, 'text');
+        Observer.Expect('nothing', 'pq[2] | pq[2]');
+        Observer.Expect('write', 'Qq[2] | pq[2]');
+        Observer.Expect('clear, write', 'Q[1] | pq[2]');
+        Observer.Expect('stream opened before', 'xQ[2] | xq[2]');
+        Observer.Expect('assign', 'Q[1] | pq[2]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_TwoStreams_FailedRun()
+    // Two OutStreams opened after a failed Codeunit.Run, used in turns: each has a position of its own.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        TwoStreamCells(Observer, 'failed run');
+        Observer.Expect('first, second, first', 'vyz[3] | abc[3]');
+        Observer.Expect('first, second longer, first', '01z34[5] | abc[3]');
+        Observer.Expect('second after first, first is open', 'zyc[3] | abc[3]');
+        Observer.Expect('first, clear, first', 'xyz[3] | abc[3]');
+        Observer.Expect('first, second opened, first', 'xyz[3] | abc[3]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_TwoStreams_FailedInsert()
+    // Two OutStreams opened after a failed Insert, used in turns: each has a position of its own.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        TwoStreamCells(Observer, 'failed insert');
+        Observer.Expect('first, second, first', 'vyz[3] | abc[3]');
+        Observer.Expect('first, second longer, first', '01z34[5] | abc[3]');
+        Observer.Expect('second after first, first is open', 'zy[2] | abc[3]');
+        Observer.Expect('first, clear, first', 'xyz[3] | abc[3]');
+        Observer.Expect('first, second opened, first', 'xyz[3] | abc[3]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Blob_LeftRow_TwoStreams_KeyChanged()
+    // Two OutStreams opened after another key, used in turns: each has a position of its own.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        CleanUp.Initialize();
+        TwoStreamCells(Observer, 'another key');
+        Observer.Expect('first, second, first', 'vyz[3] | abc[3]');
+        Observer.Expect('first, second longer, first', '01z34[5] | abc[3]');
+        Observer.Expect('second after first, first is open', 'zy[2] | abc[3]');
+        Observer.Expect('first, clear, first', 'xyz[3] | abc[3]');
+        Observer.Expect('first, second opened, first', 'xyz[3] | abc[3]');
+        Observer.Verify();
+    end;
+
     local procedure CopyCells(var Observer: Codeunit "Probe Observer"; State: Text; Fill: Text; Route: Text)
     var
         Step: Text;
@@ -3037,6 +3134,12 @@ codeunit 96328 "REC Blob Left Row Tests"
         if Usage = 'stream opened before' then
             Row.Content.CreateOutStream(OS);
         Row.Insert();
+        UseAfterSave(Row, Usage, OS);
+        Result += ValueOf(Row) + ' | ' + RowValue(Row, 1) + ' | ' + RowValue(Row, 2);
+    end;
+
+    local procedure UseAfterSave(var Row: Record "REC CalcFields Blob Row" temporary; Usage: Text; var OS: OutStream)
+    begin
         case Usage of
             'write':
                 FillBlob(Row, 'written', 'Q');
@@ -3050,7 +3153,96 @@ codeunit 96328 "REC Blob Left Row Tests"
             'assign':
                 FillBlob(Row, 'assigned', 'Q');
         end;
-        Result += ValueOf(Row) + ' | ' + RowValue(Row, 1) + ' | ' + RowValue(Row, 2);
+    end;
+
+    local procedure ModifyCells(var Observer: Codeunit "Probe Observer"; Step: Text)
+    var
+        Usage: Text;
+    begin
+        foreach Usage in Split('nothing|write|clear, write|stream opened before|assign') do
+            Observer.Observe(Usage, ModifyCell(Step, Usage));
+    end;
+
+    local procedure ModifyCell(Step: Text; Usage: Text) Result: Text
+    var
+        Row: Record "REC CalcFields Blob Row" temporary;
+        OS: OutStream;
+    begin
+        Prepare(Row, 'inserted');
+        FillBlob(Row, 'written', 'abc');
+        if Row.Insert() then
+            Error('The row was inserted twice.');
+        case Step of
+            'calc':
+                Row.CalcFields(Content);
+            'text':
+                FillBlob(Row, 'written', 'pq');
+        end;
+        if Usage = 'stream opened before' then begin
+            Row.Content.CreateOutStream(OS);
+            OS.WriteText('x');
+        end;
+        Row.Modify();
+        UseAfterSave(Row, Usage, OS);
+        Result := ValueOf(Row) + ' | ' + RowValue(Row, 1);
+    end;
+
+    local procedure TwoStreamCells(var Observer: Codeunit "Probe Observer"; Leave: Text)
+    var
+        Order: Text;
+    begin
+        foreach Order in Split('first, second, first|first, second longer, first|second after first, first is open|first, clear, first|first, second opened, first') do
+            Observer.Observe(Order, TwoStreamCell(Leave, Order));
+    end;
+
+    local procedure TwoStreamCell(Leave: Text; Order: Text) Result: Text
+    var
+        Row: Record "REC CalcFields Blob Row" temporary;
+        FirstOS: OutStream;
+        SecondOS: OutStream;
+    begin
+        Prepare(Row, 'inserted');
+        FillBlob(Row, 'written', 'abc');
+        case Leave of
+            'failed run':
+                begin
+                    // A Codeunit.Run whose result is used needs a closed write transaction: Initialize deleted rows.
+                    Commit();
+                    if Codeunit.Run(Codeunit::"REC CalcFields Blob Run", Row) then
+                        Result := 'run ';
+                end;
+            'failed insert':
+                if Row.Insert() then
+                    Result := 'inserted ';
+            'another key':
+                Row.Key1 := 2;
+        end;
+        Row.Content.CreateOutStream(FirstOS);
+        if Order = 'second after first, first is open' then begin
+            Row.Content.CreateOutStream(SecondOS);
+            FirstOS.WriteText('xy');
+            SecondOS.WriteText('z');
+        end else begin
+            FirstOS.WriteText('xy');
+            case Order of
+                'first, second, first':
+                    begin
+                        Row.Content.CreateOutStream(SecondOS);
+                        SecondOS.WriteText('v');
+                    end;
+                'first, second longer, first':
+                    begin
+                        Row.Content.CreateOutStream(SecondOS);
+                        SecondOS.WriteText('01234');
+                    end;
+                'first, clear, first':
+                    Clear(Row.Content);
+                'first, second opened, first':
+                    Row.Content.CreateOutStream(SecondOS);
+            end;
+            FirstOS.WriteText('z');
+        end;
+        Result += ValueOf(Row) + ' | ' + RowValue(Row, 1);
     end;
 
     local procedure OpenStream(var Row: Record "REC CalcFields Blob Row" temporary; Usage: Text; var IS: InStream; var OS: OutStream)
