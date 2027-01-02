@@ -1,8 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmldocumenttype/xmldocumenttype-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160)
+// Fixtures used: Probe Observer (codeunit 69160), table ALT Blob (the OutStream test)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: XmlDeclaration Version, Encoding, Standalone getters and setters, WriteTo, GetDeclaration, SetDeclaration
+// The empty-encoding tests at the end were written against a local BC 28.5 service tier (27.5, 28.5 and 29.0 by CI).
 // BC versions: 29 (27 and 28 by CI)
 
 codeunit 72083 "LT P83 Declaration"
@@ -334,6 +335,196 @@ codeunit 72083 "LT P83 Declaration"
         Observer.Expect('utf8-no-standalone', '<?xml version="1.0" encoding="utf-8" standalone=""?>\r\n<a />');
         Observer.Expect('no-encoding', '<?xml version="1.0" encoding="" standalone="yes"?>\r\n<a />');
         Observer.Expect('version-1.1', '<?xml version="1.1" encoding="utf-8" standalone="yes"?>\r\n<a />');
+        Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    var
+        Cleanup: Codeunit ALTFixtureCleanup;
+    begin
+        Cleanup.Initialize();
+    end;
+
+    local procedure ObserveText(var Observer: Codeunit "Probe Observer"; Name: Text)
+    var
+        Options: XmlWriteOptions;
+        T: Text;
+    begin
+        Doc.GetDeclaration(Decl);
+        Observer.Observe(Name + ' members', Members());
+        Doc.WriteTo(T);
+        Observer.Observe(Name + ' document', T);
+        Options.PreserveWhitespace(true);
+        Doc.WriteTo(Options, T);
+        Observer.Observe(Name + ' preserve', T);
+        Observer.Observe(Name + ' declaration', Written());
+    end;
+
+    local procedure OutStreamHex(): Text
+    var
+        Rec: Record "ALT Blob" temporary;
+        OutS: OutStream;
+        InS: InStream;
+        B: Byte;
+        Hex: TextBuilder;
+        Digits: Text;
+        Digit: Text[1];
+    begin
+        Digits := '0123456789ABCDEF';
+        Rec.DeleteAll();
+        Rec.Data.CreateOutStream(OutS);
+        Doc.WriteTo(OutS);
+        Rec.Insert();
+        Rec.CalcFields(Data);
+        Rec.Data.CreateInStream(InS);
+        while not InS.EOS() do begin
+            InS.Read(B);
+            if Hex.Length() > 0 then
+                Hex.Append(' ');
+            Digit[1] := Digits[(B div 16) + 1];
+            Hex.Append(Digit);
+            Digit[1] := Digits[(B mod 16) + 1];
+            Hex.Append(Digit);
+        end;
+        exit(Hex.ToText());
+    end;
+
+    [Test]
+    procedure ReadFrom_EmptyEncoding_IsWrittenAsEmpty()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding=""?><r />', Doc);
+        ObserveText(Observer, 'empty');
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding="" standalone="yes"?><r />', Doc);
+        ObserveText(Observer, 'empty yes');
+        Observer.Expect('empty members', '[1.0||]');
+        Observer.Expect('empty document', '<?xml version="1.0" encoding=""?>\r\n<r />');
+        Observer.Expect('empty preserve', '<?xml version="1.0" encoding=""?><r />');
+        Observer.Expect('empty declaration', '<?xml version="1.0" encoding=""?>');
+        Observer.Expect('empty yes members', '[1.0||yes]');
+        Observer.Expect('empty yes document', '<?xml version="1.0" encoding="" standalone="yes"?>\r\n<r />');
+        Observer.Expect('empty yes preserve', '<?xml version="1.0" encoding="" standalone="yes"?><r />');
+        Observer.Expect('empty yes declaration', '<?xml version="1.0" encoding="" standalone="yes"?>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Encoding_SetEmptyOnReadDeclaration_IsWrittenAsEmpty()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding="utf-8"?><r />', Doc);
+        Doc.GetDeclaration(Decl);
+        Decl.Encoding('');
+        ObserveText(Observer, 'was utf-8');
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding="utf-16" standalone="yes"?><r />', Doc);
+        Doc.GetDeclaration(Decl);
+        Decl.Encoding('');
+        ObserveText(Observer, 'was utf-16');
+        XmlDocument.ReadFrom('<?xml version="1.0"?><r />', Doc);
+        Doc.GetDeclaration(Decl);
+        Decl.Encoding('');
+        ObserveText(Observer, 'had none');
+        XmlDocument.ReadFrom('<?xml version="1.0" standalone="no"?><r />', Doc);
+        Doc.GetDeclaration(Decl);
+        Decl.Encoding('');
+        ObserveText(Observer, 'had standalone only');
+        Observer.Expect('was utf-8 members', '[1.0||]');
+        Observer.Expect('was utf-8 document', '<?xml version="1.0" encoding=""?>\r\n<r />');
+        Observer.Expect('was utf-8 preserve', '<?xml version="1.0" encoding=""?><r />');
+        Observer.Expect('was utf-8 declaration', '<?xml version="1.0" encoding=""?>');
+        Observer.Expect('was utf-16 members', '[1.0||yes]');
+        Observer.Expect('was utf-16 document', '<?xml version="1.0" encoding="" standalone="yes"?>\r\n<r />');
+        Observer.Expect('was utf-16 preserve', '<?xml version="1.0" encoding="" standalone="yes"?><r />');
+        Observer.Expect('was utf-16 declaration', '<?xml version="1.0" encoding="" standalone="yes"?>');
+        Observer.Expect('had none members', '[1.0||]');
+        Observer.Expect('had none document', '<?xml version="1.0" encoding=""?>\r\n<r />');
+        Observer.Expect('had none preserve', '<?xml version="1.0" encoding=""?><r />');
+        Observer.Expect('had none declaration', '<?xml version="1.0" encoding=""?>');
+        Observer.Expect('had standalone only members', '[1.0||no]');
+        Observer.Expect('had standalone only document', '<?xml version="1.0" encoding="" standalone="no"?>\r\n<r />');
+        Observer.Expect('had standalone only preserve', '<?xml version="1.0" encoding="" standalone="no"?><r />');
+        Observer.Expect('had standalone only declaration', '<?xml version="1.0" encoding="" standalone="no"?>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetDeclaration_OfReadEmptyEncoding_KeepsItEmpty()
+    var
+        Observer: Codeunit "Probe Observer";
+        Moved: XmlDeclaration;
+    begin
+        Initialize();
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding=""?><r />', Doc);
+        Doc.GetDeclaration(Moved);
+        Doc := XmlDocument.Create();
+        Doc.Add(XmlElement.Create('r'));
+        Doc.SetDeclaration(XmlDeclaration.Create('1.0', 'utf-8', ''));
+        Doc.SetDeclaration(Moved);
+        ObserveText(Observer, 'into built');
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding=""?><r />', Doc);
+        Doc.GetDeclaration(Moved);
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding="utf-8"?><r />', Doc);
+        Doc.SetDeclaration(Moved);
+        ObserveText(Observer, 'into read');
+        Observer.Expect('into built members', '[1.0||]');
+        Observer.Expect('into built document', '<?xml version="1.0" encoding=""?>\r\n<r />');
+        Observer.Expect('into built preserve', '<?xml version="1.0" encoding=""?><r />');
+        Observer.Expect('into built declaration', '<?xml version="1.0" encoding=""?>');
+        Observer.Expect('into read members', '[1.0||]');
+        Observer.Expect('into read document', '<?xml version="1.0" encoding=""?>\r\n<r />');
+        Observer.Expect('into read preserve', '<?xml version="1.0" encoding=""?><r />');
+        Observer.Expect('into read declaration', '<?xml version="1.0" encoding=""?>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WriteTo_EmptyEncodingWithLineFeedBehind_KeepsTheLineBreak()
+    var
+        Observer: Codeunit "Probe Observer";
+        Lf: Text[1];
+    begin
+        Initialize();
+        Lf[1] := 10;
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding=""?>' + Lf + '<r />', Doc);
+        ObserveText(Observer, 'read empty');
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding="utf-8"?>' + Lf + '<r />', Doc);
+        Doc.GetDeclaration(Decl);
+        Decl.Encoding('');
+        ObserveText(Observer, 'set empty');
+        Observer.Expect('read empty members', '[1.0||]');
+        Observer.Expect('read empty document', '<?xml version="1.0" encoding=""?>\r\n\r\n<r />');
+        Observer.Expect('read empty preserve', '<?xml version="1.0" encoding=""?>\r\n<r />');
+        Observer.Expect('read empty declaration', '<?xml version="1.0" encoding=""?>');
+        Observer.Expect('set empty members', '[1.0||]');
+        Observer.Expect('set empty document', '<?xml version="1.0" encoding=""?>\r\n\r\n<r />');
+        Observer.Expect('set empty preserve', '<?xml version="1.0" encoding=""?>\r\n<r />');
+        Observer.Expect('set empty declaration', '<?xml version="1.0" encoding=""?>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WriteTo_OutStream_EmptyEncodingOnReadDeclaration_WritesUtf16()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding=""?><r />', Doc);
+        Observer.Observe('read empty', OutStreamHex());
+        XmlDocument.ReadFrom('<?xml version="1.0" encoding="utf-8"?><r />', Doc);
+        Doc.GetDeclaration(Decl);
+        Decl.Encoding('');
+        Observer.Observe('was utf-8', OutStreamHex());
+        XmlDocument.ReadFrom('<?xml version="1.0"?><r />', Doc);
+        Doc.GetDeclaration(Decl);
+        Decl.Encoding('');
+        Observer.Observe('had none', OutStreamHex());
+        Observer.Expect('read empty', 'FF FE 3C 00 3F 00 78 00 6D 00 6C 00 20 00 76 00 65 00 72 00 73 00 69 00 6F 00 6E 00 3D 00 22 00 31 00 2E 00 30 00 22 00 20 00 65 00 6E 00 63 00 6F 00 64 00 69 00 6E 00 67 00 3D 00 22 00 22 00 3F 00 3E 00 0D 00 0A 00 3C 00 72 00 20 00 2F 00 3E 00');
+        Observer.Expect('was utf-8', 'FF FE 3C 00 3F 00 78 00 6D 00 6C 00 20 00 76 00 65 00 72 00 73 00 69 00 6F 00 6E 00 3D 00 22 00 31 00 2E 00 30 00 22 00 20 00 65 00 6E 00 63 00 6F 00 64 00 69 00 6E 00 67 00 3D 00 22 00 22 00 3F 00 3E 00 0D 00 0A 00 3C 00 72 00 20 00 2F 00 3E 00');
+        Observer.Expect('had none', 'FF FE 3C 00 3F 00 78 00 6D 00 6C 00 20 00 76 00 65 00 72 00 73 00 69 00 6F 00 6E 00 3D 00 22 00 31 00 2E 00 30 00 22 00 20 00 65 00 6E 00 63 00 6F 00 64 00 69 00 6E 00 67 00 3D 00 22 00 22 00 3F 00 3E 00 0D 00 0A 00 3C 00 72 00 20 00 2F 00 3E 00');
         Observer.Verify();
     end;
 }
