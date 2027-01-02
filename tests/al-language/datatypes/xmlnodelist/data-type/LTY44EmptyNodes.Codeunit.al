@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160); self-contained objects 92862-92864 and interface "LT Y44 I Nodes"
 // Probe: gap cycle 4, spec G4-17. foreach over an XmlNodeList that was never assigned: a local, the named return value of a procedure
 //        with an empty body (called directly and through an interface), and Count/Get on such a list.
-//        Already pinned nearby: xml/XmlNodes.al TP_NodeList_Clear (fresh Count 0, foreach over a cleared list).
+//        Already pinned nearby: datatypes/xmlnode/data-type/XmlNodes.al TP_NodeList_Clear (fresh Count 0, foreach over a cleared list).
 //        Every value asserted is what BC 27.5, 28.5, 29.0 (CI containers) and a SaaS sandbox BC 29 produced, all the same.
 // BC versions: 27, 28, 29
 

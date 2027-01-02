@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160), LT CU Row (85300)
 // Probe (al-runner issue 7143): what Insert, Modify, Delete, DeleteAll, ModifyAll and Rename inside a [TryFunction] do when the service tier
 //   setting DisableWriteInsideTryFunctions is false (SaaS). This app runs only in the CI job "BC TryWrites", which sets that value through
-//   bc-linux's server_settings input. The RecRef* tests (al-runner issue 7347) do the same writes through a RecordRef. Deny mode (the container default, error TryFunctionWrite) is pinned in tests/al-language/errors/CuTryTests.al.
+//   bc-linux's server_settings input. The RecRef* tests (al-runner issue 7347) do the same writes through a RecordRef. Deny mode (the container default, error TryFunctionWrite) is pinned in tests/al-language/datatypes/record/insert/CuTryTests.al.
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 81700 "LT TW Allowed Tests"

@@ -15,6 +15,39 @@ codeunit 61901 "Query Save Trigger Result"
         Got: Boolean;
         Val: Integer;
 
+    // The text of the XML file up to the end of its schema; the helper puts a '/' after each line.
+    local procedure XmlSchema(): Text
+    begin
+        exit(
+            '<?xml version="1.0" standalone="yes"?>/<DataSet>/' +
+            '  <xs:schema id="NewDataSet" xmlns="" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">/' +
+            '    <xs:element name="NewDataSet" msdata:IsDataSet="true" msdata:MainDataTable="Result" msdata:Locale="">/' +
+            '      <xs:complexType>/' +
+            '        <xs:choice minOccurs="0" maxOccurs="unbounded">/' +
+            '          <xs:element name="Result" msdata:Locale="">/' +
+            '            <xs:complexType>/' +
+            '              <xs:sequence>/' +
+            '                <xs:element name="Id" type="xs:int" minOccurs="0" />/' +
+            '                <xs:element name="Name" type="xs:string" minOccurs="0" />/' +
+            '              </xs:sequence>/' +
+            '            </xs:complexType>/' +
+            '          </xs:element>/' +
+            '        </xs:choice>/' +
+            '      </xs:complexType>/' +
+            '    </xs:element>/' +
+            '  </xs:schema>/');
+    end;
+
+    local procedure XmlOfOneRow(): Text
+    begin
+        exit(XmlSchema() + '  <Result>/    <Id>1</Id>/    <Name>N1</Name>/  </Result>/</DataSet>/');
+    end;
+
+    local procedure XmlOfNoRow(): Text
+    begin
+        exit(XmlSchema() + '</DataSet>/');
+    end;
+
     [Test]
     procedure Top_Var_Csv()
     var
@@ -48,7 +81,7 @@ codeunit 61901 "Query Save Trigger Result"
         ClearLastError();
         
         Ok := Q.SaveAsXml(Out); S := Format(Ok);
-        Assert.AreEqual('OBS Yes {:} len=877 content=<?xml version="1.0" standalone="yes"?>/<DataSet>/  END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
+        Assert.AreEqual('OBS Yes {:} len=877 content=' + XmlOfOneRow() + ' END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 
     [Test]
@@ -102,7 +135,7 @@ codeunit 61901 "Query Save Trigger Result"
         ClearLastError();
         
         Ok := Query.SaveAsXml(Query::"VTQ Trg Top", Out); S := Format(Ok);
-        Assert.AreEqual('OBS Yes {:} len=877 content=<?xml version="1.0" standalone="yes"?>/<DataSet>/  END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
+        Assert.AreEqual('OBS Yes {:} len=877 content=' + XmlOfOneRow() + ' END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 
     [Test]
@@ -277,7 +310,7 @@ codeunit 61901 "Query Save Trigger Result"
         ClearLastError();
         
         Ok := Q.SaveAsXml(Out); S := Format(Ok);
-        Assert.AreEqual('OBS No {Dialog:boom} len=815 content=<?xml version="1.0" standalone="yes"?>/<DataSet>/  END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
+        Assert.AreEqual('OBS No {Dialog:boom} len=815 content=' + XmlOfNoRow() + ' END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 
     [Test]
@@ -294,7 +327,7 @@ codeunit 61901 "Query Save Trigger Result"
         ClearLastError();
         
         Ok := Query.SaveAsXml(Query::"VTQ Result Failing", Out); S := Format(Ok);
-        Assert.AreEqual('OBS No {Dialog:boom} len=815 content=<?xml version="1.0" standalone="yes"?>/<DataSet>/  END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
+        Assert.AreEqual('OBS No {Dialog:boom} len=815 content=' + XmlOfNoRow() + ' END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 
     [Test]
@@ -311,7 +344,7 @@ codeunit 61901 "Query Save Trigger Result"
         ClearLastError();
         
         asserterror Q.SaveAsXml(Out); S := 'asserterror';
-        Assert.AreEqual('OBS asserterror {Dialog:boom} len=815 content=<?xml version="1.0" standalone="yes"?>/<DataSet>/  END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
+        Assert.AreEqual('OBS asserterror {Dialog:boom} len=815 content=' + XmlOfNoRow() + ' END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 
     [Test]
@@ -328,7 +361,7 @@ codeunit 61901 "Query Save Trigger Result"
         ClearLastError();
         
         asserterror Query.SaveAsXml(Query::"VTQ Result Failing", Out); S := 'asserterror';
-        Assert.AreEqual('OBS asserterror {Dialog:boom} len=815 content=<?xml version="1.0" standalone="yes"?>/<DataSet>/  END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
+        Assert.AreEqual('OBS asserterror {Dialog:boom} len=815 content=' + XmlOfNoRow() + ' END', StrSubstNo('OBS %1 %2 len=%3 content=%4 END', S, H.Err(), TempBlob.Length(), H.Content(TempBlob)), 'what BC did');
     end;
 
     [Test]

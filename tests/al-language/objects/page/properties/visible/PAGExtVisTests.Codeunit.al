@@ -9,8 +9,8 @@
 //   on a card, a group, an action, a repeater column) and how the page opens (OpenEdit, OpenView, OpenNew, moving to another row).
 //   A snapshot lists every control as '<name>=<Yes or No>' or '<name>=error <error code>' when reading Visible() raises.
 // Next to: pages/extensions/W2ExtModify.al (literal Visible = false and true of two extensions on one field: line 316 pins that the field
-//   is then not found on the TestPage), pages/properties/P119PageExt.al:232 (literal Visible = false on an action: Visible() is false),
-//   pages/extensions/TestPageExtensionModifyEditable_Tests.al (Editable and Enabled set to an expression). No test sets Visible to a
+//   is then not found on the TestPage), objects/page/properties/general/P119PageExt.al:232 (literal Visible = false on an action: Visible() is false),
+//   objects/page/properties/editable/TestPageExtensionModifyEditable_Tests.al (Editable and Enabled set to an expression). No test sets Visible to a
 //   variable in modify().
 // Observation form: every test ends in Finish(), so the run fails on purpose and the failure message carries what BC produced.
 // BC versions: 27, 28, 29
