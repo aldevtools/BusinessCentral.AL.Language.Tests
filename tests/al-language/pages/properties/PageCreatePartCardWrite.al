@@ -5,7 +5,8 @@
 // Probe (al-runner 12785): a value typed into a field of a CardPart FactBox. The host is a Document page opened with
 //   RunPageMode = Create whose OnNewRecord sets the linked field (a Code[10] link); the part's table holds a row of the
 //   blank key and a row of that value. Flipped: a read of the part before the write, a second write, a host field typed
-//   first, and a stored host opened with OpenEdit. Each test asserts the part's rows and the stored hosts.
+//   first, the host key typed first (alone or with a host field, also without the blank row), and a stored host opened
+//   with OpenEdit. Each test asserts the part's rows and the stored hosts.
 //   In every cell the part's row keeps its value after Close(); the new host is stored.
 // Not measured: a ListPart; a link on a non-text key; a part write kept by another means than Close().
 // Measured on 28.5.
@@ -162,6 +163,53 @@ codeunit 96158 "RPM Create Part Card Write"
         P.Info.Plain.SetValue('N1');
         P.Close();
         Assert.AreEqual('[,B][H2,H] hosts [,H2]', State(), 'rows');
+    end;
+
+    [Test]
+    procedure HostKeyAndFieldThenWrite()
+    var
+        P: TestPage "RPM CW Card";
+    begin
+        Open(P);
+        P."No.".SetValue('A1');
+        P.Memo.SetValue('M1');
+        P.Info.Plain.SetValue('N1');
+        P.Close();
+        Assert.AreEqual('[,B][H2,H] hosts [A1,H2]', State(), 'rows');
+    end;
+
+    [Test]
+    procedure HostKeyThenWrite()
+    var
+        P: TestPage "RPM CW Card";
+    begin
+        Open(P);
+        P."No.".SetValue('A1');
+        P.Info.Plain.SetValue('N1');
+        P.Close();
+        Assert.AreEqual('[,B][H2,H] hosts [A1,H2]', State(), 'rows');
+    end;
+
+    [Test]
+    procedure HostKeyAndFieldNoBlankRow()
+    var
+        P: TestPage "RPM CW Card";
+        R: Record "RPM CW Row";
+        Launch: TestPage "RPM CW Launcher";
+    begin
+        Open(P);
+        P.Close();
+        R.Get('');
+        R.Delete();
+        Commit();
+        Launch.OpenView();
+        P.Trap();
+        Launch.NewDoc.Invoke();
+        P."No.".SetValue('A1');
+        P.Memo.SetValue('M1');
+        P.Info.Plain.SetValue('N1');
+        P.Close();
+        Assert.AreEqual('[H2,H] hosts [A1,H2]', State(), 'rows');
     end;
 
     [Test]
