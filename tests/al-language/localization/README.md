@@ -5,6 +5,7 @@ Captions in other languages, translation files, language and region settings.
 ## Topics
 
 - `app-xliff/`: app translation files (16 AL files; `XliffSiblingCulture.al` reads the four apps `tests/al-language-xapp-xliff-*`, each with another set of German translation files).
+- `platform-errors/`: the platform error sentences of record functions under another session language (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
