@@ -75,6 +75,17 @@ codeunit 68986 "PERR Sentence Tests"
         Commit();
     end;
 
+    // A server without a subscriber on the table buffers an Insert whose return value is not used and reports the
+    // duplicate key only when the buffer is written. The read writes it, so the error is raised inside this procedure
+    // with or without buffering (CI raised nothing for a bare Insert under asserterror; containers with subscribers did).
+    local procedure InsertThenRead(var Row: Record "PERR Row")
+    var
+        Probe: Record "PERR Row";
+    begin
+        Row.Insert();
+        Probe.FindFirst();
+    end;
+
     local procedure Check(ErrorCode: Text; Sentence: Text; SavedLanguage: Integer)
     var
         ActualCode: Text;
@@ -118,7 +129,7 @@ codeunit 68986 "PERR Sentence Tests"
 
     [Test]
     procedure Record_Insert_DuplicateKey_Language1031_GermanSentence()
-    // CLAIM: under 1031 an Insert onto an existing key raises the German sentence.
+    // CLAIM: under 1031 an Insert onto an existing key raises the German sentence (the read after it writes a buffered insert).
     var
         Row: Record "PERR Row";
         SavedLanguage: Integer;
@@ -128,7 +139,7 @@ codeunit 68986 "PERR Sentence Tests"
         Row.Choice := Row.Choice::Beta;
         SavedLanguage := GlobalLanguage();
         GlobalLanguage(1031);
-        asserterror Row.Insert();
+        asserterror InsertThenRead(Row);
         Check('DB:RecordExists', 'Der Datensatz existiert bereits in der Tabelle PERR Row Cap. Identifizierende Felder und Werte: PERR Code Cap=''A'',PERR Choice Cap=''Beta Cap''', SavedLanguage);
     end;
 
@@ -252,7 +263,7 @@ codeunit 68986 "PERR Sentence Tests"
 
     [Test]
     procedure Record_Insert_DuplicateKey_Language1030_DanishSentence()
-    // CLAIM: under 1030 an Insert onto an existing key raises the Danish sentence.
+    // CLAIM: under 1030 an Insert onto an existing key raises the Danish sentence (the read after it writes a buffered insert).
     var
         Row: Record "PERR Row";
         SavedLanguage: Integer;
@@ -262,7 +273,7 @@ codeunit 68986 "PERR Sentence Tests"
         Row.Choice := Row.Choice::Beta;
         SavedLanguage := GlobalLanguage();
         GlobalLanguage(1030);
-        asserterror Row.Insert();
+        asserterror InsertThenRead(Row);
         Check('DB:RecordExists', 'Recorden i tabellen PERR Row Cap findes allerede. Identifikationsfelter og værdier: PERR Code Cap=''A'',PERR Choice Cap=''Beta Cap''', SavedLanguage);
     end;
 
