@@ -2926,12 +2926,7 @@ codeunit 99456 "DOT RcTimes Tests"
         L.SetAt('OnInitReport language');
         if Report.RunRequestPage(Report::"DOT RcTimes Set") = '' then;
         Obs.Observe('OnInitReport language', L.Take());
-        L.Start(false);
-        L.SetAt('OnOpenPage language');
-        if Report.RunRequestPage(Report::"DOT RcTimes Set") = '' then;
-        Obs.Observe('OnOpenPage language', L.Take());
         Obs.Expect('OnInitReport language', 'OnInitReport, page OnInit, OnOpenPage, page handler, OnClosePage: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
-        Obs.Expect('OnOpenPage language', 'OnInitReport, page OnInit, OnOpenPage, page handler, OnClosePage: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
         Obs.Verify();
     end;
 
@@ -2949,18 +2944,8 @@ codeunit 99456 "DOT RcTimes Tests"
         L.SetAt('OnInitReport en-GB');
         if Report.RunRequestPage(Report::"DOT RcTimes Set") = '' then;
         Obs.Observe('OnInitReport en-GB', L.Take());
-        L.Start(false);
-        L.SetAt('OnOpenPage de-DE');
-        if Report.RunRequestPage(Report::"DOT RcTimes Set") = '' then;
-        Obs.Observe('OnOpenPage de-DE', L.Take());
-        L.Start(false);
-        L.SetAt('OnOpenPage en-GB');
-        if Report.RunRequestPage(Report::"DOT RcTimes Set") = '' then;
-        Obs.Observe('OnOpenPage en-GB', L.Take());
         Obs.Expect('OnInitReport de-DE', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM] | OnOpenPage, page handler, OnClosePage: de-DE [15.01.2023 15:04:05] [15:04]');
         Obs.Expect('OnInitReport en-GB', 'OnInitReport, page OnInit: en-US [1/15/2023 3:04:05 PM] [3:04 PM] | OnOpenPage, page handler, OnClosePage: en-GB [15/01/2023 15:04:05] [15:04]');
-        Obs.Expect('OnOpenPage de-DE', 'OnInitReport, page OnInit, OnOpenPage, page handler, OnClosePage: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
-        Obs.Expect('OnOpenPage en-GB', 'OnInitReport, page OnInit, OnOpenPage, page handler, OnClosePage: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
         Obs.Verify();
     end;
 
@@ -3816,6 +3801,39 @@ codeunit 99456 "DOT RcTimes Tests"
         S.Show();
         Obs.Observe('en-GB', L.Take());
         Obs.Expect('en-GB', 'OnInitReport, page OnInit, handler: en-US [1/15/2023 3:04:05 PM] [3:04 PM] | procedure: en-GB [15/01/2023 15:04:05] [15:04]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageSet')]
+    procedure RcTimes_LanguageSet_RunRequestPage_OnOpenPage()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        L.SetAt('OnOpenPage language');
+        if Report.RunRequestPage(Report::"DOT RcTimes Set") = '' then;
+        Obs.Observe('OnOpenPage language', L.Take());
+        Obs.Expect('OnOpenPage language', 'OnInitReport, page OnInit, OnOpenPage, page handler, OnClosePage: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PageSet')]
+    procedure RcTimes_RegionSet_RunRequestPage_OnOpenPage()
+    var
+        Obs: Codeunit "Probe Observer";
+    begin
+        L.Start(false);
+        L.SetAt('OnOpenPage de-DE');
+        if Report.RunRequestPage(Report::"DOT RcTimes Set") = '' then;
+        Obs.Observe('OnOpenPage de-DE', L.Take());
+        L.Start(false);
+        L.SetAt('OnOpenPage en-GB');
+        if Report.RunRequestPage(Report::"DOT RcTimes Set") = '' then;
+        Obs.Observe('OnOpenPage en-GB', L.Take());
+        Obs.Expect('OnOpenPage de-DE', 'OnInitReport, page OnInit, OnOpenPage, page handler, OnClosePage: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
+        Obs.Expect('OnOpenPage en-GB', 'OnInitReport, page OnInit, OnOpenPage, page handler, OnClosePage: en-US [1/15/2023 3:04:05 PM] [3:04 PM]');
         Obs.Verify();
     end;
 
