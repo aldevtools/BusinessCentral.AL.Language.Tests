@@ -7,7 +7,9 @@
 // control or on its table field, and an Option with a long ordinal answer on a stored row, where a cue shows `999+` for a long Integer;
 // and AsDate of whole numbers.
 // Result: an Integer or an ordinal of more than three characters shows `999+` and a shorter one itself, also 0 and negative ones, whatever
-// the blank properties say. A Decimal shows its decimal places and never `999+`.
+// the blank properties say. A Decimal shows its decimal places and never `999+`. AsDate of an Integer and an Option gives the same in and outside
+// a cuegroup: 0 a blank date, 1 and 2 0001-01-02, 737 to 7304850 a date of half that many days, an even number its closing date; any other
+// number raises DateInvalid.
 // local object: page 70168 shows an Option whose stored ordinal has no member
 page 70168 "TP Cue State Option"
 {

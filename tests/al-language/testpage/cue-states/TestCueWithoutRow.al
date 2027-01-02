@@ -5,7 +5,7 @@
 //
 // Area: what a control in a cuegroup answers on a Card and a List that show no row, because the open found none or a filter of the test
 // left none: after each call a test can make before the read, and for a FlowField, a control of a page extension and a control with
-// BlankZero, BlankNumbers, DecimalPlaces or AutoFormatType. Corpus "LT CTR Cue Typed Reads" has the plain fields without such a call.
+// BlankZero, BlankNumbers, DecimalPlaces or AutoFormatType. Corpus pull request 2898 has the plain fields without such a call.
 // Result: no call changes the answer. Where the open found none, every control holds 0; where a filter took the row, an Integer and a
 // Decimal hold an empty text, also through a FlowField, an extension or a number format, and a Text and a Boolean hold 0. Only
 // clearing the filter brings the row back.

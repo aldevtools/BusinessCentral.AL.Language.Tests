@@ -10,6 +10,7 @@
 // Result: the type and the value alone decide. An Integer and the ordinal of an Option or an Enum show themselves, or `999+` with more
 // than three characters (1000, -100); a BigInteger, a Boolean and every other type show `0`, blank or not. What the control shows, the
 // page extension and the blank properties change nothing, nor does CuegroupLayout = Wide.
+// The controls of the page extension state ApplicationArea = All: without it their tests failed in CI on BC 28 and 29.
 // local object: the field classes, the properties and the extension controls are what is under test
 enum 70247 "TP Cue Kind"
 {
@@ -243,41 +244,41 @@ pageextension 70247 "TP Cue Sources Ext" extends "TP Cue Sources"
         {
             cuegroup(ExtCues)
             {
-                field(ExtIntField; Rec.IntValue) { }
-                field(ExtBigField; Rec.BigValue) { }
-                field(ExtBoolField; Rec.BoolValue) { }
-                field(ExtOptField; Rec.OptValue) { }
-                field(ExtEnumField; Rec.EnumValue) { }
-                field(ExtIntVar; ExtIntVar) { }
-                field(ExtBigVar; ExtBigVar) { }
-                field(ExtBoolVar; ExtBoolVar) { }
-                field(ExtOptVar; ExtOptVar) { }
-                field(ExtEnumVar; ExtEnumVar) { }
-                field(ExtIntFlow; Rec.IntFlow) { }
-                field(ExtBigFlow; Rec.BigFlow) { }
-                field(ExtBoolFlow; Rec.BoolFlow) { }
-                field(ExtOptFlow; Rec.OptFlow) { }
-                field(ExtEnumFlow; Rec.EnumFlow) { }
+                field(ExtIntField; Rec.IntValue) { ApplicationArea = All; }
+                field(ExtBigField; Rec.BigValue) { ApplicationArea = All; }
+                field(ExtBoolField; Rec.BoolValue) { ApplicationArea = All; }
+                field(ExtOptField; Rec.OptValue) { ApplicationArea = All; }
+                field(ExtEnumField; Rec.EnumValue) { ApplicationArea = All; }
+                field(ExtIntVar; ExtIntVar) { ApplicationArea = All; }
+                field(ExtBigVar; ExtBigVar) { ApplicationArea = All; }
+                field(ExtBoolVar; ExtBoolVar) { ApplicationArea = All; }
+                field(ExtOptVar; ExtOptVar) { ApplicationArea = All; }
+                field(ExtEnumVar; ExtEnumVar) { ApplicationArea = All; }
+                field(ExtIntFlow; Rec.IntFlow) { ApplicationArea = All; }
+                field(ExtBigFlow; Rec.BigFlow) { ApplicationArea = All; }
+                field(ExtBoolFlow; Rec.BoolFlow) { ApplicationArea = All; }
+                field(ExtOptFlow; Rec.OptFlow) { ApplicationArea = All; }
+                field(ExtEnumFlow; Rec.EnumFlow) { ApplicationArea = All; }
             }
             cuegroup(ExtWideCues)
             {
                 CuegroupLayout = Wide;
 
-                field(WideExtIntField; Rec.IntValue) { }
-                field(WideExtBigField; Rec.BigValue) { }
-                field(WideExtBoolField; Rec.BoolValue) { }
-                field(WideExtOptField; Rec.OptValue) { }
-                field(WideExtEnumField; Rec.EnumValue) { }
-                field(WideExtIntVar; ExtIntVar) { }
-                field(WideExtBigVar; ExtBigVar) { }
-                field(WideExtBoolVar; ExtBoolVar) { }
-                field(WideExtOptVar; ExtOptVar) { }
-                field(WideExtEnumVar; ExtEnumVar) { }
-                field(WideExtIntFlow; Rec.IntFlow) { }
-                field(WideExtBigFlow; Rec.BigFlow) { }
-                field(WideExtBoolFlow; Rec.BoolFlow) { }
-                field(WideExtOptFlow; Rec.OptFlow) { }
-                field(WideExtEnumFlow; Rec.EnumFlow) { }
+                field(WideExtIntField; Rec.IntValue) { ApplicationArea = All; }
+                field(WideExtBigField; Rec.BigValue) { ApplicationArea = All; }
+                field(WideExtBoolField; Rec.BoolValue) { ApplicationArea = All; }
+                field(WideExtOptField; Rec.OptValue) { ApplicationArea = All; }
+                field(WideExtEnumField; Rec.EnumValue) { ApplicationArea = All; }
+                field(WideExtIntVar; ExtIntVar) { ApplicationArea = All; }
+                field(WideExtBigVar; ExtBigVar) { ApplicationArea = All; }
+                field(WideExtBoolVar; ExtBoolVar) { ApplicationArea = All; }
+                field(WideExtOptVar; ExtOptVar) { ApplicationArea = All; }
+                field(WideExtEnumVar; ExtEnumVar) { ApplicationArea = All; }
+                field(WideExtIntFlow; Rec.IntFlow) { ApplicationArea = All; }
+                field(WideExtBigFlow; Rec.BigFlow) { ApplicationArea = All; }
+                field(WideExtBoolFlow; Rec.BoolFlow) { ApplicationArea = All; }
+                field(WideExtOptFlow; Rec.OptFlow) { ApplicationArea = All; }
+                field(WideExtEnumFlow; Rec.EnumFlow) { ApplicationArea = All; }
             }
         }
     }
