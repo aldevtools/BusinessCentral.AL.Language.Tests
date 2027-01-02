@@ -21,7 +21,8 @@
 //   - a page without a source table and its extension: OnAfterGetCurrRecord by each way to open it, OnBeforeAction and OnAfterAction;
 //     subscribers of OnBeforeActionEvent and OnAfterActionEvent of an action with and without OnAction; the same actions on a page
 //     with a source table;
-//   - a field's OnValidate that FieldRef.Validate or a page's field runs, and a table's OnInsert that RecordRef.Insert runs;
+//   - a field's OnValidate that FieldRef.Validate or a page's field runs, and a table's OnInsert that RecordRef.Insert runs; the subscribers of OnBeforeInsertEvent
+//     and OnAfterInsertEvent and a table extension's OnBeforeInsert behind a RecordRef.Insert;
 //   - a table's OnInsert that a page's or an xmlport's own insert runs, and a codeunit that an action's RunObject runs.
 // Facts (observed on a local BC 28.5 under the classic runner, codeunit 130450): one rule gives every name. BC names the object
 //   one frame below the calling code. A trigger of a page, a report or an xmlport names the page, report or xmlport itself
@@ -7257,6 +7258,140 @@ codeunit 80589 "MCF Missing Caller Facts"
         asserterror Inner.InsertRef();
         Observer.ObserveError('error');
         Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Inner. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_RecordRefInsert_OnBeforeInsertEvent_FromTest()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Row: Record "MCF Row";
+        Ref: RecordRef;
+    begin
+        Initialize();
+
+        Ref.GetTable(Row);
+        State.Set('OnBeforeInsertEvent');
+        ClearLastError();
+        asserterror Ref.Insert(true);
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Row. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_RecordRefInsert_OnBeforeInsertEvent_Helper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Inner: Codeunit "MCF Inner";
+    begin
+        Initialize();
+
+        State.Set('OnBeforeInsertEvent');
+        ClearLastError();
+        asserterror Inner.InsertRef();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Row. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_RecordRefInsert_OnAfterInsertEvent_FromTest()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Row: Record "MCF Row";
+        Ref: RecordRef;
+    begin
+        Initialize();
+
+        Ref.GetTable(Row);
+        State.Set('OnAfterInsertEvent');
+        ClearLastError();
+        asserterror Ref.Insert(true);
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Row. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_RecordRefInsert_OnAfterInsertEvent_Helper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Inner: Codeunit "MCF Inner";
+    begin
+        Initialize();
+
+        State.Set('OnAfterInsertEvent');
+        ClearLastError();
+        asserterror Inner.InsertRef();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Row. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_RecordRefInsert_TableExtension_OnBeforeInsert_FromTest()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Row: Record "MCF Row";
+        Ref: RecordRef;
+    begin
+        Initialize();
+
+        Ref.GetTable(Row);
+        State.Set('extension OnBeforeInsert');
+        ClearLastError();
+        asserterror Ref.Insert(true);
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Missing Caller Facts. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_RecordRefInsert_TableExtension_OnBeforeInsert_Helper()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Inner: Codeunit "MCF Inner";
+    begin
+        Initialize();
+
+        State.Set('extension OnBeforeInsert');
+        ClearLastError();
+        asserterror Inner.InsertRef();
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Inner. An object with that ID does not exist in the current application compiled with emit version n.');
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure MissingCaller_RecordRefInsert_FromTest()
+    var
+        Observer: Codeunit "Probe Observer";
+        State: Codeunit "MCF State";
+        Row: Record "MCF Row";
+        Ref: RecordRef;
+    begin
+        Initialize();
+
+        Ref.GetTable(Row);
+        State.Set('table OnInsert');
+        ClearLastError();
+        asserterror Ref.Insert(true);
+        Observer.ObserveError('error');
+        Observer.Expect('error|text', 'You tried to invoke the CodeUnit object with the ID 99999999 from the object MCF Missing Caller Facts. An object with that ID does not exist in the current application compiled with emit version n.');
         Observer.Expect('error|code', 'AL:MetadataNotFound');
         Observer.Verify();
     end;
