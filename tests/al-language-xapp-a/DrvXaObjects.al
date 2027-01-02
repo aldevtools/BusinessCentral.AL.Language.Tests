@@ -1,7 +1,7 @@
 // Tables of cross-app fixture A for the DeleteAll(true) row probe (al-runner issue 10441): "LT DRV XApp Row" (93978), whose own
 // OnDelete logs Rec as each DeleteAll(true) row's trigger sees it and then changes Rec's view by the row's Mode, and
 // "LT DRV XApp Log" (93979), the log those triggers write (a table: this app cannot reach the test app's log codeunit).
-// Test: tests/al-language/record/crud/DeleteAllRowViewTests.al (codeunit 62856), the cells "a table of another app".
+// Test: tests/al-language/datatypes/record/deleteall/DeleteAllRowViewTests.al (codeunit 62856), the cells "a table of another app".
 // local object: the OnDelete trigger of a table that another app owns is under test, run by a DeleteAll(true) of the test app.
 
 table 93978 "LT DRV XApp Row"

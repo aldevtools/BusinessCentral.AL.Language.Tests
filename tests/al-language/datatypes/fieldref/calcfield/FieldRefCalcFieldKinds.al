@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own tables 79006 "LT FCK Row" and 79007 "LT FCK Child", test codeunit 79008
 // Probe: al-runner issue 8001, item 8. FieldRef.CalcField() of a field that is not a FlowField: which text and code BC raises for each
 //   field kind. "LT AS FieldRef CalcField"/CodeField_CalcField (LTASFieldRefCalcField.Codeunit.al) pins a Code field, and
-//   CalcField_Errors_NonFlowField (recordref-fieldref/recordref/RfTFieldFilters.al) an Integer field and an Integer FlowFilter. This
+//   CalcField_Errors_NonFlowField (datatypes/recordref/field/RfTFieldFilters.al) an Integer field and an Integer FlowFilter. This
 //   file adds the other kinds, a key field and a Date FlowFilter, a Record.CalcFields twin of the Decimal cell, and a FlowField
 //   control; its Integer cell repeats the RfTFieldFilters shape on this file's table, so all kinds are read on one table.
 // MEASURED in run 50664933794, the same on BC 27.5, 28.5 and 29.0, as predicted: every non-FlowField cell raises "The <field> field in the LT FCK Row table must be a FlowField.", code
