@@ -10,7 +10,7 @@
 //   - Captions_*: FieldCaption of a field with a Caption, Format and RecordRef OptionCaption of an Option field, under GlobalLanguage;
 //   - Report_*: a Label that is a report column, and the labels entry of the report, both from the XML of Report.SaveAs: r*/s* with
 //     CurrReport.Language set in OnAfterGetRecord (GlobalLanguage 1033), g*/h* with GlobalLanguage set and CurrReport.Language 1033.
-//   - <reader>_Read_OwnFiles*, *NeutralFile*, *AnotherApp*, *EnglishFile*: the app tests/al-language-xapp-xliff-order (objects 65194-65198) with
+//   - <reader>_Read_OwnFiles*, *NeutralFile*, *AnotherApp*, *EnglishFile*, *SameFilesAndUnits and Evaluate_Enum_*: the app tests/al-language-xapp-xliff-order (objects 65194-65199) with
 //     units in up to seven files: the order of the files of one app, and which units count. The texts of the cases are in its XoFixture.al.
 //     Languages: 3079, 1031 and 2055 (de-AT and de-DE file), 1043 and 2067 (nl and nl-NL), 1036 (fr-FR, written for another app), 1040
 //     (it-IT without `original`), 1033 (en-US) and 1030 (no file).
@@ -783,6 +783,332 @@ codeunit 69976 "LT XS Sibling Tests"
         GlobalLanguage(1033);
         Observer.Expect('1033', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
         Observer.Expect('1030', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    local procedure OptionCaptionsXo() Result: Text
+    var
+        Row: Record "LT XO Row";
+    begin
+        Result := 'All=' + SelectStr(1, Format(Row.OptAll)) + '|' +
+            'Main=' + SelectStr(1, Format(Row.OptMain)) + '|' +
+            'English=' + SelectStr(1, Format(Row.OptEnglish)) + '|' +
+            'None=' + SelectStr(1, Format(Row.OptNone)) + '|' +
+            'Old=' + SelectStr(1, Format(Row.OptOld)) + '|' +
+            'NoAttr=' + SelectStr(1, Format(Row.OptNoAttr)) + '|' +
+            'No=' + SelectStr(1, Format(Row.OptNo)) + '|' +
+            'OldOnly=' + SelectStr(1, Format(Row.OptOldOnly)) + '|' +
+            'OldEnglish=' + SelectStr(1, Format(Row.OptOldEnglish)) + '|';
+    end;
+
+    local procedure ControlCaptionsXo() Result: Text
+    var
+        Card: TestPage "LT XO Card";
+    begin
+        Card.OpenView();
+        Result := 'All=' + Card.All.Caption + '|' +
+            'Main=' + Card.Main.Caption + '|' +
+            'English=' + Card.English.Caption + '|' +
+            'None=' + Card."None".Caption + '|' +
+            'Old=' + Card.Old.Caption + '|' +
+            'NoAttr=' + Card.NoAttr.Caption + '|' +
+            'No=' + Card.No.Caption + '|' +
+            'OldOnly=' + Card.OldOnly.Caption + '|' +
+            'OldEnglish=' + Card.OldEnglish.Caption + '|';
+        Card.Close();
+    end;
+
+    local procedure ColumnCaptionsXo() Result: Text
+    var
+        Columns: Query "LT XO Columns";
+    begin
+        Result := 'All=' + Columns.ColumnCaption(ColAll) + '|' +
+            'Main=' + Columns.ColumnCaption(ColMain) + '|' +
+            'English=' + Columns.ColumnCaption(ColEnglish) + '|' +
+            'None=' + Columns.ColumnCaption(ColNone) + '|' +
+            'Old=' + Columns.ColumnCaption(ColOld) + '|' +
+            'NoAttr=' + Columns.ColumnCaption(ColNoAttr) + '|' +
+            'No=' + Columns.ColumnCaption(ColNo) + '|' +
+            'OldOnly=' + Columns.ColumnCaption(ColOldOnly) + '|' +
+            'OldEnglish=' + Columns.ColumnCaption(ColOldEnglish) + '|';
+    end;
+
+    local procedure TableCaptionsXo() Result: Text
+    var
+        MainRow: Record "LT XO Main";
+        EnglishRow: Record "LT XO English";
+        OldRow: Record "LT XO Old";
+    begin
+        Result := 'Main=' + MainRow.TableCaption() + '|' +
+            'English=' + EnglishRow.TableCaption() + '|' +
+            'Old=' + OldRow.TableCaption() + '|';
+    end;
+
+    local procedure RecordRefCaptionsXo(): Text
+    begin
+        exit('Main=' + RecordRefCaptionXo(Database::"LT XO Main") + '|English=' + RecordRefCaptionXo(Database::"LT XO English") + '|Old=' + RecordRefCaptionXo(Database::"LT XO Old") + '|');
+    end;
+
+    local procedure RecordRefCaptionXo(TableNo: Integer): Text
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.Open(TableNo);
+        exit(RecRef.Caption());
+    end;
+
+    local procedure PageCaptionsXo() Result: Text
+    var
+        MainPage: TestPage "LT XO Main";
+        EnglishPage: TestPage "LT XO English";
+        OldPage: TestPage "LT XO Old";
+    begin
+        MainPage.OpenView();
+        EnglishPage.OpenView();
+        OldPage.OpenView();
+        Result := 'Main=' + MainPage.Caption + '|' +
+            'English=' + EnglishPage.Caption + '|' +
+            'Old=' + OldPage.Caption + '|';
+    end;
+
+    [Test]
+    procedure OptionFormat_Read_SameFilesAndUnits()
+    // CLAIM: Format of an Option field takes its text from the same file and by the same rule for its unit as FieldCaption, in nine languages
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(3079);
+        Observer.Observe('3079', OptionCaptionsXo());
+        GlobalLanguage(1031);
+        Observer.Observe('1031', OptionCaptionsXo());
+        GlobalLanguage(2055);
+        Observer.Observe('2055', OptionCaptionsXo());
+        GlobalLanguage(1043);
+        Observer.Observe('1043', OptionCaptionsXo());
+        GlobalLanguage(2067);
+        Observer.Observe('2067', OptionCaptionsXo());
+        GlobalLanguage(1036);
+        Observer.Observe('1036', OptionCaptionsXo());
+        GlobalLanguage(1040);
+        Observer.Observe('1040', OptionCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Observe('1033', OptionCaptionsXo());
+        GlobalLanguage(1030);
+        Observer.Observe('1030', OptionCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('3079', 'All=de-AT All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1031', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2055', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1043', 'All=nl All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2067', 'All=nl All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1036', 'All=fr-FR All|Main=fr-FR Main|English=en-US English|None=Source None|Old=fr-FR Old|NoAttr=fr-FR NoAttr|No=fr-FR No|OldOnly=fr-FR OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1040', 'All=it-IT All|Main=it-IT Main|English=en-US English|None=Source None|Old=it-IT Old|NoAttr=it-IT NoAttr|No=it-IT No|OldOnly=it-IT OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1033', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1030', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ControlCaption_Read_SameFilesAndUnits()
+    // CLAIM: Caption of a TestPage control takes its text from the same file and by the same rule for its unit as FieldCaption, in nine languages
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(3079);
+        Observer.Observe('3079', ControlCaptionsXo());
+        GlobalLanguage(1031);
+        Observer.Observe('1031', ControlCaptionsXo());
+        GlobalLanguage(2055);
+        Observer.Observe('2055', ControlCaptionsXo());
+        GlobalLanguage(1043);
+        Observer.Observe('1043', ControlCaptionsXo());
+        GlobalLanguage(2067);
+        Observer.Observe('2067', ControlCaptionsXo());
+        GlobalLanguage(1036);
+        Observer.Observe('1036', ControlCaptionsXo());
+        GlobalLanguage(1040);
+        Observer.Observe('1040', ControlCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Observe('1033', ControlCaptionsXo());
+        GlobalLanguage(1030);
+        Observer.Observe('1030', ControlCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('3079', 'All=de-AT All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1031', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2055', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1043', 'All=nl All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2067', 'All=nl All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1036', 'All=fr-FR All|Main=fr-FR Main|English=en-US English|None=Source None|Old=fr-FR Old|NoAttr=fr-FR NoAttr|No=fr-FR No|OldOnly=fr-FR OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1040', 'All=it-IT All|Main=it-IT Main|English=en-US English|None=Source None|Old=it-IT Old|NoAttr=it-IT NoAttr|No=it-IT No|OldOnly=it-IT OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1033', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1030', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ColumnCaption_Read_SameFilesAndUnits()
+    // CLAIM: ColumnCaption of a Query column over a field takes its text from the same file and by the same rule for its unit as FieldCaption, in nine languages
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(3079);
+        Observer.Observe('3079', ColumnCaptionsXo());
+        GlobalLanguage(1031);
+        Observer.Observe('1031', ColumnCaptionsXo());
+        GlobalLanguage(2055);
+        Observer.Observe('2055', ColumnCaptionsXo());
+        GlobalLanguage(1043);
+        Observer.Observe('1043', ColumnCaptionsXo());
+        GlobalLanguage(2067);
+        Observer.Observe('2067', ColumnCaptionsXo());
+        GlobalLanguage(1036);
+        Observer.Observe('1036', ColumnCaptionsXo());
+        GlobalLanguage(1040);
+        Observer.Observe('1040', ColumnCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Observe('1033', ColumnCaptionsXo());
+        GlobalLanguage(1030);
+        Observer.Observe('1030', ColumnCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('3079', 'All=de-AT All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1031', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2055', 'All=de-DE All|Main=de-DE Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1043', 'All=nl All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('2067', 'All=nl All|Main=nl-NL Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1036', 'All=fr-FR All|Main=fr-FR Main|English=en-US English|None=Source None|Old=fr-FR Old|NoAttr=fr-FR NoAttr|No=fr-FR No|OldOnly=fr-FR OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1040', 'All=it-IT All|Main=it-IT Main|English=en-US English|None=Source None|Old=it-IT Old|NoAttr=it-IT NoAttr|No=it-IT No|OldOnly=it-IT OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1033', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Expect('1030', 'All=en-US All|Main=en-US Main|English=en-US English|None=Source None|Old=en-US Old|NoAttr=en-US NoAttr|No=en-US No|OldOnly=Source OldOnly|OldEnglish=Source OldEnglish|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableCaption_Read_SameFilesAndUnits()
+    // CLAIM: TableCaption takes its text from the same file and by the same rule for its unit as FieldCaption, in nine languages
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(3079);
+        Observer.Observe('3079', TableCaptionsXo());
+        GlobalLanguage(1031);
+        Observer.Observe('1031', TableCaptionsXo());
+        GlobalLanguage(2055);
+        Observer.Observe('2055', TableCaptionsXo());
+        GlobalLanguage(1043);
+        Observer.Observe('1043', TableCaptionsXo());
+        GlobalLanguage(2067);
+        Observer.Observe('2067', TableCaptionsXo());
+        GlobalLanguage(1036);
+        Observer.Observe('1036', TableCaptionsXo());
+        GlobalLanguage(1040);
+        Observer.Observe('1040', TableCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Observe('1033', TableCaptionsXo());
+        GlobalLanguage(1030);
+        Observer.Observe('1030', TableCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('3079', 'Main=de-DE Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1031', 'Main=de-DE Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('2055', 'Main=de-DE Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1043', 'Main=nl-NL Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('2067', 'Main=nl-NL Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1036', 'Main=fr-FR Main|English=en-US English|Old=fr-FR Old|');
+        Observer.Expect('1040', 'Main=it-IT Main|English=en-US English|Old=it-IT Old|');
+        Observer.Expect('1033', 'Main=en-US Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1030', 'Main=en-US Main|English=en-US English|Old=en-US Old|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRefCaption_Read_SameFilesAndUnits()
+    // CLAIM: RecordRef.Caption takes its text from the same file and by the same rule for its unit as FieldCaption, in nine languages
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(3079);
+        Observer.Observe('3079', RecordRefCaptionsXo());
+        GlobalLanguage(1031);
+        Observer.Observe('1031', RecordRefCaptionsXo());
+        GlobalLanguage(2055);
+        Observer.Observe('2055', RecordRefCaptionsXo());
+        GlobalLanguage(1043);
+        Observer.Observe('1043', RecordRefCaptionsXo());
+        GlobalLanguage(2067);
+        Observer.Observe('2067', RecordRefCaptionsXo());
+        GlobalLanguage(1036);
+        Observer.Observe('1036', RecordRefCaptionsXo());
+        GlobalLanguage(1040);
+        Observer.Observe('1040', RecordRefCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Observe('1033', RecordRefCaptionsXo());
+        GlobalLanguage(1030);
+        Observer.Observe('1030', RecordRefCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('3079', 'Main=de-DE Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1031', 'Main=de-DE Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('2055', 'Main=de-DE Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1043', 'Main=nl-NL Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('2067', 'Main=nl-NL Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1036', 'Main=fr-FR Main|English=en-US English|Old=fr-FR Old|');
+        Observer.Expect('1040', 'Main=it-IT Main|English=en-US English|Old=it-IT Old|');
+        Observer.Expect('1033', 'Main=en-US Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1030', 'Main=en-US Main|English=en-US English|Old=en-US Old|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure PageCaption_Read_SameFilesAndUnits()
+    // CLAIM: Caption of a TestPage takes its text from the same file and by the same rule for its unit as FieldCaption, in nine languages
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        GlobalLanguage(3079);
+        Observer.Observe('3079', PageCaptionsXo());
+        GlobalLanguage(1031);
+        Observer.Observe('1031', PageCaptionsXo());
+        GlobalLanguage(2055);
+        Observer.Observe('2055', PageCaptionsXo());
+        GlobalLanguage(1043);
+        Observer.Observe('1043', PageCaptionsXo());
+        GlobalLanguage(2067);
+        Observer.Observe('2067', PageCaptionsXo());
+        GlobalLanguage(1036);
+        Observer.Observe('1036', PageCaptionsXo());
+        GlobalLanguage(1040);
+        Observer.Observe('1040', PageCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Observe('1033', PageCaptionsXo());
+        GlobalLanguage(1030);
+        Observer.Observe('1030', PageCaptionsXo());
+        GlobalLanguage(1033);
+        Observer.Expect('3079', 'Main=de-DE Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1031', 'Main=de-DE Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('2055', 'Main=de-DE Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1043', 'Main=nl-NL Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('2067', 'Main=nl-NL Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1036', 'Main=fr-FR Main|English=en-US English|Old=fr-FR Old|');
+        Observer.Expect('1040', 'Main=it-IT Main|English=en-US English|Old=it-IT Old|');
+        Observer.Expect('1033', 'Main=en-US Main|English=en-US English|Old=en-US Old|');
+        Observer.Expect('1030', 'Main=en-US Main|English=en-US English|Old=en-US Old|');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Evaluate_Enum_CaptionInForceOnly()
+    // CLAIM: Evaluate into an Enum takes the caption of the file that Format reads (nl-NL file of a language without a neutral unit, en-US file in Danish) and not the source caption that it replaces
+    var
+        Observer: Codeunit "Probe Observer";
+        Kind: Enum "LT XO Kind";
+    begin
+        GlobalLanguage(2067);
+        Observer.Observe('nl', Format(Evaluate(Kind, 'nl-NL Main'), 0, 9) + Format(Evaluate(Kind, 'Source Main'), 0, 9));
+        GlobalLanguage(1030);
+        Observer.Observe('da', Format(Evaluate(Kind, 'en-US English'), 0, 9) + Format(Evaluate(Kind, 'Source English'), 0, 9));
+        GlobalLanguage(1033);
+        Observer.Observe('en', Format(Evaluate(Kind, 'en-US English'), 0, 9) + Format(Evaluate(Kind, 'Source English'), 0, 9));
+        Observer.Expect('nl', 'truefalse');
+        Observer.Expect('da', 'truefalse');
+        Observer.Expect('en', 'truefalse');
         Observer.Verify();
     end;
 }
