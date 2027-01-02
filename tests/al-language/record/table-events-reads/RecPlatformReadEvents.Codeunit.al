@@ -511,6 +511,7 @@ codeunit 69966 "REC Platform Read Ev Tests"
         Rows: Integer;
     begin
         Initialize();
+        InsertOwnLink();
         BindSubscription(Events);
 
         Rec.SetRange(Description, Marker());
@@ -527,6 +528,7 @@ codeunit 69966 "REC Platform Read Ev Tests"
         WriteRecordLink();
         Observer.Observe('write events', Events.Log());
         UnbindSubscription(Events);
+        DeleteOwnLinks();
 
         Observer.Expect('found', 'false 1 true true true 1 true');
         Observer.Expect('read events', '');
@@ -547,6 +549,7 @@ codeunit 69966 "REC Platform Read Ev Tests"
         Rows: Integer;
     begin
         Initialize();
+        InsertOwnLink();
         BindSubscription(Events);
 
         Rec.SetRange(Description, Marker());
@@ -568,6 +571,7 @@ codeunit 69966 "REC Platform Read Ev Tests"
         WriteRecordLink();
         Observer.Observe('write events', Events.Log());
         UnbindSubscription(Events);
+        DeleteOwnLinks();
 
         Observer.Expect('found', 'false 1 true true true 1 true');
         Observer.Expect('read events', '');
@@ -576,17 +580,27 @@ codeunit 69966 "REC Platform Read Ev Tests"
     end;
 
     local procedure Initialize()
+    begin
+        DeleteOwnLinks();
+    end;
+
+    // The row the Record Link reads find; the test that inserts it deletes it again, so that no later test sees it.
+    local procedure InsertOwnLink()
+    var
+        Link: Record "Record Link";
+    begin
+        Link."Link ID" := 0;
+        Link.Description := Marker();
+        Link.URL1 := 'https://example.invalid';
+        Link.Insert();
+    end;
+
+    local procedure DeleteOwnLinks()
     var
         Link: Record "Record Link";
     begin
         Link.SetRange(Description, Marker());
         Link.DeleteAll();
-        Link.Reset();
-        Link.Init();
-        Link."Link ID" := 0;
-        Link.Description := Marker();
-        Link.URL1 := 'https://example.invalid';
-        Link.Insert();
     end;
 
     local procedure Marker(): Text[250]
