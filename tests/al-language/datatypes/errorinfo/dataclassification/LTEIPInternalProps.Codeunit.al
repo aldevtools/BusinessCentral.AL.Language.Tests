@@ -1574,7 +1574,7 @@ codeunit 77480 "LT EIP Internal Props"
             Where := '';
             if (Values.Get(Path) > 1) and (Seen.Get(Value) <= 20) then
                 Where := ' (in:' + SeenIn.Get(Value) + ')';
-            Observer.Observe(Path, Format(Seen.Get(Value)) + ' x ' + CopyStr(Value, StrPos(Value, ': ') + 2) + Where);
+            Observer.Observe(Value.Split(': ').Get(1), Format(Seen.Get(Value)) + ' x ' + CopyStr(Value, StrPos(Value, ': ') + 2) + Where);
         end;
     end;
 
