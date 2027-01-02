@@ -43,7 +43,7 @@ codeunit 65194 "LT XO Labels"
 }
 
 // local object: field captions with a unit in this app's translation files
-table 65195 "LT XO Row"
+table 65197 "LT XO Row"
 {
     TableType = Temporary;
 
