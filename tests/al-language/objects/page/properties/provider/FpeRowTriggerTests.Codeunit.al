@@ -49,6 +49,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Both_0Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_0Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_0Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Both_1Rows_UpdTrue()
     // CLAIM: observation.
     var
@@ -77,6 +98,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Both_1Rows_UpdTrue_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_1Rows_UpdTrue_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_1Rows_UpdTrue_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -111,6 +153,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Both_1Rows_DeleteUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_1Rows_DeleteUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_1Rows_DeleteUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Both_1Rows_FilterUpdFalse()
     // CLAIM: observation.
     var
@@ -139,6 +202,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Both_1Rows_FilterUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_1Rows_FilterUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_1Rows_FilterUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -173,6 +257,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Both_2Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_2Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_2Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Both_2Rows_UpdTrue()
     // CLAIM: observation.
     var
@@ -201,6 +306,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Both_2Rows_UpdTrue_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_2Rows_UpdTrue_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_2Rows_UpdTrue_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -235,6 +361,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Both_2Rows_HideUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_2Rows_HideUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_2Rows_HideUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Both_2Rows_HideUpdTrue()
     // CLAIM: observation.
     var
@@ -263,6 +410,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Both_2Rows_HideUpdTrue_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_2Rows_HideUpdTrue_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_2Rows_HideUpdTrue_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -297,6 +465,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Both_2Rows_DeleteUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_2Rows_DeleteUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_2Rows_DeleteUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Both_4Rows_UpdFalse()
     // CLAIM: observation.
     var
@@ -325,6 +514,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Both_4Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_4Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_4Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -359,6 +569,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Both_4Rows_HideUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_4Rows_HideUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_4Rows_HideUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Both_6Rows_UpdFalse()
     // CLAIM: observation.
     var
@@ -387,6 +618,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Both_6Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_6Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_6Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -421,6 +673,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Both_6Rows_HideUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_6Rows_HideUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_6Rows_HideUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Doc_1Rows_UpdFalse()
     // CLAIM: observation.
     var
@@ -452,6 +725,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Doc_1Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Doc_1Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Doc_1Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Doc_1Rows_HideUpdFalse()
     // CLAIM: observation.
     var
@@ -480,6 +774,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_1Rows_HideUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Doc_1Rows_HideUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Doc_1Rows_HideUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -517,6 +832,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Doc_1Rows_HideUpdFalseShowUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Doc_1Rows_HideUpdFalseShowUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Doc_1Rows_HideUpdFalseShowUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Doc_2Rows_UpdFalse()
     // CLAIM: observation.
     var
@@ -545,6 +881,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Doc_2Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Doc_2Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Doc_2Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -579,6 +936,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure RowOnly_1Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RowOnly_1Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RowOnly_1Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure RowOnly_1Rows_HideUpdFalse()
     // CLAIM: observation.
     var
@@ -607,6 +985,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure RowOnly_1Rows_HideUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RowOnly_1Rows_HideUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RowOnly_1Rows_HideUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -644,6 +1043,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure RowOnly_1Rows_HideUpdFalseShowUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RowOnly_1Rows_HideUpdFalseShowUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RowOnly_1Rows_HideUpdFalseShowUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure RowOnly_2Rows_UpdFalse()
     // CLAIM: observation.
     var
@@ -672,6 +1092,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure RowOnly_2Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RowOnly_2Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure RowOnly_2Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -706,6 +1147,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure CurrOnly_1Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure CurrOnly_1Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure CurrOnly_1Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure CurrOnly_1Rows_HideUpdFalse()
     // CLAIM: observation.
     var
@@ -734,6 +1196,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure CurrOnly_1Rows_HideUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure CurrOnly_1Rows_HideUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure CurrOnly_1Rows_HideUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -771,6 +1254,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure CurrOnly_1Rows_HideUpdFalseShowUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure CurrOnly_1Rows_HideUpdFalseShowUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure CurrOnly_1Rows_HideUpdFalseShowUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure CurrOnly_2Rows_UpdFalse()
     // CLAIM: observation.
     var
@@ -799,6 +1303,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure CurrOnly_2Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure CurrOnly_2Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure CurrOnly_2Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -833,6 +1358,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure NoFind_1Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure NoFind_1Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure NoFind_1Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure NoFind_1Rows_DeleteUpdFalse()
     // CLAIM: observation.
     var
@@ -861,6 +1407,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoFind_1Rows_DeleteUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure NoFind_1Rows_DeleteUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure NoFind_1Rows_DeleteUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -895,6 +1462,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure NoFind_2Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure NoFind_2Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure NoFind_2Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Stored_1Rows_UpdFalse()
     // CLAIM: observation.
     var
@@ -926,6 +1514,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Stored_1Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Stored_1Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Stored_1Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Stored_1Rows_DeleteUpdFalse()
     // CLAIM: observation.
     var
@@ -936,8 +1545,7 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.OpenEdit();
         Observer.Observe('open', Log.Take());
         Observer.Observe('openbox', Format(Page.Details.Shown.Visible(), 0, 9) + ' ' + Log.Take());
-        if not TrySet_DeleteUpdFalse_StoredCard(Page) then
-            Observer.ObserveError('set0');
+        Page.DeleteUpdFalse.SetValue(true);
         Observer.Observe('set0', Log.Take());
         Shown := false;
         if not TryVisible_StoredCard(Page, Shown) then
@@ -954,6 +1562,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Stored_1Rows_DeleteUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Stored_1Rows_DeleteUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Stored_1Rows_DeleteUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -988,6 +1617,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Stored_2Rows_UpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Stored_2Rows_UpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Stored_2Rows_UpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure NoFind_1Rows_FilterUpdFalse()
     // CLAIM: observation.
     var
@@ -1016,6 +1666,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure NoFind_1Rows_FilterUpdFalse_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure NoFind_1Rows_FilterUpdFalse_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure NoFind_1Rows_FilterUpdFalse_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     [Test]
@@ -1051,6 +1722,27 @@ codeunit 68281 "FPE Row Trigger Tests"
     end;
 
     [Test]
+    procedure Both_1Rows_HideUpdFalse_AssignsBlank_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_1Rows_HideUpdFalse_AssignsBlank_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_1Rows_HideUpdFalse_AssignsBlank_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
     procedure Both_1Rows_HideUpdFalse_UpdatesBlank()
     // CLAIM: observation.
     var
@@ -1080,6 +1772,27 @@ codeunit 68281 "FPE Row Trigger Tests"
         Page.Close();
         Observer.Observe('close', Log.Take());
         Observer.Finish();
+    end;
+
+    [Test]
+    procedure Both_1Rows_HideUpdFalse_UpdatesBlank_More1()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_1Rows_HideUpdFalse_UpdatesBlank_More2()
+    // CLAIM: observation.
+    begin
+        Observer.More();
+    end;
+
+    [Test]
+    procedure Both_1Rows_HideUpdFalse_UpdatesBlank_More3()
+    // CLAIM: observation.
+    begin
+        Observer.More();
     end;
 
     local procedure Initialize(Rows: Integer)
