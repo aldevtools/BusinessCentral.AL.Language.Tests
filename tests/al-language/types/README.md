@@ -4,6 +4,7 @@ The simple data types: Date, Time, DateTime, Duration, Decimal, Integer, BigInte
 
 ## Topics
 
+- `../datatypes/action/data-type/`: Action values, their numbers, conversions and formats (1 AL file).
 - (area folder itself): 145 AL files that are about the area as a whole or were not given a topic yet.
 - `../language/variables/arrays/`, `../datatypes/system/clear/`: arrays (5 AL files).
 - `../objects/table/properties/captionclass/`: CaptionClass and language change events (1 AL file).
@@ -15,6 +16,7 @@ The simple data types: Date, Time, DateTime, Duration, Decimal, Integer, BigInte
 - `../datatypes/guid/data-type/`, `../language/operators/general/`: Guid (4 AL files).
 - `operators-expressions/`: operators, precedence, ternary, implicit conversions (34 AL files).
 - `operators-expressions/div-mod-result-type/`: the result type of `div` and `mod` per operand pair and operand source (local, field, parameter, global, call result, array element), zero divisors, typed sinks, a Decimal or a Variant as the argument of an Integer parameter of a builtin, and Format of a quotient (127 AL files).
+- `../datatypes/option/platform-options/`: format strings, white space and numbers of the platform option types (1 AL file).
 - `../objects/page/properties/styleexpr/`: PageStyle (1 AL file).
 - `text-code-char/`: Text, Code, Char, Byte, Label and SecretText as values (16 AL files).
 - `variant/`: Variant and its Is* tests (40 AL files).

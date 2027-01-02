@@ -2985,3 +2985,5 @@ stem	area
 6540-copyarray-integer-from-text	collections
 6541-copyarray-integer-from-variant	collections
 6542-array-param-other-element-type	collections
+6543-action-hidden-members	types
+6544-action-conversions	types
