@@ -691,4 +691,67 @@ codeunit 97357 "LRL Pad Tests"
         Observer.Expect('log', 'err=The built-in action = OK is not found on the page. code=TestActionNotFound;qcp LookupCancel no=;');
         Observer.Verify();
     end;
+
+    local procedure Initialize()
+    begin
+        Seed(1);
+    end;
+
+    // The row leaves the view through another record variable, not through the page (al-runner issue 10011, the reporter's own test).
+    local procedure CloseByOtherVariableAndOk(var TP: TestPage "LRL Pad List")
+    var
+        Other: Record "LRL Pad";
+    begin
+        Other.Get('P1');
+        Other.Closed := true;
+        Other.Modify();
+        TP.OK().Invoke();
+        Log.Add('invoked');
+    end;
+
+    [ModalPageHandler]
+    procedure OtherVariableHandler(var TP: TestPage "LRL Pad List")
+    begin
+        CloseByOtherVariableAndOk(TP);
+    end;
+
+    [Test]
+    [HandlerFunctions('OtherVariableHandler')]
+    procedure OtherVar_FilteredMarked_CloseOnlyRow()
+    // CLAIM: another variable closes the only row of a filtered, marked-only lookup while it is open: OK is found, RunModal returns LookupOK and
+    // the view is empty afterwards. With a page action instead, OK is not found (Static_FilteredMarked_CloseOnlyRow).
+    var
+        Pad: Record "LRL Pad";
+    begin
+        Initialize();
+        View(Pad, true, true);
+        Report(Pad, Page.RunModal(Page::"LRL Pad List", Pad));
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('rec', 'no=[P1] closed=No filter=[No] marked=Yes mark=Yes');
+        Observer.Expect('empty count', 'Yes 0');
+        Observer.Expect('stored', 'P1=Yes ');
+        Observer.Expect('log', 'qcp LookupOK no=P1;invoked;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('OtherVariableHandler')]
+    procedure OtherVar_MarkedByKey_CloseOnlyRow()
+    // CLAIM: as OtherVar_FilteredMarked_CloseOnlyRow when the row was marked after an assignment to the key field, without a Get.
+    var
+        Pad: Record "LRL Pad";
+    begin
+        Initialize();
+        Pad."No." := 'P1';
+        Pad.Mark(true);
+        Pad.SetRange(Closed, false);
+        Pad.MarkedOnly(true);
+        Report(Pad, Page.RunModal(Page::"LRL Pad List", Pad));
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('rec', 'no=[P1] closed=No filter=[No] marked=Yes mark=Yes');
+        Observer.Expect('empty count', 'Yes 0');
+        Observer.Expect('stored', 'P1=Yes ');
+        Observer.Expect('log', 'qcp LookupOK no=P1;invoked;');
+        Observer.Verify();
+    end;
 }
