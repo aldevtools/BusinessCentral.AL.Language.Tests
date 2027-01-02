@@ -7,7 +7,8 @@
 // Cells: a host whose OnAfterGetRecord fills the part and a host with a SubPageLink; row counts 3 to 0, 0 to 2, 3 to 2,
 //   3 to 25, 25 to 2, 25 to 30, and a lookup instead of SetValue.
 // Not measured: CurrPage.Update, a stored part, a part with other read triggers, a host that is not a Card, a fill from an
-//   action, a part standing on another row than the first when it is filled, a fill that leaves the rows as they were.
+//   action, a part standing on another row than the first when it is filled, a fill that leaves the rows as they were, a host with both an
+//   OnAfterGetRecord and a SubPageLink at these counts, a read of the part between two fills of one test.
 
 table 67940 "PAG RN Header"
 {
@@ -406,6 +407,7 @@ codeunit 67944 "PAG RN Tests"
         Initialize();
         Card.OpenEdit();
         Card.RowCount.Lookup();
+        Observer.Observe('count', Card.RowCount.Value());
         if not TryRowsRead(Card) then
             Observer.ObserveError('error');
         Observer.Finish();
@@ -419,6 +421,7 @@ codeunit 67944 "PAG RN Tests"
         Initialize();
         Card.OpenEdit();
         Card.RowCount.Lookup();
+        Observer.Observe('count', Card.RowCount.Value());
         if not TryRowsLinked(Card) then
             Observer.ObserveError('error');
         Observer.Finish();
@@ -432,6 +435,7 @@ codeunit 67944 "PAG RN Tests"
         Initialize();
         Card.OpenEdit();
         Card.RowCount.Lookup();
+        Observer.Observe('count', Card.RowCount.Value());
         if not TryRowsNone(Card) then
             Observer.ObserveError('error');
         Observer.Finish();
