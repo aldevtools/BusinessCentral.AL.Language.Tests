@@ -2,13 +2,13 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 67940..67944
 // local object: a ListPart on a temporary table and the host page shapes over it are what is under test.
-// Probe, measured the same on BC 27.5, 28.5 and 29.0 (follow-up of PartRefillByHostValidate.al; al-runner issue 13065): a Card host's control over a page variable fills the
+// Probe, measured the same on BC 27.5, 28.5 and 29.0 (follow-up of PartRefillByHostValidate.al in pull request 3349; al-runner issue 13065): a Card host's control over a page variable fills the
 //   temporary rows of its ListPart again with another number of rows. Which rows does the part show next?
 // Cells: a host whose OnAfterGetRecord fills the part and a host with a SubPageLink; row counts 3 to 0, 0 to 2, 3 to 2,
 //   3 to 25, 25 to 2, 25 to 30, and a lookup instead of SetValue.
 // Not measured: CurrPage.Update, a stored part, a part with other read triggers, a host that is not a Card, a fill from an
 //   action, a part standing on another row than the first when it is filled, a fill that leaves the rows as they were, a host with both an
-//   OnAfterGetRecord and a SubPageLink at these counts, a read of the part between two fills of one test.
+//   OnAfterGetRecord and a SubPageLink, or with neither, at these counts, a read of the part between two fills of one test.
 
 table 67940 "PAG RN Header"
 {
@@ -254,7 +254,7 @@ codeunit 67944 "PAG RN Tests"
 
     [Test]
     procedure Read_NoneThenTwoRows_ShowsTwo()
-    // CLAIM: after SetValue on a host that fills the part in OnAfterGetRecord, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
+    // CLAIM: filled with no rows and then with 2, after SetValue on a host that fills the part in OnAfterGetRecord, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Read Card";
     begin
@@ -270,7 +270,7 @@ codeunit 67944 "PAG RN Tests"
 
     [Test]
     procedure Read_FewerRows_ShowsTwo()
-    // CLAIM: after SetValue on a host that fills the part in OnAfterGetRecord, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
+    // CLAIM: filled with 3 rows and then with 2, after SetValue on a host that fills the part in OnAfterGetRecord, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Read Card";
     begin
@@ -300,7 +300,7 @@ codeunit 67944 "PAG RN Tests"
 
     [Test]
     procedure Read_TwentyFiveThenTwo_ShowsTwo()
-    // CLAIM: after SetValue on a host that fills the part in OnAfterGetRecord, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
+    // CLAIM: filled with 25 rows and then with 2, after SetValue on a host that fills the part in OnAfterGetRecord, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Read Card";
     begin
@@ -347,7 +347,7 @@ codeunit 67944 "PAG RN Tests"
 
     [Test]
     procedure Linked_NoneThenTwoRows_ShowsTwo()
-    // CLAIM: after SetValue on a host with a SubPageLink, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
+    // CLAIM: filled with no rows and then with 2, after SetValue on a host with a SubPageLink, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Linked Card";
     begin
@@ -363,7 +363,7 @@ codeunit 67944 "PAG RN Tests"
 
     [Test]
     procedure Linked_FewerRows_ShowsTwo()
-    // CLAIM: after SetValue on a host with a SubPageLink, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
+    // CLAIM: filled with 3 rows and then with 2, after SetValue on a host with a SubPageLink, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Linked Card";
     begin
@@ -393,7 +393,7 @@ codeunit 67944 "PAG RN Tests"
 
     [Test]
     procedure Linked_TwentyFiveThenTwo_ShowsTwo()
-    // CLAIM: after SetValue on a host with a SubPageLink, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
+    // CLAIM: filled with 25 rows and then with 2, after SetValue on a host with a SubPageLink, the part shows the 2 rows of the last fill, each with OnAfterGetRecord's value.
     var
         Card: TestPage "PAG RN Linked Card";
     begin
