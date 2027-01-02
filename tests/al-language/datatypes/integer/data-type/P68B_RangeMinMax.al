@@ -3111,4 +3111,338 @@ codeunit 70721 "LT P68 Range MinMax"
         Observer.Expect('''A''''B''..C|D*', '"A''B..C|D*" no lower / "A''B..C|D*" no upper');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure GetRange_IntegerSameLowerEnd_GreaterStays()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Integer Field", '>%1|>=%2', 3, 4, 2, 7);
+        Observer.Observe('>3|>=4', Short(ListBounds(Universal, Universal.FieldNo("Integer Field"))));
+        Universal.SetFilter("Integer Field", '>=%2|>%1', 3, 4, 2, 7);
+        Observer.Observe('>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Integer Field"))));
+        Universal.SetFilter("Integer Field", '>%1|>=%2|%3', 3, 4, 2, 7);
+        Observer.Observe('>3|>=4|2', Short(ListBounds(Universal, Universal.FieldNo("Integer Field"))));
+        Universal.SetFilter("Integer Field", '>=%2|>%1|%3', 3, 4, 2, 7);
+        Observer.Observe('>=4|>3|2', Short(ListBounds(Universal, Universal.FieldNo("Integer Field"))));
+        Universal.SetFilter("Integer Field", '%3|>=%2|>%1', 3, 4, 2, 7);
+        Observer.Observe('2|>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Integer Field"))));
+        Universal.SetFilter("Integer Field", '>=%2|%3|>%1', 3, 4, 2, 7);
+        Observer.Observe('>=4|2|>3', Short(ListBounds(Universal, Universal.FieldNo("Integer Field"))));
+        Universal.SetFilter("Integer Field", '>=%2|>%1|%4', 3, 4, 2, 7);
+        Observer.Observe('>=4|>3|7', Short(ListBounds(Universal, Universal.FieldNo("Integer Field"))));
+        Universal.SetFilter("Integer Field", '%4|>=%2|>%1', 3, 4, 2, 7);
+        Observer.Observe('7|>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Integer Field"))));
+        Observer.Expect('>3|>=4', '3 / ">3" no upper');
+        Observer.Expect('>=4|>3', '3 / ">3" no upper');
+        Observer.Expect('>3|>=4|2', 'both more than one range: 2|>3');
+        Observer.Expect('>=4|>3|2', 'both more than one range: 2|>3');
+        Observer.Expect('2|>=4|>3', 'both more than one range: 2|>3');
+        Observer.Expect('>=4|2|>3', 'both more than one range: 2|>3');
+        Observer.Expect('>=4|>3|7', '3 / ">3" no upper');
+        Observer.Expect('7|>=4|>3', '3 / ">3" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_BigIntegerSameLowerEnd_GreaterStays()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("BigInteger Field", '>%1|>=%2', 3, 4, 2, 7);
+        Observer.Observe('>3|>=4', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '>=%2|>%1', 3, 4, 2, 7);
+        Observer.Observe('>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '>%1|>=%2|%3', 3, 4, 2, 7);
+        Observer.Observe('>3|>=4|2', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '>=%2|>%1|%3', 3, 4, 2, 7);
+        Observer.Observe('>=4|>3|2', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '%3|>=%2|>%1', 3, 4, 2, 7);
+        Observer.Observe('2|>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '>=%2|%3|>%1', 3, 4, 2, 7);
+        Observer.Observe('>=4|2|>3', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '>=%2|>%1|%4', 3, 4, 2, 7);
+        Observer.Observe('>=4|>3|7', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Universal.SetFilter("BigInteger Field", '%4|>=%2|>%1', 3, 4, 2, 7);
+        Observer.Observe('7|>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("BigInteger Field"))));
+        Observer.Expect('>3|>=4', '3 / ">3" no upper');
+        Observer.Expect('>=4|>3', '3 / ">3" no upper');
+        Observer.Expect('>3|>=4|2', 'both more than one range: 2|>3');
+        Observer.Expect('>=4|>3|2', 'both more than one range: 2|>3');
+        Observer.Expect('2|>=4|>3', 'both more than one range: 2|>3');
+        Observer.Expect('>=4|2|>3', 'both more than one range: 2|>3');
+        Observer.Expect('>=4|>3|7', '3 / ">3" no upper');
+        Observer.Expect('7|>=4|>3', '3 / ">3" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_DurationSameLowerEnd_GreaterStays()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Duration Field", '>%1|>=%2', 3, 4, 2, 7);
+        Observer.Observe('>3|>=4', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '>=%2|>%1', 3, 4, 2, 7);
+        Observer.Observe('>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '>%1|>=%2|%3', 3, 4, 2, 7);
+        Observer.Observe('>3|>=4|2', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '>=%2|>%1|%3', 3, 4, 2, 7);
+        Observer.Observe('>=4|>3|2', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '%3|>=%2|>%1', 3, 4, 2, 7);
+        Observer.Observe('2|>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '>=%2|%3|>%1', 3, 4, 2, 7);
+        Observer.Observe('>=4|2|>3', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '>=%2|>%1|%4', 3, 4, 2, 7);
+        Observer.Observe('>=4|>3|7', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Universal.SetFilter("Duration Field", '%4|>=%2|>%1', 3, 4, 2, 7);
+        Observer.Observe('7|>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Duration Field"))));
+        Observer.Expect('>3|>=4', 'P0DT0H0M0.003S / ">3 milliseconds" no upper');
+        Observer.Expect('>=4|>3', 'P0DT0H0M0.003S / ">3 milliseconds" no upper');
+        Observer.Expect('>3|>=4|2', 'both more than one range: 2 milliseconds|>3 milliseconds');
+        Observer.Expect('>=4|>3|2', 'both more than one range: 2 milliseconds|>3 milliseconds');
+        Observer.Expect('2|>=4|>3', 'both more than one range: 2 milliseconds|>3 milliseconds');
+        Observer.Expect('>=4|2|>3', 'both more than one range: 2 milliseconds|>3 milliseconds');
+        Observer.Expect('>=4|>3|7', 'P0DT0H0M0.003S / ">3 milliseconds" no upper');
+        Observer.Expect('7|>=4|>3', 'P0DT0H0M0.003S / ">3 milliseconds" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_OptionSameLowerEnd_GreaterStays()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Option Field", '>%1|>=%2', 3, 4, 1, 7);
+        Observer.Observe('>3|>=4', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '>=%2|>%1', 3, 4, 1, 7);
+        Observer.Observe('>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '>%1|>=%2|%3', 3, 4, 1, 7);
+        Observer.Observe('>3|>=4|1', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '>=%2|>%1|%3', 3, 4, 1, 7);
+        Observer.Observe('>=4|>3|1', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '%3|>=%2|>%1', 3, 4, 1, 7);
+        Observer.Observe('1|>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '>=%2|%3|>%1', 3, 4, 1, 7);
+        Observer.Observe('>=4|1|>3', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '>=%2|>%1|%4', 3, 4, 1, 7);
+        Observer.Observe('>=4|>3|7', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Universal.SetFilter("Option Field", '%4|>=%2|>%1', 3, 4, 1, 7);
+        Observer.Observe('7|>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Option Field"))));
+        Observer.Expect('>3|>=4', '3 / ">Closed" no upper');
+        Observer.Expect('>=4|>3', '3 / ">Closed" no upper');
+        Observer.Expect('>3|>=4|1', 'both more than one range: Draft|>Closed');
+        Observer.Expect('>=4|>3|1', 'both more than one range: Draft|>Closed');
+        Observer.Expect('1|>=4|>3', 'both more than one range: Draft|>Closed');
+        Observer.Expect('>=4|1|>3', 'both more than one range: Draft|>Closed');
+        Observer.Expect('>=4|>3|7', '3 / ">Closed" no upper');
+        Observer.Expect('7|>=4|>3', '3 / ">Closed" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_StatusSameLowerEnd_GreaterStays()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Universal.SetFilter("Status Field", '>%1|>=%2', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft, 7);
+        Observer.Observe('>3|>=4', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '>=%2|>%1', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft, 7);
+        Observer.Observe('>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '>%1|>=%2|%3', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft, 7);
+        Observer.Observe('>3|>=4|1', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '>=%2|>%1|%3', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft, 7);
+        Observer.Observe('>=4|>3|1', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '%3|>=%2|>%1', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft, 7);
+        Observer.Observe('1|>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '>=%2|%3|>%1', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft, 7);
+        Observer.Observe('>=4|1|>3', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '>=%2|>%1|%4', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft, 7);
+        Observer.Observe('>=4|>3|7', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Universal.SetFilter("Status Field", '%4|>=%2|>%1', "ALT Status"::Closed, "ALT Status"::Archived, "ALT Status"::Draft, 7);
+        Observer.Observe('7|>=4|>3', Short(ListBounds(Universal, Universal.FieldNo("Status Field"))));
+        Observer.Expect('>3|>=4', '3 / ">Closed" no upper');
+        Observer.Expect('>=4|>3', '3 / ">Closed" no upper');
+        Observer.Expect('>3|>=4|1', 'both more than one range: Draft|>Closed');
+        Observer.Expect('>=4|>3|1', 'both more than one range: Draft|>Closed');
+        Observer.Expect('1|>=4|>3', 'both more than one range: Draft|>Closed');
+        Observer.Expect('>=4|1|>3', 'both more than one range: Draft|>Closed');
+        Observer.Expect('>=4|>3|7', '3 / ">Closed" no upper');
+        Observer.Expect('7|>=4|>3', '3 / ">Closed" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_CodePatternSigns_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Observer.Observe('''a b*''|b3', Short(CodeList('''a b*''|b3')));
+        Observer.Observe('é*|A3', Short(CodeList('é*|A3')));
+        Observer.Observe('ä*|A3', Short(CodeList('ä*|A3')));
+        Observer.Observe('B_*|A3', Short(CodeList('B_*|A3')));
+        Observer.Observe('''B&*''|A3', Short(CodeList('''B&*''|A3')));
+        Observer.Observe('''B)*''|A3', Short(CodeList('''B)*''|A3')));
+        Observer.Observe('''B(*''|A3', Short(CodeList('''B(*''|A3')));
+        Observer.Observe('''B|*''|A3', Short(CodeList('''B|*''|A3')));
+        Observer.Observe('B.*|A3', Short(CodeList('B.*|A3')));
+        Observer.Observe('B-*|A3', Short(CodeList('B-*|A3')));
+        Observer.Observe('''B''''*''|A3', Short(CodeList('''B''''*''|A3')));
+        Observer.Observe('''B=*''|A3', Short(CodeList('''B=*''|A3')));
+        Observer.Observe('''B<*''|A3', Short(CodeList('''B<*''|A3')));
+        Observer.Observe('B%*|A3', Short(CodeList('B%*|A3')));
+        Observer.Observe('*|A3', Short(CodeList('*|A3')));
+        Observer.Observe('?|A3', Short(CodeList('?|A3')));
+        Observer.Observe('@a''b|A3', Short(CodeList('@a''b|A3')));
+        Universal.SetFilter("Code Field", '%1|B3', 'a b*');
+        Observer.Observe('%1=a b*', Short(ListBounds(Universal, Universal.FieldNo("Code Field"))));
+        Universal.SetFilter("Code Field", '%1|B3', 'a&*');
+        Observer.Observe('%1=a&*', Short(ListBounds(Universal, Universal.FieldNo("Code Field"))));
+        Universal.SetFilter("Code Field", '%1|B3', 'a|*');
+        Observer.Observe('%1=a|*', Short(ListBounds(Universal, Universal.FieldNo("Code Field"))));
+        Universal.SetFilter("Code Field", '%1|B3', 'a)*');
+        Observer.Observe('%1=a)*', Short(ListBounds(Universal, Universal.FieldNo("Code Field"))));
+        Universal.SetFilter("Code Field", '%1|B3', 'a''*');
+        Observer.Observe('%1=a''*', Short(ListBounds(Universal, Universal.FieldNo("Code Field"))));
+        Observer.Expect('''a b*''|b3', '"A B*|B3" no lower / "A B*|B3" no upper');
+        Observer.Expect('é*|A3', '"É*|A3" no lower / "É*|A3" no upper');
+        Observer.Expect('ä*|A3', '"Ä*|A3" no lower / "Ä*|A3" no upper');
+        Observer.Expect('B_*|A3', '"B_*|A3" no lower / "B_*|A3" no upper');
+        Observer.Expect('''B&*''|A3', '"''B&*''|A3" no lower / "''B&*''|A3" no upper');
+        Observer.Expect('''B)*''|A3', '"''B)*''|A3" no lower / "''B)*''|A3" no upper');
+        Observer.Expect('''B(*''|A3', '"''B(*''|A3" no lower / "''B(*''|A3" no upper');
+        Observer.Expect('''B|*''|A3', '"''B|*''|A3" no lower / "''B|*''|A3" no upper');
+        Observer.Expect('B.*|A3', '"B.*|A3" no lower / "B.*|A3" no upper');
+        Observer.Expect('B-*|A3', '"B-*|A3" no lower / "B-*|A3" no upper');
+        Observer.Expect('''B''''*''|A3', '"B''*|A3" no lower / "B''*|A3" no upper');
+        Observer.Expect('''B=*''|A3', '"''B=*''|A3" no lower / "''B=*''|A3" no upper');
+        Observer.Expect('''B<*''|A3', '"''B<*''|A3" no lower / "''B<*''|A3" no upper');
+        Observer.Expect('B%*|A3', '"B%*|A3" no lower / "B%*|A3" no upper');
+        Observer.Expect('*|A3', '"*|A3" no lower / "*|A3" no upper');
+        Observer.Expect('?|A3', '"?|A3" no lower / "?|A3" no upper');
+        Observer.Expect('@a''b|A3', '"@A''B|A3" no lower / "@A''B|A3" no upper');
+        Observer.Expect('%1=a b*', '"A B*|B3" no lower / "A B*|B3" no upper');
+        Observer.Expect('%1=a&*', '"''A&*''|B3" no lower / "''A&*''|B3" no upper');
+        Observer.Expect('%1=a|*', '"''A|*''|B3" no lower / "''A|*''|B3" no upper');
+        Observer.Expect('%1=a)*', '"''A)*''|B3" no lower / "''A)*''|B3" no upper');
+        Observer.Expect('%1=a''*', '"A''*|B3" no lower / "A''*|B3" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_CodePatternBlankAtTheEnds_NoBoundInQuotes()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Observer.Observe('''a* ''|b3', Short(CodeList('''a* ''|b3')));
+        Observer.Observe('b3|'' a*''', Short(CodeList('b3|'' a*''')));
+        Observer.Observe('<>''a* ''|b3', Short(CodeList('<>''a* ''|b3')));
+        Universal.SetFilter("Code Field", '%1|B3', 'a* ');
+        Observer.Observe('%1=a* ', Short(ListBounds(Universal, Universal.FieldNo("Code Field"))));
+        Universal.SetFilter("Code Field", '%1|B3', ' a*');
+        Observer.Observe('%1= a*', Short(ListBounds(Universal, Universal.FieldNo("Code Field"))));
+        Observer.Expect('''a* ''|b3', '"''A* ''|B3" no lower / "''A* ''|B3" no upper');
+        Observer.Expect('b3|'' a*''', '"B3|'' A*''" no lower / "B3|'' A*''" no upper');
+        Observer.Expect('<>''a* ''|b3', '"<>''A* ''|B3" no lower / "<>''A* ''|B3" no upper');
+        Observer.Expect('%1=a* ', '"A*|B3" no lower / "A*|B3" no upper');
+        Observer.Expect('%1= a*', '"A*|B3" no lower / "A*|B3" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_TextPatternSigns_NoBoundListAsSet()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Observer.Observe('''a b*''|b3', Short(TextList('''a b*''|b3')));
+        Observer.Observe('é*|A3', Short(TextList('é*|A3')));
+        Observer.Observe('ä*|A3', Short(TextList('ä*|A3')));
+        Observer.Observe('ß*|A3', Short(TextList('ß*|A3')));
+        Observer.Observe('B_*|A3', Short(TextList('B_*|A3')));
+        Observer.Observe('''B&*''|A3', Short(TextList('''B&*''|A3')));
+        Observer.Observe('''B)*''|A3', Short(TextList('''B)*''|A3')));
+        Observer.Observe('''B(*''|A3', Short(TextList('''B(*''|A3')));
+        Observer.Observe('''B|*''|A3', Short(TextList('''B|*''|A3')));
+        Observer.Observe('B.*|A3', Short(TextList('B.*|A3')));
+        Observer.Observe('B-*|A3', Short(TextList('B-*|A3')));
+        Observer.Observe('''B''''*''|A3', Short(TextList('''B''''*''|A3')));
+        Observer.Observe('''B=*''|A3', Short(TextList('''B=*''|A3')));
+        Observer.Observe('''B<*''|A3', Short(TextList('''B<*''|A3')));
+        Observer.Observe('B%*|A3', Short(TextList('B%*|A3')));
+        Observer.Observe('*|A3', Short(TextList('*|A3')));
+        Observer.Observe('?|A3', Short(TextList('?|A3')));
+        Observer.Observe('@a''b|A3', Short(TextList('@a''b|A3')));
+        Universal.SetFilter("Text Field", '%1|B3', 'a b*');
+        Observer.Observe('%1=a b*', Short(ListBounds(Universal, Universal.FieldNo("Text Field"))));
+        Universal.SetFilter("Text Field", '%1|B3', 'a&*');
+        Observer.Observe('%1=a&*', Short(ListBounds(Universal, Universal.FieldNo("Text Field"))));
+        Universal.SetFilter("Text Field", '%1|B3', 'a|*');
+        Observer.Observe('%1=a|*', Short(ListBounds(Universal, Universal.FieldNo("Text Field"))));
+        Universal.SetFilter("Text Field", '%1|B3', 'a)*');
+        Observer.Observe('%1=a)*', Short(ListBounds(Universal, Universal.FieldNo("Text Field"))));
+        Universal.SetFilter("Text Field", '%1|B3', 'a''*');
+        Observer.Observe('%1=a''*', Short(ListBounds(Universal, Universal.FieldNo("Text Field"))));
+        Observer.Expect('''a b*''|b3', '"a b*|b3" no lower / "a b*|b3" no upper');
+        Observer.Expect('é*|A3', '"é*|A3" no lower / "é*|A3" no upper');
+        Observer.Expect('ä*|A3', '"ä*|A3" no lower / "ä*|A3" no upper');
+        Observer.Expect('ß*|A3', '"ß*|A3" no lower / "ß*|A3" no upper');
+        Observer.Expect('B_*|A3', '"B_*|A3" no lower / "B_*|A3" no upper');
+        Observer.Expect('''B&*''|A3', '"''B&*''|A3" no lower / "''B&*''|A3" no upper');
+        Observer.Expect('''B)*''|A3', '"''B)*''|A3" no lower / "''B)*''|A3" no upper');
+        Observer.Expect('''B(*''|A3', '"''B(*''|A3" no lower / "''B(*''|A3" no upper');
+        Observer.Expect('''B|*''|A3', '"''B|*''|A3" no lower / "''B|*''|A3" no upper');
+        Observer.Expect('B.*|A3', '"B.*|A3" no lower / "B.*|A3" no upper');
+        Observer.Expect('B-*|A3', '"B-*|A3" no lower / "B-*|A3" no upper');
+        Observer.Expect('''B''''*''|A3', '"B''*|A3" no lower / "B''*|A3" no upper');
+        Observer.Expect('''B=*''|A3', '"''B=*''|A3" no lower / "''B=*''|A3" no upper');
+        Observer.Expect('''B<*''|A3', '"''B<*''|A3" no lower / "''B<*''|A3" no upper');
+        Observer.Expect('B%*|A3', '"B%*|A3" no lower / "B%*|A3" no upper');
+        Observer.Expect('*|A3', '"*|A3" no lower / "*|A3" no upper');
+        Observer.Expect('?|A3', '"?|A3" no lower / "?|A3" no upper');
+        Observer.Expect('@a''b|A3', '"@a''b|A3" no lower / "@a''b|A3" no upper');
+        Observer.Expect('%1=a b*', '"a b*|B3" no lower / "a b*|B3" no upper');
+        Observer.Expect('%1=a&*', '"''a&*''|B3" no lower / "''a&*''|B3" no upper');
+        Observer.Expect('%1=a|*', '"''a|*''|B3" no lower / "''a|*''|B3" no upper');
+        Observer.Expect('%1=a)*', '"''a)*''|B3" no lower / "''a)*''|B3" no upper');
+        Observer.Expect('%1=a''*', '"a''*|B3" no lower / "a''*|B3" no upper');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GetRange_TextPatternBlankAtTheEnds_NoBoundInQuotes()
+    var
+        Observer: Codeunit "Probe Observer";
+        Universal: Record "ALT Universal";
+    begin
+        Initialize();
+        Observer.Observe('''a* ''|b3', Short(TextList('''a* ''|b3')));
+        Observer.Observe('b3|'' a*''', Short(TextList('b3|'' a*''')));
+        Observer.Observe('<>''a* ''|b3', Short(TextList('<>''a* ''|b3')));
+        Universal.SetFilter("Text Field", '%1|B3', 'a* ');
+        Observer.Observe('%1=a* ', Short(ListBounds(Universal, Universal.FieldNo("Text Field"))));
+        Universal.SetFilter("Text Field", '%1|B3', ' a*');
+        Observer.Observe('%1= a*', Short(ListBounds(Universal, Universal.FieldNo("Text Field"))));
+        Observer.Expect('''a* ''|b3', '"''a* ''|b3" no lower / "''a* ''|b3" no upper');
+        Observer.Expect('b3|'' a*''', '"b3|'' a*''" no lower / "b3|'' a*''" no upper');
+        Observer.Expect('<>''a* ''|b3', '"<>''a* ''|b3" no lower / "<>''a* ''|b3" no upper');
+        Observer.Expect('%1=a* ', '"''a* ''|B3" no lower / "''a* ''|B3" no upper');
+        Observer.Expect('%1= a*', '"'' a*''|B3" no lower / "'' a*''|B3" no upper');
+        Observer.Verify();
+    end;
 }
