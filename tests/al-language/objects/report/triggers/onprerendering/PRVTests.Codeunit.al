@@ -2020,6 +2020,174 @@ codeunit 69604 "PRV Value Tests"
     end;
 
     [Test]
+    procedure Numbers_Own_Format()
+    begin
+        CellBy(0, 'n_-1', '{"saveformat":-1}');
+        Observer.Expect('n_-1', 'ok');
+        CellBy(0, 't_-1', '{"saveformat":"-1"}');
+        Observer.Expect('t_-1', 'ok');
+        CellBy(0, 'n_-2147483648', '{"saveformat":-2147483648}');
+        Observer.Expect('n_-2147483648', 'ok');
+        CellBy(0, 't_-2147483648', '{"saveformat":"-2147483648"}');
+        Observer.Expect('t_-2147483648', 'ok');
+        CellBy(0, 'n_-2147483649', '{"saveformat":-2147483649}');
+        Observer.Expect('n_-2147483649', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 't_-2147483649', '{"saveformat":"-2147483649"}');
+        Observer.Expect('t_-2147483649', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 'n_2147483647', '{"saveformat":2147483647}');
+        Observer.Expect('n_2147483647', 'ok');
+        CellBy(0, 't_2147483647', '{"saveformat":"2147483647"}');
+        Observer.Expect('t_2147483647', 'ok');
+        CellBy(0, 'n_2147483648', '{"saveformat":2147483648}');
+        Observer.Expect('n_2147483648', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 't_2147483648', '{"saveformat":"2147483648"}');
+        Observer.Expect('t_2147483648', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 'r_1.0', '{"saveformat":1.0}');
+        Observer.Expect('r_1.0', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 'r_1e2', '{"saveformat":1e2}');
+        Observer.Expect('r_1e2', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 'r_t1.0', '{"saveformat":"1.0"}');
+        Observer.Expect('r_t1.0', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 't_1,', '{"saveformat":"1,"}');
+        Observer.Expect('t_1,', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 't_Default,1', '{"saveformat":"Default,1"}');
+        Observer.Expect('t_Default,1', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 't_1,Default', '{"saveformat":"1,Default"}');
+        Observer.Expect('t_1,Default', 'Unable to deserialize report rendering payload.');
+        AddedCell(0, 'al_dec1', 'saveformat', true);
+        Observer.Expect('al_dec1', 'Unable to deserialize report rendering payload.');
+        AddedCell(0, 'al_int1', 'saveformat', false);
+        Observer.Expect('al_int1', 'ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Numbers_Own_Relationship()
+    begin
+        CellBy(0, 'n_-1', '{"attachments":[{"relationship":-1}]}');
+        Observer.Expect('n_-1', 'ok');
+        CellBy(0, 't_-1', '{"attachments":[{"relationship":"-1"}]}');
+        Observer.Expect('t_-1', 'ok');
+        CellBy(0, 'n_-2147483648', '{"attachments":[{"relationship":-2147483648}]}');
+        Observer.Expect('n_-2147483648', 'ok');
+        CellBy(0, 't_-2147483648', '{"attachments":[{"relationship":"-2147483648"}]}');
+        Observer.Expect('t_-2147483648', 'ok');
+        CellBy(0, 'n_-2147483649', '{"attachments":[{"relationship":-2147483649}]}');
+        Observer.Expect('n_-2147483649', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 't_-2147483649', '{"attachments":[{"relationship":"-2147483649"}]}');
+        Observer.Expect('t_-2147483649', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 'n_2147483647', '{"attachments":[{"relationship":2147483647}]}');
+        Observer.Expect('n_2147483647', 'ok');
+        CellBy(0, 't_2147483647', '{"attachments":[{"relationship":"2147483647"}]}');
+        Observer.Expect('t_2147483647', 'ok');
+        CellBy(0, 'n_2147483648', '{"attachments":[{"relationship":2147483648}]}');
+        Observer.Expect('n_2147483648', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 't_2147483648', '{"attachments":[{"relationship":"2147483648"}]}');
+        Observer.Expect('t_2147483648', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 'r_1.0', '{"attachments":[{"relationship":1.0}]}');
+        Observer.Expect('r_1.0', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 'r_1e2', '{"attachments":[{"relationship":1e2}]}');
+        Observer.Expect('r_1e2', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 'r_t1.0', '{"attachments":[{"relationship":"1.0"}]}');
+        Observer.Expect('r_t1.0', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 't_1,', '{"attachments":[{"relationship":"1,"}]}');
+        Observer.Expect('t_1,', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 't_Default,1', '{"attachments":[{"relationship":"Default,1"}]}');
+        Observer.Expect('t_Default,1', 'Unable to deserialize report rendering payload.');
+        CellBy(0, 't_1,Default', '{"attachments":[{"relationship":"1,Default"}]}');
+        Observer.Expect('t_1,Default', 'Unable to deserialize report rendering payload.');
+        AddedCell(0, 'al_dec1', 'relationship', true);
+        Observer.Expect('al_dec1', 'Unable to deserialize report rendering payload.');
+        AddedCell(0, 'al_int1', 'relationship', false);
+        Observer.Expect('al_int1', 'ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Numbers_Ext_Format()
+    begin
+        CellBy(1, 'n_-1', '{"saveformat":-1}');
+        Observer.Expect('n_-1', 'ok');
+        CellBy(1, 't_-1', '{"saveformat":"-1"}');
+        Observer.Expect('t_-1', 'ok');
+        CellBy(1, 'n_-2147483648', '{"saveformat":-2147483648}');
+        Observer.Expect('n_-2147483648', 'ok');
+        CellBy(1, 't_-2147483648', '{"saveformat":"-2147483648"}');
+        Observer.Expect('t_-2147483648', 'ok');
+        CellBy(1, 'n_-2147483649', '{"saveformat":-2147483649}');
+        Observer.Expect('n_-2147483649', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 't_-2147483649', '{"saveformat":"-2147483649"}');
+        Observer.Expect('t_-2147483649', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 'n_2147483647', '{"saveformat":2147483647}');
+        Observer.Expect('n_2147483647', 'ok');
+        CellBy(1, 't_2147483647', '{"saveformat":"2147483647"}');
+        Observer.Expect('t_2147483647', 'ok');
+        CellBy(1, 'n_2147483648', '{"saveformat":2147483648}');
+        Observer.Expect('n_2147483648', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 't_2147483648', '{"saveformat":"2147483648"}');
+        Observer.Expect('t_2147483648', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 'r_1.0', '{"saveformat":1.0}');
+        Observer.Expect('r_1.0', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 'r_1e2', '{"saveformat":1e2}');
+        Observer.Expect('r_1e2', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 'r_t1.0', '{"saveformat":"1.0"}');
+        Observer.Expect('r_t1.0', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 't_1,', '{"saveformat":"1,"}');
+        Observer.Expect('t_1,', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 't_Default,1', '{"saveformat":"Default,1"}');
+        Observer.Expect('t_Default,1', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 't_1,Default', '{"saveformat":"1,Default"}');
+        Observer.Expect('t_1,Default', 'Unable to deserialize report rendering payload.');
+        AddedCell(1, 'al_dec1', 'saveformat', true);
+        Observer.Expect('al_dec1', 'Unable to deserialize report rendering payload.');
+        AddedCell(1, 'al_int1', 'saveformat', false);
+        Observer.Expect('al_int1', 'ok');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Numbers_Ext_Relationship()
+    begin
+        CellBy(1, 'n_-1', '{"attachments":[{"relationship":-1}]}');
+        Observer.Expect('n_-1', 'ok');
+        CellBy(1, 't_-1', '{"attachments":[{"relationship":"-1"}]}');
+        Observer.Expect('t_-1', 'ok');
+        CellBy(1, 'n_-2147483648', '{"attachments":[{"relationship":-2147483648}]}');
+        Observer.Expect('n_-2147483648', 'ok');
+        CellBy(1, 't_-2147483648', '{"attachments":[{"relationship":"-2147483648"}]}');
+        Observer.Expect('t_-2147483648', 'ok');
+        CellBy(1, 'n_-2147483649', '{"attachments":[{"relationship":-2147483649}]}');
+        Observer.Expect('n_-2147483649', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 't_-2147483649', '{"attachments":[{"relationship":"-2147483649"}]}');
+        Observer.Expect('t_-2147483649', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 'n_2147483647', '{"attachments":[{"relationship":2147483647}]}');
+        Observer.Expect('n_2147483647', 'ok');
+        CellBy(1, 't_2147483647', '{"attachments":[{"relationship":"2147483647"}]}');
+        Observer.Expect('t_2147483647', 'ok');
+        CellBy(1, 'n_2147483648', '{"attachments":[{"relationship":2147483648}]}');
+        Observer.Expect('n_2147483648', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 't_2147483648', '{"attachments":[{"relationship":"2147483648"}]}');
+        Observer.Expect('t_2147483648', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 'r_1.0', '{"attachments":[{"relationship":1.0}]}');
+        Observer.Expect('r_1.0', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 'r_1e2', '{"attachments":[{"relationship":1e2}]}');
+        Observer.Expect('r_1e2', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 'r_t1.0', '{"attachments":[{"relationship":"1.0"}]}');
+        Observer.Expect('r_t1.0', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 't_1,', '{"attachments":[{"relationship":"1,"}]}');
+        Observer.Expect('t_1,', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 't_Default,1', '{"attachments":[{"relationship":"Default,1"}]}');
+        Observer.Expect('t_Default,1', 'Unable to deserialize report rendering payload.');
+        CellBy(1, 't_1,Default', '{"attachments":[{"relationship":"1,Default"}]}');
+        Observer.Expect('t_1,Default', 'Unable to deserialize report rendering payload.');
+        AddedCell(1, 'al_dec1', 'relationship', true);
+        Observer.Expect('al_dec1', 'Unable to deserialize report rendering payload.');
+        AddedCell(1, 'al_int1', 'relationship', false);
+        Observer.Expect('al_int1', 'ok');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure PrintOnlyIfDetail_Set()
     begin
         Log.Init();
@@ -2031,8 +2199,26 @@ codeunit 69604 "PRV Value Tests"
 
     local procedure Cell(K: Text; Json: Text)
     begin
+        CellBy(1, K, Json);
+    end;
+
+    // Writer 0 is the report's own trigger, 1 the reportextension's.
+    local procedure CellBy(Writer: Integer; K: Text; Json: Text)
+    begin
         Log.Init();
-        Log.SetPayload(1, Json);
+        Log.SetPayload(Writer, Json);
+        ObserveXml(K);
+    end;
+
+    local procedure AddedCell(Writer: Integer; K: Text; Member: Text; AsDecimal: Boolean)
+    begin
+        Log.Init();
+        Log.SetAdded(Writer, Member, AsDecimal);
+        ObserveXml(K);
+    end;
+
+    local procedure ObserveXml(K: Text)
+    begin
         ClearLastError();
         Commit();
         if TryXml() then
