@@ -8,7 +8,8 @@ codeunit 97892 "LT WS Test Runner"
     // codeunit testRunnerId (130450 "Test Runner - Isol. Codeunit", or 61300 of the isolation-probe app, the same runner with
     // TestIsolation = Function), which runs each test codeunit through codeunit 130454 "Test Runner - Mgt". Returns a JSON array
     // with one object per test method: codeunit (id), method, result (Success, Failure or Skipped as the suite line has it) and error
-    // (the full error text of a failure).
+    // (the full error text of a failure). A test whose name ends in _LeftOut is left out of the run, as a line without Run is in the AL Test
+    // Tool, and has no object in the answer. When such a line has a result after the run, the test ran: RunTests raises an error.
     procedure RunTests(codeunitFilter: Text; testRunnerId: Integer): Text
     var
         ALTestSuite: Record "AL Test Suite";
@@ -25,15 +26,24 @@ codeunit 97892 "LT WS Test Runner"
         TestSuiteMgt.CreateTestSuite(SuiteName);
         ALTestSuite.Get(SuiteName);
         TestSuiteMgt.SelectTestMethodsByRange(ALTestSuite, codeunitFilter);
+        TestMethodLine.SetRange("Test Suite", SuiteName);
+        TestMethodLine.SetFilter(Name, '*_LeftOut');
+        TestMethodLine.ModifyAll(Run, false);
         Commit();
 
-        TestMethodLine.SetRange("Test Suite", SuiteName);
+        TestMethodLine.SetRange(Name);
         if TestMethodLine.FindFirst() then
             Codeunit.Run(testRunnerId, TestMethodLine);
 
         TestMethodLine.Reset();
         TestMethodLine.SetRange("Test Suite", SuiteName);
         TestMethodLine.SetRange("Line Type", TestMethodLine."Line Type"::"Function");
+        TestMethodLine.SetRange(Run, false);
+        TestMethodLine.SetFilter(Result, '%1|%2', TestMethodLine.Result::Success, TestMethodLine.Result::Failure);
+        if not TestMethodLine.IsEmpty() then
+            Error('A left-out test ran.');
+        TestMethodLine.SetRange(Result);
+        TestMethodLine.SetRange(Run, true);
         if TestMethodLine.FindSet() then
             repeat
                 Clear(Line);

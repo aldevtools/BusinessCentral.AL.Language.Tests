@@ -25,6 +25,7 @@
 #   a TestPage open, WsSessionTestPages.al): its failure is BC's answer. The JUnit keeps it as a failure; the exit code does not
 #   count it. A reader test after it in the same codeunit asserts what the test runner recorded for it, so a cell that stops
 #   failing turns the reader red.
+# A test whose method name ends in _LeftOut does not run: RunTests switches its suite line off (SqLeftOutFunction.al). The JUnit has no case for it.
 # Exit: 0 when every test passed (or failed on purpose), 1 when a test failed or did not report, 2 and up when a step failed
 #   (it says which).
 set -uo pipefail
