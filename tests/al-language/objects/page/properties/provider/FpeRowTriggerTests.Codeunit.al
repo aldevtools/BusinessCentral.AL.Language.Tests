@@ -4,7 +4,11 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); FpeFixtures.Codeunit.al, FpeRowTriggerFixtures.Codeunit.al
 // Probe: al-runner issue 12919. A Provider part with row triggers whose host field's OnValidate calls CurrPage.Update on it.
-// Result: observation.
+// Result (BC 27.5, 28.5 and 29.0, identical): on CurrPage.Update the part reads again whatever the number of rows, the host
+//   page type (Card, Document) and which row triggers it has. With a row it runs its find and row triggers and the linked
+//   FactBox stays; without one OnFindRecord is asked `=>` then `=><` and OnAfterGetCurrRecord runs twice on the blank record.
+// Not measured: Update(true) and a trigger that writes the blank record on other than a Card host over the temporary part;
+//   a trigger that writes the blank record with more than one row; three, five or more than six rows.
 // BC versions: 27.5+
 
 codeunit 68281 "FPE Row Trigger Tests"
@@ -18,8 +22,8 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer: Codeunit "Probe Observer";
 
     [Test]
-    procedure Both_0Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersNoRows_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers holding no row is read again on Update(false), and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -45,33 +49,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=><)=false:0;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('openbox', 'false ');
+        Observer.Expect('set0', 'L.find(=><)=false:0;L.curr:0;L.curr:0;');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_0Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_0Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_0Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_UpdTrue()
-    // CLAIM: observation.
+    procedure UpdateTrue_PartWithRowTriggersOneRow_FactBoxStays()
+    // CLAIM: a temporary Provider part with both row triggers holding one row is read again on Update(true), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -97,33 +87,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_1Rows_UpdTrue_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_UpdTrue_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_UpdTrue_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_DeleteUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersOneRow_Deleted_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers holding one row is read again on DeleteAll and Update(false), and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -149,33 +125,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_1Rows_DeleteUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_DeleteUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_DeleteUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_FilterUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersOneRow_Filtered_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers holding one row is read again on a filter that leaves no row and Update(false), and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -201,33 +163,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:1;L.curr:1;L.curr:1;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_1Rows_FilterUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_FilterUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_FilterUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersTwoRows_FactBoxStays()
+    // CLAIM: a temporary Provider part with both row triggers holding two rows is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -253,33 +201,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_2Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_UpdTrue()
-    // CLAIM: observation.
+    procedure UpdateTrue_PartWithRowTriggersTwoRows_FactBoxStays()
+    // CLAIM: a temporary Provider part with both row triggers holding two rows is read again on Update(true), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -305,33 +239,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_2Rows_UpdTrue_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_UpdTrue_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_UpdTrue_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_HideUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersTwoRows_HiddenByFind_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers holding two rows is read again on Update(false) with its OnFindRecord answering no, and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -357,33 +277,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_2Rows_HideUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_HideUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_HideUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_HideUpdTrue()
-    // CLAIM: observation.
+    procedure UpdateTrue_PartWithRowTriggersTwoRows_HiddenByFind_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers holding two rows is read again on Update(true) with its OnFindRecord answering no, and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -409,33 +315,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_2Rows_HideUpdTrue_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_HideUpdTrue_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_HideUpdTrue_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_DeleteUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersTwoRows_Deleted_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers holding two rows is read again on DeleteAll and Update(false), and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -461,33 +353,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_2Rows_DeleteUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_DeleteUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_2Rows_DeleteUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_4Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersFourRows_FactBoxStays()
+    // CLAIM: a temporary Provider part with both row triggers holding four rows is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -513,33 +391,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=1;L.row:30000;L.next(1)=1;L.row:40000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=1;L.row:30000;L.next(1)=1;L.row:40000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_4Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_4Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_4Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_4Rows_HideUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersFourRows_HiddenByFind_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers holding four rows is read again on Update(false) with its OnFindRecord answering no, and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -565,33 +429,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=1;L.row:30000;L.next(1)=1;L.row:40000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_4Rows_HideUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_4Rows_HideUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_4Rows_HideUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_6Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersSixRows_FactBoxStays()
+    // CLAIM: a temporary Provider part with both row triggers holding six rows is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -617,33 +467,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=1;L.row:30000;L.next(1)=1;L.row:40000;L.next(1)=1;L.row:50000;L.next(1)=1;L.row:60000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=1;L.row:30000;L.next(1)=1;L.row:40000;L.next(1)=1;L.row:50000;L.next(1)=1;L.row:60000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_6Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_6Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_6Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_6Rows_HideUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersSixRows_HiddenByFind_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers holding six rows is read again on Update(false) with its OnFindRecord answering no, and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -669,33 +505,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=1;L.row:30000;L.next(1)=1;L.row:40000;L.next(1)=1;L.row:50000;L.next(1)=1;L.row:60000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_6Rows_HideUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_6Rows_HideUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_6Rows_HideUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_1Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_DocumentHostPartWithRowTriggersOneRow_FactBoxStays()
+    // CLAIM: on a Document host, a temporary Provider part with both row triggers holding one row is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Document";
         Shown: Boolean;
@@ -721,33 +543,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Doc_1Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_1Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_1Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_1Rows_HideUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_DocumentHostPartWithRowTriggersOneRow_HiddenByFind_FactBoxGroupIsHidden()
+    // CLAIM: on a Document host, a temporary Provider part with both row triggers holding one row is read again on Update(false) with its OnFindRecord answering no, and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Document";
         Shown: Boolean;
@@ -773,33 +581,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Doc_1Rows_HideUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_1Rows_HideUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_1Rows_HideUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_1Rows_HideUpdFalseShowUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_DocumentHostPartWithRowTriggersOneRow_RowBack_FactBoxGroupShows()
+    // CLAIM: on a Document host, a temporary Provider part with both row triggers holding one row is read again on Update(false) with its OnFindRecord answering no and gets its row back on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Document";
         Shown: Boolean;
@@ -828,33 +622,20 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('set1', 'L.find(=><)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Doc_1Rows_HideUpdFalseShowUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_1Rows_HideUpdFalseShowUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_1Rows_HideUpdFalseShowUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_2Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_DocumentHostPartWithRowTriggersTwoRows_FactBoxStays()
+    // CLAIM: on a Document host, a temporary Provider part with both row triggers holding two rows is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Document";
         Shown: Boolean;
@@ -880,33 +661,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=0;L.row:10000;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Doc_2Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_2Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_2Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_1Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithOnAfterGetRecordOnlyOneRow_FactBoxStays()
+    // CLAIM: a temporary Provider part with OnAfterGetRecord and no OnAfterGetCurrRecord holding one row is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Row Only Card";
         Shown: Boolean;
@@ -932,33 +699,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RowOnly_1Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_1Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_1Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_1Rows_HideUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithOnAfterGetRecordOnlyOneRow_HiddenByFind_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with OnAfterGetRecord and no OnAfterGetCurrRecord holding one row is read again on Update(false) with its OnFindRecord answering no, and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Row Only Card";
         Shown: Boolean;
@@ -984,33 +737,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RowOnly_1Rows_HideUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_1Rows_HideUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_1Rows_HideUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_1Rows_HideUpdFalseShowUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithOnAfterGetRecordOnlyOneRow_RowBack_FactBoxGroupShows()
+    // CLAIM: a temporary Provider part with OnAfterGetRecord and no OnAfterGetCurrRecord holding one row is read again on Update(false) with its OnFindRecord answering no and gets its row back on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Row Only Card";
         Shown: Boolean;
@@ -1039,33 +778,20 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;B.curr:0[];');
+        Observer.Expect('set1', 'L.find(=><)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RowOnly_1Rows_HideUpdFalseShowUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_1Rows_HideUpdFalseShowUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_1Rows_HideUpdFalseShowUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_2Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithOnAfterGetRecordOnlyTwoRows_FactBoxStays()
+    // CLAIM: a temporary Provider part with OnAfterGetRecord and no OnAfterGetCurrRecord holding two rows is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Row Only Card";
         Shown: Boolean;
@@ -1091,33 +817,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=0;L.row:10000;L.next(-1)=0;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=1;L.row:20000;L.next(1)=0;L.row:10000;L.next(-1)=0;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RowOnly_2Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_2Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure RowOnly_2Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_1Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithOnAfterGetCurrRecordOnlyOneRow_FactBoxStays()
+    // CLAIM: a temporary Provider part with OnAfterGetCurrRecord and no OnAfterGetRecord holding one row is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Curr Only Card";
         Shown: Boolean;
@@ -1143,33 +855,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CurrOnly_1Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_1Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_1Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_1Rows_HideUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithOnAfterGetCurrRecordOnlyOneRow_HiddenByFind_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with OnAfterGetCurrRecord and no OnAfterGetRecord holding one row is read again on Update(false) with its OnFindRecord answering no, and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Curr Only Card";
         Shown: Boolean;
@@ -1195,33 +893,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CurrOnly_1Rows_HideUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_1Rows_HideUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_1Rows_HideUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_1Rows_HideUpdFalseShowUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithOnAfterGetCurrRecordOnlyOneRow_RowBack_FactBoxGroupShows()
+    // CLAIM: a temporary Provider part with OnAfterGetCurrRecord and no OnAfterGetRecord holding one row is read again on Update(false) with its OnFindRecord answering no and gets its row back on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Curr Only Card";
         Shown: Boolean;
@@ -1250,33 +934,20 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('set1', 'L.find(=><)=true:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.curr:10000;B.find(-):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CurrOnly_1Rows_HideUpdFalseShowUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_1Rows_HideUpdFalseShowUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_1Rows_HideUpdFalseShowUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_2Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithOnAfterGetCurrRecordOnlyTwoRows_FactBoxStays()
+    // CLAIM: a temporary Provider part with OnAfterGetCurrRecord and no OnAfterGetRecord holding two rows is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Curr Only Card";
         Shown: Boolean;
@@ -1302,33 +973,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.next(1)=1;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=true:10000;L.next(1)=1;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure CurrOnly_2Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_2Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure CurrOnly_2Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_1Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithoutFindRowTriggersOneRow_FactBoxStays()
+    // CLAIM: a temporary Provider part with both row triggers and no OnFindRecord holding one row is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Plain Card";
         Shown: Boolean;
@@ -1354,33 +1011,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.row:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.row:10000;L.row:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NoFind_1Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_1Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_1Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_1Rows_DeleteUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithoutFindRowTriggersOneRow_Deleted_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers and no OnFindRecord holding one row is read again on DeleteAll and Update(false), and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Plain Card";
         Shown: Boolean;
@@ -1406,33 +1049,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.row:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NoFind_1Rows_DeleteUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_1Rows_DeleteUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_1Rows_DeleteUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_2Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithoutFindRowTriggersTwoRows_FactBoxStays()
+    // CLAIM: a temporary Provider part with both row triggers and no OnFindRecord holding two rows is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Plain Card";
         Shown: Boolean;
@@ -1458,33 +1087,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.row:10000;L.row:20000;L.row:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.row:10000;L.row:20000;L.row:10000;L.row:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NoFind_2Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_2Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_2Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Stored_1Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_StoredPartRowTriggersOneRow_FactBoxStays()
+    // CLAIM: a stored Provider part with both row triggers and no OnFindRecord holding one row is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Stored Card";
         Shown: Boolean;
@@ -1510,33 +1125,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.row:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.row:10000;L.row:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Stored_1Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Stored_1Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Stored_1Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Stored_1Rows_DeleteUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_StoredPartRowTriggersOneRow_Deleted_FactBoxGroupIsHidden()
+    // CLAIM: a stored Provider part with both row triggers and no OnFindRecord holding one row is read again on DeleteAll and Update(false), and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Stored Card";
         Shown: Boolean;
@@ -1561,33 +1162,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.row:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Stored_1Rows_DeleteUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Stored_1Rows_DeleteUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Stored_1Rows_DeleteUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Stored_2Rows_UpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_StoredPartRowTriggersTwoRows_FactBoxStays()
+    // CLAIM: a stored Provider part with both row triggers and no OnFindRecord holding two rows is read again on Update(false), and the FactBox group shows.
     var
         Page: TestPage "FPE RT Stored Card";
         Shown: Boolean;
@@ -1613,33 +1200,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.row:10000;L.row:20000;L.row:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.row:10000;L.row:20000;L.row:10000;L.row:10000;L.curr:10000;');
+        Observer.Expect('box', 'true ');
+        Observer.Expect('first', 'true ');
+        Observer.Expect('box2', 'true ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Stored_2Rows_UpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Stored_2Rows_UpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Stored_2Rows_UpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_1Rows_FilterUpdFalse()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithoutFindRowTriggersOneRow_Filtered_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers and no OnFindRecord holding one row is read again on a filter that leaves no row and Update(false), and the FactBox group is hidden and First() answers No.
     var
         Page: TestPage "FPE RT Plain Card";
         Shown: Boolean;
@@ -1665,33 +1238,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.row:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.curr:1;L.curr:1;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure NoFind_1Rows_FilterUpdFalse_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_1Rows_FilterUpdFalse_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure NoFind_1Rows_FilterUpdFalse_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_HideUpdFalse_AssignsBlank()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersOneRow_HiddenByFindKeyAssignedOnBlank_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers holding one row is read again on Update(false) with its OnFindRecord answering no, and the FactBox group is hidden and First() answers No, also when OnAfterGetCurrRecord assigns the key of the blank record.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -1718,33 +1277,19 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Both_1Rows_HideUpdFalse_AssignsBlank_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_HideUpdFalse_AssignsBlank_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_HideUpdFalse_AssignsBlank_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_HideUpdFalse_UpdatesBlank()
-    // CLAIM: observation.
+    procedure UpdateFalse_PartWithRowTriggersOneRow_HiddenByFindUpdateAskedOnBlank_FactBoxGroupIsHidden()
+    // CLAIM: a temporary Provider part with both row triggers holding one row is read again on Update(false) with its OnFindRecord answering no, and the FactBox group is hidden and First() answers No, also when OnAfterGetCurrRecord calls CurrPage.Update on the blank record.
     var
         Page: TestPage "FPE RT Card";
         Shown: Boolean;
@@ -1771,28 +1316,14 @@ codeunit 68281 "FPE Row Trigger Tests"
         Observer.Observe('box2', Format(Shown, 0, 9) + ' ' + Log.Take());
         Page.Close();
         Observer.Observe('close', Log.Take());
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Both_1Rows_HideUpdFalse_UpdatesBlank_More1()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_HideUpdFalse_UpdatesBlank_More2()
-    // CLAIM: observation.
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Both_1Rows_HideUpdFalse_UpdatesBlank_More3()
-    // CLAIM: observation.
-    begin
-        Observer.More();
+        Observer.Expect('open', 'L.find(=>)=true:10000;L.row:10000;L.next(1)=0;L.next(-1)=0;L.find(=)=true:10000;L.row:10000;L.curr:10000;B.find(=><):0[10000];B.row:10000[10000];B.curr:10000[10000];');
+        Observer.Expect('openbox', 'true ');
+        Observer.Expect('set0', 'L.find(=>)=false:10000;L.find(=><)=false:10000;L.curr:0;L.curr:0;B.curr:0[];');
+        Observer.Expect('box', 'false ');
+        Observer.Expect('first', 'false ');
+        Observer.Expect('box2', 'false ');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     local procedure Initialize(Rows: Integer)
@@ -1852,12 +1383,6 @@ codeunit 68281 "FPE Row Trigger Tests"
 
     [TryFunction]
     local procedure TrySet_DeleteUpdFalse_PlainCard(var Page: TestPage "FPE RT Plain Card")
-    begin
-        Page.DeleteUpdFalse.SetValue(true);
-    end;
-
-    [TryFunction]
-    local procedure TrySet_DeleteUpdFalse_StoredCard(var Page: TestPage "FPE RT Stored Card")
     begin
         Page.DeleteUpdFalse.SetValue(true);
     end;

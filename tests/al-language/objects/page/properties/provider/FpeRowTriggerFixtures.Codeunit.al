@@ -1,3 +1,6 @@
+// Fixtures of FpeRowTriggerTests.Codeunit.al: Provider parts with row triggers, their hosts and FactBox.
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-provider-property
+// local object: a host, its Provider part and its FactBox are the subject; each variant is one page property or trigger set.
 codeunit 68280 "FPE RT Setup"
 {
     SingleInstance = true;
