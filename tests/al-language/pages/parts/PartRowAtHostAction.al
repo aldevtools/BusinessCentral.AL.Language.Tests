@@ -9,6 +9,9 @@
 // Result: on BC 28.5 (local, the same shapes as a standalone extension), the values and trigger calls asserted below.
 // Every trace holds, step by step, the log of the part: open, the row the test moves to, set (SetValue of the host control),
 //   moved, act (the action), the row and figure read after it, and close.
+// The tests named *_Set, Set_* and SetTwice set the host control a second time: set (with the open), act (an action, or
+//   none in the NoAction ones), between (a further step on the page), again (the second set, the row and figure read after
+//   it) and close. BC reads the part again from the row the test stands on, as far as that row is still there.
 // Not measured: an action with no rebuild before it, a host with OnAfterGetRecord or OnAfterGetCurrRecord, a modal or trapped
 //   host, an unsaved edit of the host, a linked or extended part, several parts, RunObject, an extension trigger on the action,
 //   and a part view with a filter or another key.
@@ -759,6 +762,11 @@ codeunit 91423 "PAG HA Tests"
         OnRowOneTok: Label '|open=B1;b;R1=101;R2=102;R3=103;R1=101;|1|before=||set=v;B2;b;/v;R1=201;R2=202;R3=203;R1=201;||moved=|', Locked = true;
         OnRowThreeTok: Label '|open=B1;b;R1=101;R2=102;R3=103;R1=101;|3|before=||set=v;B2;b;/v;R3=203;R3=203;R2=202;R1=201;||moved=|', Locked = true;
         FiveRowsOnThreeTok: Label '|open=B1;b;R1=101;R2=102;R3=103;R4=104;R5=105;R1=101;|3|before=||set=v;B2;b;/v;R3=203;R3=203;R4=204;R5=205;R3=203;R2=202;R1=201;||moved=|', Locked = true;
+        // The control set again, for a part of three rows with the test on row two: the first set (with the open), an action
+        // that only logs, and the measured set with the read and the close.
+        SetOnTwoTok: Label '|set=B1;b;R1=101;R2=102;R3=103;R1=101;v;B2;b;/v;R2=202;R2=202;R3=203;R2=202;R1=201;|', Locked = true;
+        ActOnTwoTok: Label '|act=R2=202;A;R2=202;R3=203;R2=202;R1=201;|', Locked = true;
+        AgainOnTwoTok: Label '|again=v;B3;b;/v;R2=302;R2=302;R3=303;R2=302;R1=301;|2:302|close=R2=302;|', Locked = true;
 
     // CLAIM: row two of three, action with an empty body: the part is read from row two back to row one; 202.
     [Test]
@@ -1425,6 +1433,314 @@ codeunit 91423 "PAG HA Tests"
         Assert.AreEqual(StoodOnTwoTok + '|first=R2=202;A;R2=202;R3=203;R2=202;R1=201;||act=v;B3;b;/v;R2=302;R2=302;R3=303;R2=302;R1=301;|2:302|after=||close=R2=302;|', Trace, 'values and trigger calls');
     end;
 
+    // CLAIM: the control set again after an action that only logs: the part is filled and read from row two; 302.
+    [Test]
+    procedure Plain_Set()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: a read of the part between the action and the set changes nothing; 302.
+    [Test]
+    procedure PartRead_Set()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', 'PartRead', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '202|between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: a read of the host between the action and the set changes nothing; 302.
+    [Test]
+    procedure HostRead_Set()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', 'HostRead', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + 'H1|between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: Next and Previous on the part between the action and the set: the part is read from row two; 302.
+    [Test]
+    procedure NextPrevious_Set()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', 'NextPrevious', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: Next on the part between the action and the set: the part is read from row three; 303.
+    [Test]
+    procedure PartNext_Set()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', 'Next', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=||again=v;B3;b;/v;R3=303;R3=303;R2=302;R1=301;|3:303|close=R3=303;|', Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: First on the part between the action and the set: the part is read from row one; 301.
+    [Test]
+    procedure PartFirst_Set()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', 'First', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=||again=v;B3;b;/v;R1=301;R2=302;R3=303;R1=301;|1:301|close=|', Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: a set that fills nothing and asks no update, between the action and the measured set: the part is read from row two; 302.
+    [Test]
+    procedure QuietSet_Set()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', 'QuietSet', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=v;B5;b;/v;|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: a set that fills the part, then the measured set: both read from row two; 302.
+    [Test]
+    procedure SetTwice()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', 'FullSet', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=v;B5;b;/v;R2=502;R2=502;R3=503;R2=502;R1=501;|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: a second action before the set: the part is read from row two; 302.
+    [Test]
+    procedure ActionTwice_Set()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', 'Action', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=R2=202;A;R2=202;R3=203;R2=202;R1=201;|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the control set again after an action with an empty body: the part is read from row two; 302.
+    [Test]
+    procedure EmptyBody_Set()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'EmptyBody', '', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + '|act=R2=202;R2=202;R3=203;R2=202;R1=201;||between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the control set again after an action that filled the part: the part is read from row two; 302.
+    [Test]
+    procedure Refill_Set()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'Refill3', '', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + '|act=R2=202;B7;b;R2=702;R2=702;R3=703;R2=702;R1=701;||between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set after an action leaves five rows: rows two to five are read, then two and one; 302.
+    [Test]
+    procedure Set_FiveRows()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 5, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=||again=v;B3;b;/v;R2=302;R2=302;R3=303;R4=304;R5=305;R2=302;R1=301;|2:302|close=R2=302;|', Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set after an action leaves two rows: the part stays on row two; 302.
+    [Test]
+    procedure Set_TwoRows()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 2, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=||again=v;B3;b;/v;R2=302;R2=302;R1=301;|2:302|close=R2=302;|', Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set after an action leaves one row: the part lands on row one; 301.
+    [Test]
+    procedure Set_OneRow()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 1, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=||again=v;B3;b;/v;R1=301;|1:301|close=|', Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set after an action leaves no row: the part reads nothing and shows zero.
+    [Test]
+    procedure Set_NoRow()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 0, 1, false, 0);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=||again=v;B3;b;/v;|0:0|close=|', Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set after an action leaves twenty-five rows: rows two to twenty-one, then two, one, and two and twenty-one to
+    //   twenty-five are read; 302.
+    [Test]
+    procedure Set_TwentyFiveRows()
+    var
+        Expected: Text;
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 25, 1, false, 1);
+        Expected := SetOnTwoTok + ActOnTwoTok + '|between=|';
+        Expected += '|again=v;B3;b;/v;R2=302;' + Reads(3, 2, 21) + 'R2=302;R1=301;R2=302;' + Reads(3, 21, 25) + '|2:302|close=R2=302;|';
+        Assert.AreEqual(Expected, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set after an action leaves the rows as they are: the part is read from row two; 302.
+    [Test]
+    procedure Set_RowsStay()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', -1, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set after an action asks no update: the part is read from row two; 302.
+    [Test]
+    procedure Set_NoUpdate()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 3, 0, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set after an action asks an update that saves: read the same way; 302.
+    [Test]
+    procedure Set_UpdateTrue()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 3, 1, true, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set after an action asks two updates: read the same way; 302.
+    [Test]
+    procedure Set_TwoUpdates()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 3, 2, false, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set after an action asks two updates that save: read the same way; 302.
+    [Test]
+    procedure Set_TwoUpdatesTrue()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 3, 2, true, 1);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set leaves Rec on row two: row two is read once before the rest; 302.
+    [Test]
+    procedure Set_RecOnTwo()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 3, 1, false, 2);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=||again=v;B3;b;/v;R2=302;R3=303;R2=302;R1=301;|2:302|close=R2=302;|', Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set leaves Rec on row three: the part is read from row two; 302.
+    [Test]
+    procedure Set_RecOnThree()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 3, 1, false, 3);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the set leaves Rec on row three and asks no update: the part is read from row two; 302.
+    [Test]
+    procedure Set_RecOnThree_NoUpdate()
+    begin
+        Initialize(3);
+        ObserveSet(2, 'OneLog', '', 3, 0, false, 3);
+        Assert.AreEqual(SetOnTwoTok + ActOnTwoTok + '|between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: row three of twenty-five, set again after an action: the part is read from row three with the new values; 303.
+    [Test]
+    procedure RowThreeOfTwentyFive_Set()
+    var
+        Expected: Text;
+    begin
+        Initialize(25);
+        ObserveSet(3, 'OneLog', '', 25, 1, false, 1);
+        Expected := '|set=B1;b;' + Reads(1, 1, 20) + 'R1=101;v;B2;b;/v;R3=203;' + Reads(2, 3, 22) + 'R3=203;R2=202;R1=201;|';
+        Expected += '|act=R3=203;A;' + Reads(2, 3, 22) + 'R3=203;R2=202;R1=201;||between=|';
+        Expected += '|again=v;B3;b;/v;R3=303;' + Reads(3, 3, 22) + 'R3=303;R2=302;R1=301;|3:303|close=R3=303;|';
+        Assert.AreEqual(Expected, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: row ten of twenty, set again after an action: rows ten to twenty are read, then ten down to one; 310.
+    [Test]
+    procedure RowTenOfTwenty_Set()
+    var
+        Expected: Text;
+    begin
+        Initialize(20);
+        ObserveSet(10, 'OneLog', '', 20, 1, false, 1);
+        Expected := '|set=B1;b;' + Reads(1, 1, 20) + 'R1=101;v;B2;b;/v;R10=210;' + Reads(2, 10, 20) + Reads(2, 10, 1) + '|';
+        Expected += '|act=R10=210;A;' + Reads(2, 10, 20) + Reads(2, 10, 1) + '||between=|';
+        Expected += '|again=v;B3;b;/v;R10=310;' + Reads(3, 10, 20) + Reads(3, 10, 1) + '|10:310|close=R10=310;|';
+        Assert.AreEqual(Expected, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: the control set again with no action before: the part is read from row two; 302.
+    [Test]
+    procedure NoAction_Set()
+    begin
+        Initialize(3);
+        ObserveSet(2, '', '', 3, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + '|act=||between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: no action, the set leaves Rec on row three: the part is read from row two; 302.
+    [Test]
+    procedure NoAction_Set_RecOnThree()
+    begin
+        Initialize(3);
+        ObserveSet(2, '', '', 3, 1, false, 3);
+        Assert.AreEqual(SetOnTwoTok + '|act=||between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: no action, the set asks no update: the part is read from row two; 302.
+    [Test]
+    procedure NoAction_Set_NoUpdate()
+    begin
+        Initialize(3);
+        ObserveSet(2, '', '', 3, 0, false, 1);
+        Assert.AreEqual(SetOnTwoTok + '|act=||between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: no action, the set asks an update that saves: the part is read from row two; 302.
+    [Test]
+    procedure NoAction_Set_UpdateTrue()
+    begin
+        Initialize(3);
+        ObserveSet(2, '', '', 3, 1, true, 1);
+        Assert.AreEqual(SetOnTwoTok + '|act=||between=|' + AgainOnTwoTok, Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: no action, the set leaves five rows: rows two to five are read, then two and one; 302.
+    [Test]
+    procedure NoAction_Set_FiveRows()
+    begin
+        Initialize(3);
+        ObserveSet(2, '', '', 5, 1, false, 1);
+        Assert.AreEqual(SetOnTwoTok + '|act=||between=||again=v;B3;b;/v;R2=302;R2=302;R3=303;R4=304;R5=305;R2=302;R1=301;|2:302|close=R2=302;|', Trace, 'values and trigger calls');
+    end;
+
+    // CLAIM: row three of twenty-five, set again with no action: the part is read from row three with the new values; 303.
+    [Test]
+    procedure NoAction_RowThreeOfTwentyFive_Set()
+    var
+        Expected: Text;
+    begin
+        Initialize(25);
+        ObserveSet(3, '', '', 25, 1, false, 1);
+        Expected := '|set=B1;b;' + Reads(1, 1, 20) + 'R1=101;v;B2;b;/v;R3=203;' + Reads(2, 3, 22) + 'R3=203;R2=202;R1=201;|';
+        Expected += '|act=||between=|';
+        Expected += '|again=v;B3;b;/v;R3=303;' + Reads(3, 3, 22) + 'R3=303;R2=302;R1=301;|3:303|close=R3=303;|';
+        Assert.AreEqual(Expected, Trace, 'values and trigger calls');
+    end;
+
     // Rows: the rows of the part until the action.
     local procedure Initialize(Rows: Integer)
     var
@@ -1464,6 +1780,63 @@ codeunit 91423 "PAG HA Tests"
         if not TryClose(Card) then
             Trace += 'ERROR ' + GetLastErrorText();
         Note('close');
+    end;
+
+    // The part stands on row Row when the control is set for the first time. Then the action Body (none: ''), the step Between,
+    // and the set that is measured: it leaves NewRows rows, asks Updates updates and leaves Rec on row StandOn.
+    local procedure ObserveSet(Row: Integer; Body: Text; Between: Text; NewRows: Integer; Updates: Integer; Saves: Boolean; StandOn: Integer)
+    var
+        Card: TestPage "PAG HA Card";
+        i: Integer;
+    begin
+        Card.OpenEdit();
+        for i := 2 to Row do
+            Card.Lines.Next();
+        Card.Factor.SetValue(2);
+        Note('set');
+        Act(Card, Body);
+        Note('act');
+        StepBetween(Card, Between, Body);
+        Note('between');
+        Log.Plan(NewRows, Updates, Saves, StandOn);
+        Card.Factor.SetValue(3);
+        Note('again');
+        if not TryRead(Card) then
+            Trace += 'ERROR ' + GetLastErrorText();
+        if not TryClose(Card) then
+            Trace += 'ERROR ' + GetLastErrorText();
+        Note('close');
+    end;
+
+    local procedure StepBetween(var Card: TestPage "PAG HA Card"; Between: Text; Body: Text)
+    begin
+        case Between of
+            'PartRead':
+                Trace += Card.Lines.Figure.Value();
+            'HostRead':
+                Trace += Card."No.".Value();
+            'NextPrevious':
+                begin
+                    Card.Lines.Next();
+                    Card.Lines.Previous();
+                end;
+            'Next':
+                Card.Lines.Next();
+            'First':
+                Card.Lines.First();
+            'QuietSet':
+                begin
+                    Log.Plan(-1, 0, false, 0);
+                    Card.Factor.SetValue(5);
+                end;
+            'FullSet':
+                begin
+                    Log.Plan(3, 1, false, 1);
+                    Card.Factor.SetValue(5);
+                end;
+            'Action':
+                Act(Card, Body);
+        end;
     end;
 
     // The part's log entries for rows First to Last, up or down, with the given factor.
