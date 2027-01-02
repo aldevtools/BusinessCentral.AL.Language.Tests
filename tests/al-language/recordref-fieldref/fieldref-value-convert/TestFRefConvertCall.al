@@ -162,8 +162,8 @@ codeunit 96108 "REC FRef Convert Call Tests"
 
     [Test]
     procedure FilterTexts_SecondNoNumber_IntoInteger()
-    // CLAIM: a second value that is no number for an Integer field gives the same conversion or error under every filter text and
-    //   in SetRange with two values.
+    // CLAIM: filter texts with one placeholder filter by the first value; filter texts with two placeholders and SetRange with two
+    //   values raise on a second value that is no number.
     var
         Observer: Codeunit "Probe Observer";
     begin

@@ -798,6 +798,50 @@ codeunit 89913 "RPT ReqShape Tests"
         Check('ternary Print;pre=No;Row 1=No;column c=No;Row 2=No;column c=No;post=No;');
     end;
 
+    [Test]
+    [HandlerFunctions('MainHandler')]
+    procedure Preview_Get_KeyIs12()
+    // CLAIM: Get(CloseAction) on a table with an Integer key reads the row 12 when the page closed with Preview, and not the row 11.
+    var
+        Row: Record "W3 Row";
+    begin
+        Initialize('Preview', 'get');
+        Row.Id := 12;
+        Row.Insert();
+        Commit();
+        Report.Run(Report::"RPT ReqShape Main");
+        CheckStart('get Yes;');
+        Row.Delete();
+        Row.Id := 11;
+        Row.Insert();
+        Commit();
+        Log.Reset('get');
+        Report.Run(Report::"RPT ReqShape Main");
+        CheckStart('get No;');
+    end;
+
+    [Test]
+    [HandlerFunctions('MainHandler')]
+    procedure Print_Get_KeyIs11()
+    // CLAIM: Get(CloseAction) on a table with an Integer key reads the row 11 when the page closed with Print, and not the row 12.
+    var
+        Row: Record "W3 Row";
+    begin
+        Initialize('Print', 'get');
+        Row.Id := 11;
+        Row.Insert();
+        Commit();
+        Report.Run(Report::"RPT ReqShape Main");
+        CheckStart('get Yes;');
+        Row.Delete();
+        Row.Id := 12;
+        Row.Insert();
+        Commit();
+        Log.Reset('get');
+        Report.Run(Report::"RPT ReqShape Main");
+        CheckStart('get No;');
+    end;
+
     local procedure Initialize(NewAct: Text; Shape: Text)
     var
         Row: Record "W3 Row";
@@ -823,6 +867,12 @@ codeunit 89913 "RPT ReqShape Tests"
             Main.RunModal()
         else
             Main.Run();
+    end;
+
+    local procedure CheckStart(Expected: Text)
+    begin
+        if not Log.Take().StartsWith(Expected) then
+            Error('expected a log that starts with <%1> got <%2>', Expected, Log.Take());
     end;
 
     local procedure Check(Expected: Text)

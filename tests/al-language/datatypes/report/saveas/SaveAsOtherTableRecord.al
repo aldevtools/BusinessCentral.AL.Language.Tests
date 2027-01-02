@@ -551,8 +551,12 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
     var
         FixtureCleanup: Codeunit ALTFixtureCleanup;
         Mode: Codeunit "SXT Mode";
+        Row: Record "RXD Row";
+        Blob: Record "SAE Blob";
     begin
         FixtureCleanup.Initialize();
+        Row.DeleteAll();
+        Blob.DeleteAll();
         // The Boolean result of Codeunit.Run is not allowed in a write transaction.
         Commit();
         Mode.TakeTrace();
@@ -618,6 +622,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Word_Static()
+    // CLAIM: a report with a Word layout, Report.SaveAs, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -634,6 +639,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Word_Parameters_Static()
+    // CLAIM: a report with a Word layout and a parameters text, Report.SaveAs, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -650,6 +656,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Word_ReportVariable()
+    // CLAIM: a report with a Word layout, SaveAs of a report variable, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -666,6 +673,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Word_Parameters_ReportVariable()
+    // CLAIM: a report with a Word layout and a parameters text, SaveAs of a report variable, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -682,6 +690,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Rdlc_Static()
+    // CLAIM: a report with an RDLC layout only, Report.SaveAs, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -698,6 +707,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Rdlc_ReportVariable()
+    // CLAIM: a report with an RDLC layout only, SaveAs of a report variable, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -714,6 +724,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Excel_Static()
+    // CLAIM: a report with an Excel layout only, Report.SaveAs, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -730,6 +741,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Excel_ReportVariable()
+    // CLAIM: a report with an Excel layout only, SaveAs of a report variable, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -746,6 +758,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_NoLayout_Static()
+    // CLAIM: a report without a layout, Report.SaveAs, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -762,6 +775,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_NoLayout_ReportVariable()
+    // CLAIM: a report without a layout, SaveAs of a report variable, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -778,6 +792,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Processing_Static()
+    // CLAIM: a processing-only report, Report.SaveAs, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -794,6 +809,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Processing_ReportVariable()
+    // CLAIM: a processing-only report, SaveAs of a report variable, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -810,6 +826,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Extended_Static()
+    // CLAIM: a report with a reportextension, Report.SaveAs, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -826,6 +843,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_Forms_Extended_ReportVariable()
+    // CLAIM: a report with a reportextension, SaveAs of a report variable, every format: another table raises ReportNoDataItem (false with the result used), a Variant that holds a record raises TypeConversion.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -859,6 +877,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_VariantOfOtherKinds_Raises()
+    // CLAIM: a Variant that holds a simple value raises TypeConversion, for 14 types.
     var
         Observer: Codeunit "Probe Observer";
         V: Variant;
@@ -946,6 +965,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_MissingReport_VariantOfRecord()
+    // CLAIM: a Variant that holds a record raises TypeConversion also when no report has the number.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -959,6 +979,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_OtherTable_UnreadableParameters()
+    // CLAIM: the other table raises ReportNoDataItem before a wrong parameters text matters.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -976,6 +997,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_ReportVariable_OtherTable_ThenOwnTable()
+    // CLAIM: after a refused other table the same report variable counts as run: the next SaveAs answers false with ObjectHasAlreadyBeenRun.
     var
         Observer: Codeunit "Probe Observer";
         WordRpt: Report "SXT Word Rpt";
@@ -993,6 +1015,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_ReportVariable_OwnTable_ThenOtherTable()
+    // CLAIM: after a saved report the next SaveAs with another table answers false with ObjectHasAlreadyBeenRun, not with ReportNoDataItem.
     var
         Observer: Codeunit "Probe Observer";
         WordRpt: Report "SXT Word Rpt";
@@ -1010,6 +1033,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_ReportVariable_VariantOfRecord_ThenOwnTable()
+    // CLAIM: a Variant that holds a record raises before the report runs: the same report variable then saves its own table.
     var
         Observer: Codeunit "Probe Observer";
         WordRpt: Report "SXT Word Rpt";
@@ -1033,6 +1057,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_ReportVariable_OwnTable_ThenVariantOfRecord()
+    // CLAIM: a Variant that holds a record raises TypeConversion also on a report variable that has run.
     var
         Observer: Codeunit "Probe Observer";
         WordRpt: Report "SXT Word Rpt";
@@ -1054,6 +1079,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_ReportVariable_SetTableView_ThenOtherTable()
+    // CLAIM: a view set with SetTableView does not help: another table in SaveAs still gives ReportNoDataItem.
     var
         Observer: Codeunit "Probe Observer";
         WordRpt: Report "SXT Word Rpt";
@@ -1084,6 +1110,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_OtherTable_AfterAWrite_KeepsTheRow()
+    // CLAIM: the false answer for another table keeps a row that the caller wrote before without a Commit.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "RXD Row";
@@ -1105,6 +1132,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_OtherTable_FilteredAndTemporaryRecordRef()
+    // CLAIM: a filtered and a temporary RecordRef of another table give ReportNoDataItem too.
     var
         Observer: Codeunit "Probe Observer";
         Blob: Record "SAE Blob";
@@ -1131,6 +1159,7 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
 
     [Test]
     procedure SaveAs_GlobalLanguage1031()
+    // CLAIM: both error texts follow the global language German.
     var
         Observer: Codeunit "Probe Observer";
         OldLanguage: Integer;
@@ -1148,6 +1177,44 @@ codeunit 88057 "SXT SaveAs Other Table Tests"
         Observer.Observe('variant', VariantText);
         Observer.Expect('other table', 'false ReportNoDataItem/Der Bericht RXD Decl Word hat kein DataItem, das die in der SetTableView-Funktion definierte Tabelle (Tabelle 77380 SAE Blob) nutzt.');
         Observer.Expect('variant', 'raised TypeConversion/Der Ausdruck Microsoft.Dynamics.Nav.Runtime.NavIndirectValue kann nicht in einen Microsoft.Dynamics.Nav.Runtime.NavRecordRef-Wert typkonvertiert werden.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_Extended_OwnTable_Static()
+    // CLAIM: Report.SaveAs with a RecordRef of the data item's table saves a report with a reportextension and a Word layout in every format but Excel,
+    //   and OnPreReport of the extension runs after the one of the report.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "RXD Row";
+    begin
+        Initialize();
+        Row.Id := 1;
+        Row.Insert();
+        Commit(); // Codeunit.Run with its result used is not allowed in a write transaction
+        Observer.Observe('stmt', Formats(Report::"SXT Extended Rpt", '', 4, false, false));
+        Observer.Observe('bool', Formats(Report::"SXT Extended Rpt", '', 4, false, true));
+        Observer.Expect('stmt', 'Pdf: returned (bytes) [init;pre;extpre;] Xml: returned (bytes) [init;pre;extpre;] Word: returned (bytes) [init;pre;extpre;] Html: returned (bytes) [init;pre;extpre;] Excel: raised ReportUnsupportedFormat/The Excel output format is not supported by the current report layout format. [init;] ');
+        Observer.Expect('bool', 'Pdf: true / (bytes) [init;pre;extpre;] Xml: true / (bytes) [init;pre;extpre;] Word: true / (bytes) [init;pre;extpre;] Html: true / (bytes) [init;pre;extpre;] Excel: false ReportUnsupportedFormat/The Excel output format is not supported by the current report layout format. [init;] ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_Extended_OwnTable_ReportVariable()
+    // CLAIM: SaveAs of a report variable with a RecordRef of the data item's table saves a report with a reportextension and a Word layout in every format but Excel,
+    //   and OnPreReport of the extension runs after the one of the report.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "RXD Row";
+    begin
+        Initialize();
+        Row.Id := 1;
+        Row.Insert();
+        Commit(); // Codeunit.Run with its result used is not allowed in a write transaction
+        Observer.Observe('stmt', Formats(Report::"SXT Extended Rpt", '', 4, true, false));
+        Observer.Observe('bool', Formats(Report::"SXT Extended Rpt", '', 4, true, true));
+        Observer.Expect('stmt', 'Pdf: returned (bytes) [init;pre;extpre;] Xml: returned (bytes) [init;pre;extpre;] Word: returned (bytes) [init;pre;extpre;] Html: returned (bytes) [init;pre;extpre;] Excel: raised ReportUnsupportedFormat/The Excel output format is not supported by the current report layout format. [init;] ');
+        Observer.Expect('bool', 'Pdf: true / (bytes) [init;pre;extpre;] Xml: true / (bytes) [init;pre;extpre;] Word: true / (bytes) [init;pre;extpre;] Html: true / (bytes) [init;pre;extpre;] Excel: false ReportUnsupportedFormat/The Excel output format is not supported by the current report layout format. [init;] ');
         Observer.Verify();
     end;
 }
