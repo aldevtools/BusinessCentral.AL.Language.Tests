@@ -81,6 +81,40 @@ codeunit 92153 "RPT Region Dates Log"
         exit(Format(D) + ' ' + ALTUniversal.GetFilter("Date Field"));
     end;
 
+    procedure Views()
+    var
+        ALTUniversal: Record "ALT Universal";
+    begin
+        ALTUniversal.SetRange("Date Field", 20240305D);
+        ReadView('date', ALTUniversal, true);
+        ALTUniversal.SetRange("Date Field", ClosingDate(20241231D));
+        ReadView('closing date', ALTUniversal, true);
+        ALTUniversal.SetRange("Date Field", ClosingDate(19490305D));
+        ReadView('closing date 1949', ALTUniversal, true);
+        ALTUniversal.SetRange("Date Field", 20240101D, ClosingDate(20241231D));
+        ReadView('range to a closing date', ALTUniversal, true);
+        ALTUniversal.SetFilter("Date Field", '>%1&<>%2', ClosingDate(20231231D), ClosingDate(20241231D));
+        ReadView('comparison with closing dates', ALTUniversal, true);
+        ALTUniversal.Reset();
+        ALTUniversal.SetRange("Time Field", 143015.123T);
+        ReadView('time', ALTUniversal, true);
+        ALTUniversal.Reset();
+        ALTUniversal.SetRange("DateTime Field", CreateDateTime(20240305D, 143015.123T));
+        // The view has the DateTime in UTC: its text depends on the time zone of the session and is left out.
+        ReadView('datetime', ALTUniversal, false);
+    end;
+
+    local procedure ReadView(Name: Text; var ALTUniversal: Record "ALT Universal"; WithView: Boolean)
+    var
+        ReadBack: Record "ALT Universal";
+    begin
+        ReadBack.SetView(ALTUniversal.GetView());
+        if WithView then
+            Add(Name + ' view', ALTUniversal.GetView());
+        Add(Name + ' same view', Format(ReadBack.GetView() = ALTUniversal.GetView(), 0, 9));
+        Add(Name + ' filter read back', ReadBack.GetFilters());
+    end;
+
     procedure Days(): List of [Date]
     var
         Result: List of [Date];
@@ -140,6 +174,8 @@ report 92154 "RPT Region Dates Setter"
                 Callers();
             'XmlPort':
                 ExportValues();
+            'Views':
+                Log.Views();
         end;
     end;
 
@@ -10972,6 +11008,163 @@ codeunit 92158 "RPT Region Dates Tests"
         Observer.Expect('closing 2024 number 5', 'true 2024-12-31 C31/12/24');
         Observer.Expect('closing 2024 number 6', 'true 2031-12-24 C24/12/31');
         Observer.Expect('closing 2024 number 7', 'true 2024-12-31 31/12/24');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NoReport_Views()
+    // CLAIM: GetView of a Date, closing dates, a Time and a DateTime, and what SetView reads from that view, in no report.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Log.Start(0, '', '');
+        Log.Views();
+        Log.ObserveAll(Observer);
+        Observer.Expect('date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(2024-03-05))');
+        Observer.Expect('date same view', 'true');
+        Observer.Expect('date filter read back', 'Date Field: 03/05/24');
+        Observer.Expect('closing date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(C2024-12-31))');
+        Observer.Expect('closing date same view', 'true');
+        Observer.Expect('closing date filter read back', 'Date Field: C12/31/24');
+        Observer.Expect('closing date 1949 view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(C1949-03-05))');
+        Observer.Expect('closing date 1949 same view', 'true');
+        Observer.Expect('closing date 1949 filter read back', 'Date Field: C03/05/1949');
+        Observer.Expect('range to a closing date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(2024-01-01..C2024-12-31))');
+        Observer.Expect('range to a closing date same view', 'true');
+        Observer.Expect('range to a closing date filter read back', 'Date Field: 01/01/24..C12/31/24');
+        Observer.Expect('comparison with closing dates view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(>C2023-12-31&<>C2024-12-31))');
+        Observer.Expect('comparison with closing dates same view', 'true');
+        Observer.Expect('comparison with closing dates filter read back', 'Date Field: >C12/31/23&<>C12/31/24');
+        Observer.Expect('time view', 'VERSION(1) SORTING(Entry No.) WHERE(Time Field=FILTER(14:30:15.123))');
+        Observer.Expect('time same view', 'true');
+        Observer.Expect('time filter read back', 'Time Field:  2:30:15.123 PM');
+        Observer.Expect('datetime same view', 'true');
+        Observer.Expect('datetime filter read back', 'DateTime Field: 03/05/24 02:30:15.123 PM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NoRegion_Views()
+    // CLAIM: GetView of a Date, closing dates, a Time and a DateTime, and what SetView reads from that view, in a report without a region.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observe(Observer, Report::"RPT Region Dates Setter", 0, '', 'Views');
+        Observer.Expect('date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(2024-03-05))');
+        Observer.Expect('date same view', 'true');
+        Observer.Expect('date filter read back', 'Date Field: 03/05/24');
+        Observer.Expect('closing date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(C2024-12-31))');
+        Observer.Expect('closing date same view', 'true');
+        Observer.Expect('closing date filter read back', 'Date Field: C12/31/24');
+        Observer.Expect('closing date 1949 view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(C1949-03-05))');
+        Observer.Expect('closing date 1949 same view', 'true');
+        Observer.Expect('closing date 1949 filter read back', 'Date Field: C03/05/1949');
+        Observer.Expect('range to a closing date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(2024-01-01..C2024-12-31))');
+        Observer.Expect('range to a closing date same view', 'true');
+        Observer.Expect('range to a closing date filter read back', 'Date Field: 01/01/24..C12/31/24');
+        Observer.Expect('comparison with closing dates view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(>C2023-12-31&<>C2024-12-31))');
+        Observer.Expect('comparison with closing dates same view', 'true');
+        Observer.Expect('comparison with closing dates filter read back', 'Date Field: >C12/31/23&<>C12/31/24');
+        Observer.Expect('time view', 'VERSION(1) SORTING(Entry No.) WHERE(Time Field=FILTER(14:30:15.123))');
+        Observer.Expect('time same view', 'true');
+        Observer.Expect('time filter read back', 'Time Field:  2:30:15.123 PM');
+        Observer.Expect('datetime same view', 'true');
+        Observer.Expect('datetime filter read back', 'DateTime Field: 03/05/24 02:30:15.123 PM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Setter_enGB_Views()
+    // CLAIM: GetView of a Date, closing dates, a Time and a DateTime, and what SetView reads from that view, after CurrReport.FormatRegion := 'en-GB'.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observe(Observer, Report::"RPT Region Dates Setter", 0, 'en-GB', 'Views');
+        Observer.Expect('date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(2024-03-05))');
+        Observer.Expect('date same view', 'true');
+        Observer.Expect('date filter read back', 'Date Field: 05/03/24');
+        Observer.Expect('closing date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(C2024-12-31))');
+        Observer.Expect('closing date same view', 'true');
+        Observer.Expect('closing date filter read back', 'Date Field: C31/12/24');
+        Observer.Expect('closing date 1949 view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(C1949-03-05))');
+        Observer.Expect('closing date 1949 same view', 'true');
+        Observer.Expect('closing date 1949 filter read back', 'Date Field: C05/03/1949');
+        Observer.Expect('range to a closing date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(2024-01-01..C2024-12-31))');
+        Observer.Expect('range to a closing date same view', 'true');
+        Observer.Expect('range to a closing date filter read back', 'Date Field: 01/01/24..C31/12/24');
+        Observer.Expect('comparison with closing dates view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(>C2023-12-31&<>C2024-12-31))');
+        Observer.Expect('comparison with closing dates same view', 'true');
+        Observer.Expect('comparison with closing dates filter read back', 'Date Field: >C31/12/23&<>C31/12/24');
+        Observer.Expect('time view', 'VERSION(1) SORTING(Entry No.) WHERE(Time Field=FILTER(14:30:15.123))');
+        Observer.Expect('time same view', 'true');
+        Observer.Expect('time filter read back', 'Time Field: 14:30:15.123');
+        Observer.Expect('datetime same view', 'true');
+        Observer.Expect('datetime filter read back', 'DateTime Field: 05/03/24 14:30:15.123');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Setter_deDE_Views()
+    // CLAIM: GetView of a Date, closing dates, a Time and a DateTime, and what SetView reads from that view, after CurrReport.FormatRegion := 'de-DE'.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observe(Observer, Report::"RPT Region Dates Setter", 0, 'de-DE', 'Views');
+        Observer.Expect('date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(2024-03-05))');
+        Observer.Expect('date same view', 'true');
+        Observer.Expect('date filter read back', 'Date Field: 05.03.24');
+        Observer.Expect('closing date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(C2024-12-31))');
+        Observer.Expect('closing date same view', 'true');
+        Observer.Expect('closing date filter read back', 'Date Field: C31.12.24');
+        Observer.Expect('closing date 1949 view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(C1949-03-05))');
+        Observer.Expect('closing date 1949 same view', 'true');
+        Observer.Expect('closing date 1949 filter read back', 'Date Field: C05.03.1949');
+        Observer.Expect('range to a closing date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(2024-01-01..C2024-12-31))');
+        Observer.Expect('range to a closing date same view', 'true');
+        Observer.Expect('range to a closing date filter read back', 'Date Field: 01.01.24..C31.12.24');
+        Observer.Expect('comparison with closing dates view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(>C2023-12-31&<>C2024-12-31))');
+        Observer.Expect('comparison with closing dates same view', 'true');
+        Observer.Expect('comparison with closing dates filter read back', 'Date Field: >C31.12.23&<>C31.12.24');
+        Observer.Expect('time view', 'VERSION(1) SORTING(Entry No.) WHERE(Time Field=FILTER(14:30:15.123))');
+        Observer.Expect('time same view', 'true');
+        Observer.Expect('time filter read back', 'Time Field: 14:30:15,123');
+        Observer.Expect('datetime same view', 'true');
+        Observer.Expect('datetime filter read back', 'DateTime Field: 05.03.24 14:30:15,123');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Setter_svSE_Views()
+    // CLAIM: GetView of a Date, closing dates, a Time and a DateTime, and what SetView reads from that view, after CurrReport.FormatRegion := 'sv-SE'.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observe(Observer, Report::"RPT Region Dates Setter", 0, 'sv-SE', 'Views');
+        Observer.Expect('date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(2024-03-05))');
+        Observer.Expect('date same view', 'true');
+        Observer.Expect('date filter read back', 'Date Field: 24-03-05');
+        Observer.Expect('closing date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(C2024-12-31))');
+        Observer.Expect('closing date same view', 'true');
+        Observer.Expect('closing date filter read back', 'Date Field: C24-12-31');
+        Observer.Expect('closing date 1949 view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(C1949-03-05))');
+        Observer.Expect('closing date 1949 same view', 'true');
+        Observer.Expect('closing date 1949 filter read back', 'Date Field: C1949-03-05');
+        Observer.Expect('range to a closing date view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(2024-01-01..C2024-12-31))');
+        Observer.Expect('range to a closing date same view', 'true');
+        Observer.Expect('range to a closing date filter read back', 'Date Field: 24-01-01..C24-12-31');
+        Observer.Expect('comparison with closing dates view', 'VERSION(1) SORTING(Entry No.) WHERE(Date Field=FILTER(>C2023-12-31&<>C2024-12-31))');
+        Observer.Expect('comparison with closing dates same view', 'true');
+        Observer.Expect('comparison with closing dates filter read back', 'Date Field: >C23-12-31&<>C24-12-31');
+        Observer.Expect('time view', 'VERSION(1) SORTING(Entry No.) WHERE(Time Field=FILTER(14:30:15.123))');
+        Observer.Expect('time same view', 'true');
+        Observer.Expect('time filter read back', 'Time Field: 14:30:15,123');
+        Observer.Expect('datetime same view', 'true');
+        Observer.Expect('datetime filter read back', 'DateTime Field: 24-03-05 14:30:15,123');
         Observer.Verify();
     end;
 }
