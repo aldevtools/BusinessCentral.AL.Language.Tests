@@ -98,6 +98,13 @@ check('always: platform subscriber, install codeunit, permission set',
       {'g/PlatformSub.al', 'g/Install.al', 'g/Perm.al'} <= k, k)
 check('a Manual subscriber that nothing names is left out', 'g/ManualSub.al' not in k, k)
 check('a changed file in a second folder keeps its own closure', {'b/TestB.al', 'b/LibB.al'} <= rel(kept(['b/TestB.al'])))
+# Report::"Lib B" under ObjectType::Codeunit is the codeunit with that report's id, not codeunit "Lib B".
+other_word = APP + '/g/OtherWord.al'
+t = sa.Tree(dict(paths(), **{other_word: 'codeunit 50024 "Other Word"\n{\n'
+    '    [EventSubscriber(ObjectType::Codeunit, Report::"Lib B", \'OnX\', \'\', false, false)]\n'
+    '    local procedure X() begin end;\n}\n'}))
+check('always: a subscriber that names its publisher with another kind word', 'another kind word' in t.always.get(other_word, ''),
+      t.always.get(other_word))
 t = tree()
 check('classification: always reasons are named', all(t.always[APP + '/' + f] for f in
       ('g/PlatformSub.al', 'g/Install.al', 'g/Perm.al')))

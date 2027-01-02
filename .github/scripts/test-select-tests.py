@@ -1073,6 +1073,19 @@ def main():
     r = make({'tests/main/Orphan.al': None, 'tests/main/T1.al': BASE_FILES['tests/main/T1.al'] + '\n'})
     check('removed object does not force a full run', r['mode'] == 'subset' and ids(r, 'tests/main') == [50010], r)
 
+    # An object that keeps its name and gets another id: a test that opens it by the old number must run. The codeunit
+    # with the same number in the same file must not hide that the table lost it.
+    by_number = dict(BASE_FILES)
+    by_number['tests/main/Numbered.al'] = ('table 50006 "Numbered Rec"\n{\n    fields { field(1; "No."; Integer) { } }\n}\n'
+                                           'codeunit 50006 "Number Twin"\n{\n}\n')
+    by_number['tests/main/ByNumber.al'] = ('codeunit 50017 "Opens By Number"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+                                           '    var R: RecordRef;\n    begin R.Open(50006); end;\n}\n')
+    by_number['tests/main/ByName.al'] = ('codeunit 50018 "Opens By Name"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n'
+                                         '    var R: Record "Numbered Rec";\n    begin end;\n}\n')
+    r = make({'tests/main/Numbered.al': by_number['tests/main/Numbered.al'].replace('table 50006', 'table 50090')}, by_number)
+    check('renumbered object: the test that names the old number runs', r['mode'] == 'subset'
+          and 50017 in ids(r, 'tests/main'), r.get('reasons') or r['apps'])
+
     r = make({'tests/main/T3.al': BASE_FILES['tests/main/T3.al'] + '\n'})
     check('[EventSubscriber( in a comment is not a subscriber', r['mode'] == 'subset', r['reasons'])
 

@@ -826,6 +826,9 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
                 elif pubs:
                     seeds.append(('event subscriber changed or removed in %s (%s)' % (f, o.label()), set(), pubs, False,
                                   True))
+            old_ids = {o.id for o in changed_base if o.id and (o.kind, o.id) not in {(objs[n].kind, objs[n].id) for n in here}}
+            if old_ids:  # a test can name an object by its number, and the compiler reports no number that is gone
+                seeds.append(('object id removed from %s' % f, old_ids, [], False, True))
             gone = {o.name for o in changed_base} - {objs[n].name for n in here}
             if gone:
                 # deleted or renamed objects: the compile proves nothing else names them; follow their names anyway
