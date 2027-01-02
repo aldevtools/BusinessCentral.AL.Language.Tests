@@ -17,6 +17,8 @@
 //     a root of the other app reached through local one-base interfaces.
 //   - TwoListsOfOtherApp_NoLocalInterface, LocalListBesideListOfOtherApp: two lists over one root, each with a codeunit of its own.
 //   - RootOfOtherApp_MemberAgainWithOtherTypes: a member declared again with another type or object is another member.
+//     Its interface has both members and the argument picks one. An Option variable picks the Integer member, not the Option one
+//     (through the base, which has only the Option member, the same variable calls that one).
 //   The same types declared again do not compile: must-not-compile cases 3930 to 3934.
 //   NOT a test: a member with a Page parameter that stands in interfaces of both apps. The compiler (AL 18.1) reports AL0868 for two bases
 //   or not, depending on the other interfaces in the file, and does not report AL0867 for a member declared again.
@@ -970,6 +972,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
     var
         Observer: Codeunit "Probe Observer";
 
+    // CLAIM: an interface of the other app over three roots, implemented by a codeunit of this app, answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfThree_LocalCodeunit()
     var
@@ -1008,6 +1011,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: an interface of the other app over three roots, implemented by a codeunit of the other app, answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfThree_CodeunitOfOtherApp()
     var
@@ -1046,6 +1050,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: an interface of the other app over three roots, implemented by an enum of the other app, answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfThree_EnumOfOtherApp()
     var
@@ -1084,6 +1089,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: an interface of the other app over twelve roots, implemented by a codeunit of this app, answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfTwelve_LocalCodeunit()
     var
@@ -1194,6 +1200,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: an interface of the other app over twelve roots, implemented by a codeunit of the other app, answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfTwelve_CodeunitOfOtherApp()
     var
@@ -1304,6 +1311,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local interface whose only base is a list of three roots of the other app answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure LocalExtendsListOfThree()
     var
@@ -1356,6 +1364,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of a list of the other app, then a local root answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfOtherApp_BesideLocalBase()
     var
@@ -1406,6 +1415,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of a local root, then a list of the other app answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure LocalBase_BesideListOfOtherApp()
     var
@@ -1456,6 +1466,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of a local root and a local interface over a list of the other app answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure LocalInterfaceOverListOfOtherApp_BesideLocalBase()
     var
@@ -1520,6 +1531,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of a list of the other app and a third root of that app answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfOtherApp_BesideRootOfOtherApp()
     var
@@ -1570,6 +1582,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of a list of the other app and one of the roots of that list answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfOtherApp_BesideItsOwnRoot()
     var
@@ -1612,6 +1625,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of a list of the other app and a local list answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfOtherApp_BesideLocalList()
     var
@@ -1682,6 +1696,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of two lists of the other app without a common root answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure TwoListsOfOtherApp()
     var
@@ -1752,6 +1767,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of two lists of the other app with one root in both answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure TwoListsOfOtherApp_OneRootInBoth()
     var
@@ -1814,6 +1830,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of a list of the other app, a local root and a root of the other app answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfOtherApp_LocalBase_RootOfOtherApp()
     var
@@ -1872,6 +1889,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of a local root and an interface of the other app whose only base is a list answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ChainOfOtherApp_BesideLocalBase()
     var
@@ -1936,6 +1954,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of a local root and an interface of the other app whose only base is a root answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure OneBaseInterfaceOfOtherApp_BesideLocalBase()
     var
@@ -1976,6 +1995,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a list of the other app over another list and a root of that app answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfOtherApp_OverItsOwnList()
     var
@@ -2026,6 +2046,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a list of the other app over a one-base interface and a root of that app answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfOtherApp_OverItsOneBaseInterface()
     var
@@ -2066,6 +2087,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a list of the other app over two one-base interfaces with the same root answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure ListOfOtherApp_OneRootTwice()
     var
@@ -2108,6 +2130,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of a local root and a local interface whose only base is a root of the other app answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure LocalInterfaceOverRootOfOtherApp_InLocalList()
     var
@@ -2148,6 +2171,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of two local one-base interfaces over the same root of the other app answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure RootOfOtherApp_UnderTwoLocalInterfaces()
     var
@@ -2190,6 +2214,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of a root of the other app and a local interface over that root answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure RootOfOtherApp_DirectAndThroughLocalInterface()
     var
@@ -2222,6 +2247,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: the first of two lists of the other app that share a root, each with a local codeunit, answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure TwoListsOfOtherApp_NoLocalInterface_First()
     var
@@ -2252,6 +2278,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: the second of two lists of the other app that share a root, each with a local codeunit, answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure TwoListsOfOtherApp_NoLocalInterface_Second()
     var
@@ -2282,6 +2309,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a local list of two roots of the other app that a list of the other app extends too answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure LocalListBesideListOfOtherApp_Local()
     var
@@ -2312,6 +2340,7 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a list of the other app over two roots that a local list extends too answers each member with the implementer's text, also through each base, and each base is that interface.
     [Test]
     procedure LocalListBesideListOfOtherApp_Other()
     var
@@ -2342,49 +2371,107 @@ codeunit 90376 "LT IW CrossApp Wide Test"
         Observer.Verify();
     end;
 
+    // CLAIM: a member declared again with another parameter type or object is a second member: the argument picks one of the two through the list, and the base answers with its own.
     [Test]
     procedure RootOfOtherApp_MemberAgainWithOtherTypes()
     var
         LocalRow: Record "LT IWC TY Row";
         Row: Record "LT IWF Row";
+        TempRow: Record "LT IWF Row" temporary;
         Impl: Codeunit "LT IWC Impl TY";
+        RootImpl: Codeunit "LT IWC Impl T3";
         Tool: Codeunit "LT IWF Tool";
+        Color: Enum "LT IWF Color";
         X: Interface "LT IWC TY X";
         T: Interface "LT IWF Types";
+        Other: Interface "LT IWC TY Other";
+        RootList: Interface "LT IWF T3 FL";
+        Root: Interface "LT IWF T3 A";
+        Roots: List of [Interface "LT IWF T3 A"];
         Texts: List of [Text];
         Integers: List of [Integer];
+        Formula: DateFormula;
+        Stream: InStream;
+        Short: Text[10];
+        Choice: Option First,Second;
+        Number: Integer;
         Three: array[3] of Integer;
     begin
         Initialize();
+        RootList := RootImpl;
+        Root := RootList;
 
         X := Impl;
-        Observer.Observe('list, other row', X.WithRecord(LocalRow));
-        Observer.Observe('list, row', X.WithRecord(Row));
-        Observer.Observe('list, other codeunit', X.WithCodeunit(Observer));
-        Observer.Observe('list, codeunit', X.WithCodeunit(Tool));
-        Observer.Observe('list, integer list', X.WithTextList(Integers));
+        Observer.Observe('list, option', X.WithOption(Choice));
+        Observer.Observe('list, date formula', X.WithDateFormula(Formula));
+        Observer.Observe('list, record id', X.WithRecordId(Row.RecordId()));
+        Observer.Observe('list, instream', X.WithInStream(Stream));
         Observer.Observe('list, text list', X.WithTextList(Texts));
         Observer.Observe('list, array 3', X.WithArray(Three));
-        Observer.Observe('list, record id', X.WithRecordId(Row.RecordId()));
+        Observer.Observe('list, length', X.WithLength(Short));
+        Observer.Observe('list, row', X.WithRecord(Row));
+        Observer.Observe('list, temporary', X.WithTemporary(TempRow));
+        Observer.Observe('list, codeunit', X.WithCodeunit(Tool));
+        Observer.Observe('list, enum', X.WithEnum(Color));
+        Observer.Observe('list, interface', X.WithInterface(Root));
+        Observer.Observe('list, interface list', X.WithInterfaceList(Roots));
+        Observer.Observe('list, integer', X.WithOption(Number));
+        Observer.Observe('list, integer list', X.WithTextList(Integers));
+        Observer.Observe('list, other row', X.WithRecord(LocalRow));
+        Observer.Observe('list, other codeunit', X.WithCodeunit(Observer));
         Observer.Observe('list, other', X.Other());
         T := X;
-        Observer.Observe('base, row', T.WithRecord(Row));
-        Observer.Observe('base, codeunit', T.WithCodeunit(Tool));
+        Observer.Observe('base, option', T.WithOption(Choice));
+        Observer.Observe('base, date formula', T.WithDateFormula(Formula));
+        Observer.Observe('base, record id', T.WithRecordId(Row.RecordId()));
+        Observer.Observe('base, instream', T.WithInStream(Stream));
         Observer.Observe('base, text list', T.WithTextList(Texts));
         Observer.Observe('base, array 3', T.WithArray(Three));
-        Observer.Expect('list, other row', 'local row');
-        Observer.Expect('list, row', 'fixture row');
-        Observer.Expect('list, other codeunit', 'observer');
-        Observer.Expect('list, codeunit', 'fixture tool');
-        Observer.Expect('list, integer list', 'integer list');
+        Observer.Observe('base, length', T.WithLength(Short));
+        Observer.Observe('base, row', T.WithRecord(Row));
+        Observer.Observe('base, temporary', T.WithTemporary(TempRow));
+        Observer.Observe('base, codeunit', T.WithCodeunit(Tool));
+        Observer.Observe('base, enum', T.WithEnum(Color));
+        Observer.Observe('base, interface', T.WithInterface(Root));
+        Observer.Observe('base, interface list', T.WithInterfaceList(Roots));
+        Observer.Observe('base is list', Format(T is "LT IWC TY X"));
+        Other := X;
+        Observer.Observe('other base, other', Other.Other());
+        Observer.Observe('other base is list', Format(Other is "LT IWC TY X"));
+        Observer.Expect('list, option', 'integer');
+        Observer.Expect('list, date formula', 'dateformula');
+        Observer.Expect('list, record id', 'recordid');
+        Observer.Expect('list, instream', 'instream');
         Observer.Expect('list, text list', 'text list');
         Observer.Expect('list, array 3', 'array 3');
-        Observer.Expect('list, record id', 'recordid');
+        Observer.Expect('list, length', 'length 10');
+        Observer.Expect('list, row', 'fixture row');
+        Observer.Expect('list, temporary', 'temporary');
+        Observer.Expect('list, codeunit', 'fixture tool');
+        Observer.Expect('list, enum', 'enum');
+        Observer.Expect('list, interface', 'interface');
+        Observer.Expect('list, interface list', 'interface list');
+        Observer.Expect('list, integer', 'integer');
+        Observer.Expect('list, integer list', 'integer list');
+        Observer.Expect('list, other row', 'local row');
+        Observer.Expect('list, other codeunit', 'observer');
         Observer.Expect('list, other', 'other');
-        Observer.Expect('base, row', 'fixture row');
-        Observer.Expect('base, codeunit', 'fixture tool');
+        Observer.Expect('base, option', 'option');
+        Observer.Expect('base, date formula', 'dateformula');
+        Observer.Expect('base, record id', 'recordid');
+        Observer.Expect('base, instream', 'instream');
         Observer.Expect('base, text list', 'text list');
         Observer.Expect('base, array 3', 'array 3');
+        Observer.Expect('base, length', 'length 10');
+        Observer.Expect('base, row', 'fixture row');
+        Observer.Expect('base, temporary', 'temporary');
+        Observer.Expect('base, codeunit', 'fixture tool');
+        Observer.Expect('base, enum', 'enum');
+        Observer.Expect('base, interface', 'interface');
+        Observer.Expect('base, interface list', 'interface list');
+        Observer.Expect('base is list', 'Yes');
+        Observer.Expect('other base, other', 'other');
+        Observer.Expect('other base is list', 'Yes');
         Observer.Verify();
     end;
 

@@ -564,13 +564,3 @@ interface "LT IWF Types"
     procedure WithInterface(P: Interface "LT IWF T3 A"): Text;
     procedure WithInterfaceList(P: List of [Interface "LT IWF T3 A"]): Text;
 }
-
-// A list of this app whose first root has the members of "LT IWF Types".
-interface "LT IWF Side"
-{
-    procedure Side(): Text;
-}
-
-interface "LT IWF TypeList" extends "LT IWF Types", "LT IWF Side"
-{
-}
