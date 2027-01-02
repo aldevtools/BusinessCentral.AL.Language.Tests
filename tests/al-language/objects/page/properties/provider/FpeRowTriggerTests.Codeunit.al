@@ -4,11 +4,16 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); FpeFixtures.Codeunit.al, FpeRowTriggerFixtures.Codeunit.al
 // Probe: al-runner issue 12919. A Provider part with row triggers whose host field's OnValidate calls CurrPage.Update on it.
-// Result (BC 27.5, 28.5 and 29.0, identical): on CurrPage.Update the part reads again whatever the number of rows, the host
-//   page type (Card, Document) and which row triggers it has. With a row it runs its find and row triggers and the linked
-//   FactBox stays; without one OnFindRecord is asked `=>` then `=><` and OnAfterGetCurrRecord runs twice on the blank record.
-// Not measured: Update(true) and a trigger that writes the blank record on other than a Card host over the temporary part;
-//   a trigger that writes the blank record with more than one row; three, five or more than six rows.
+// Result (BC 27.5, 28.5 and 29.0, identical): on CurrPage.Update the part reads again at every measured row count. With a row
+//   it runs its find and row triggers and the linked FactBox stays. A part with OnFindRecord and both row triggers that had
+//   a row and now finds none asks OnFindRecord `=>` then `=><` and runs OnAfterGetCurrRecord twice on a record without a
+//   row (under a filter it carries the filter value). A part with no row at the open asks `=><` alone. Without OnFindRecord
+//   no find is asked; without OnAfterGetCurrRecord it does not run.
+// Measured: the part with OnFindRecord and both row triggers on a Card, with 0, 1, 2, 4 and 6 rows (0, DeleteAll and a
+//   filter with few rows only, see the names); Update(true) with one row kept, two rows kept and two rows hidden; a
+//   Document host with Update(false), one or two rows; one row trigger alone with one or two rows; without OnFindRecord,
+//   temporary and stored, one or two rows; a blank-record trigger that writes the key or calls Update, with one row.
+// Not measured: every other combination of these, and three, five or more than six rows.
 // BC versions: 27.5+
 
 codeunit 68281 "FPE Row Trigger Tests"
