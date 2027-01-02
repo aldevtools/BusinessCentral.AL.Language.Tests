@@ -45,7 +45,8 @@ for name, (gid, pub, ver) in mnc.CORPUS_DEPENDENCIES.items():
               'AL Language XApp Xliff DeAt': 'al-language-xapp-xliff-deat',
               'AL Language XApp Xliff DeDe': 'al-language-xapp-xliff-dede',
               'AL Language XApp Xliff De': 'al-language-xapp-xliff-de',
-              'AL Language XApp Xliff Both': 'al-language-xapp-xliff-both'}.get(name, 'al-language-xapp-' + name[-1].lower())
+              'AL Language XApp Xliff Both': 'al-language-xapp-xliff-both',
+              'AL Language XApp Xliff Order': 'al-language-xapp-xliff-order'}.get(name, 'al-language-xapp-' + name[-1].lower())
     import json
     manifest = json.load(open(os.path.join(here, '..', '..', 'tests', folder, 'app.json')))
     expect((manifest['id'], manifest['name'], manifest['publisher'], manifest['version']) == (gid, name, pub, ver), 'CORPUS_DEPENDENCIES %s matches %s/app.json' % (name, folder))

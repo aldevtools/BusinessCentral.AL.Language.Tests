@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="nl" original="AL Language XApp Xliff Order">
+    <body>
+      <group id="body">
+        <trans-unit id="Codeunit 3522720406 - NamedType 2356613893" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source All</source>
+          <target>nl All</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Codeunit LT XO Labels - NamedType AllLbl</note>
+        </trans-unit>
+        <trans-unit id="Table 4061582151 - Field 3703598467 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source All</source>
+          <target>nl All</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Row - Field All - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Enum 2998231129 - EnumValue 3703598467 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source All</source>
+          <target>nl All</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Enum LT XO Kind - EnumValue All - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 4061582151 - Field 3498204854 - Property 62802879" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source All,x</source>
+          <target>nl All,x</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Row - Field OptAll - Property OptionCaption</note>
+        </trans-unit>
+        <trans-unit id="Page 4221772469 - Control 3703598467 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source All</source>
+          <target>nl All</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Page LT XO Card - Control All - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2867044904 - Field 3703598467 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>Source All</source>
+          <target>nl All</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XO Main - Field All - Property Caption</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>
