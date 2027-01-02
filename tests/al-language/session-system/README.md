@@ -11,7 +11,7 @@ Session, Company, User, NavApp, IsolatedStorage, TaskScheduler, StartSession and
 - `../datatypes/isolatedstorage/data-type/`, `../datatypes/isolatedstorage/get/`, `../datatypes/codeunit/run/`, `../datatypes/system/deleteencryptionkey/`, `../datatypes/system/encryptionenabled/`, `../datatypes/integer/data-type/`, `../datatypes/system/decrypt/`: IsolatedStorage and encryption (9 AL files).
 - `navapp/`: what ModuleInfo answers for the links an app states in its manifest (1 AL file).
 - `session/`: Session, User and system functions (11 AL files).
-- `transaction-type/`: Database.CurrentTransactionType across a Commit, a test method, a rollback and an Update report, in the states beside the cells of the area folder (1 AL file).
+- `transaction-type/`: Database.CurrentTransactionType across a Commit, a test method, a rollback and an Update report, in the states beside the cells of the area folder (2 AL files, ReportStartType.al has the type a report without a TransactionType sets as it starts).
 - `system-application/`: System Application codeunits used from tests (2 AL files).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
