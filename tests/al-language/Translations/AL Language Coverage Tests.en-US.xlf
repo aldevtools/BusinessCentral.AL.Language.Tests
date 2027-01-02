@@ -139,6 +139,21 @@
         </trans-unit>
         
         
+        <trans-unit id="Table 348557946 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>XLEU source table</source><target state="translated">XLEU US table</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table XLEU Row - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 348557946 - Field 2898143332 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>XLEU source field</source><target state="translated">XLEU US field</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table XLEU Row - Field Note - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Page 111440092 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>XLEU source page</source><target state="translated">XLEU US page</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Page XLEU Card - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
