@@ -1,10 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/attributes/devenv-tryfunction-attribute
 // Scope: in-scope (Cloud-compatible)
 // Area: the result of a [TryFunction] that a table extension, page extension or report extension declares, assigned to a
-//   Boolean, and of one with an xRec argument in a table and a page: the declaring object, the caller (trigger, procedure, another extension), the target, the kind of procedure.
-// Not here: a target that is no Boolean does not compile (must-not-compile 6223).
+//   Boolean, and of one with an xRec argument in a table and a page: the declaring object, the caller (trigger, procedure, another extension, an extension of another app),
+//   the target, the kind of procedure, and the record of a with statement (assigned, condition, statement).
+// Not here: a target that is no Boolean does not compile (must-not-compile 6223, 6408), nor does a function the caller cannot see (6405 to 6407).
 // local object: the extension objects that declare the try functions are under test
-// Fixtures used: Assert, ALTFixtureCleanup
+// Fixtures used: Assert, ALTFixtureCleanup, ERR TryFx Row (AL Internals Test Fixture)
 // BC versions: 27.5+
 
 table 94605 "ERR TryExt Row"
@@ -793,6 +794,157 @@ codeunit 94604 "ERR TryExt Tests"
         Assert.AreEqual('true;false;report extension -1;', Taken, 'results');
     end;
 
+    [Test]
+    procedure TableExt_LocalTry_AssignedInWith_UsesTheCurrentRecord()
+    // CLAIM: a local try function is not visible through the record of a with statement over the same table, so the call runs on the current record.
+    var
+        Row: Record "ERR TryWith Row";
+        Other: Record "ERR TryWith Row";
+    begin
+        Initialize();
+        Row.Input := 1;
+        Other.Input := -2;
+        Assert.AreEqual('true:;', Row.AssignLocal(Other), 'the with record is negative');
+
+        Row.Input := -1;
+        Other.Input := 2;
+        Assert.AreEqual('false:row local -1;', Row.AssignLocal(Other), 'the current record is negative');
+    end;
+
+    [Test]
+    procedure TableExt_LocalTry_ConditionInWith_UsesTheCurrentRecord()
+    // CLAIM: the same when the call is the condition of an if statement.
+    var
+        Row: Record "ERR TryWith Row";
+        Other: Record "ERR TryWith Row";
+    begin
+        Initialize();
+        Row.Input := 1;
+        Other.Input := -2;
+        Assert.AreEqual('true:;', Row.ConditionLocal(Other), 'the with record is negative');
+
+        Row.Input := -1;
+        Other.Input := 2;
+        Assert.AreEqual('false:row local -1;', Row.ConditionLocal(Other), 'the current record is negative');
+    end;
+
+    [Test]
+    procedure TableExt_LocalTry_StatementInWith_UsesTheCurrentRecord()
+    // CLAIM: the same when the result is not used: the error of the current record is raised, not one of the with record.
+    var
+        Row: Record "ERR TryWith Row";
+        Other: Record "ERR TryWith Row";
+    begin
+        Initialize();
+        Row.Input := 1;
+        Other.Input := -2;
+        Row.StatementLocal(Other);
+
+        Row.Input := -1;
+        Other.Input := 2;
+        asserterror Row.StatementLocal(Other);
+        Assert.AreEqual('row local -1', GetLastErrorText(), 'text');
+    end;
+
+    [Test]
+    procedure TableExt_TryOfBaseTable_AssignedInWith_UsesTheWithRecord()
+    // CLAIM: an internal, a protected and a public try function of the extended table run on the record of the with statement.
+    var
+        Row: Record "ERR TryWith Row";
+        Other: Record "ERR TryWith Row";
+    begin
+        Initialize();
+        Row.Input := 1;
+        Other.Input := -2;
+        Assert.AreEqual('false:table internal -2;false:table protected -2;false:table public -2;', Row.AssignOfTable(Other), 'the with record is negative');
+
+        Row.Input := -1;
+        Other.Input := 2;
+        Assert.AreEqual('true:;true:;true:;', Row.AssignOfTable(Other), 'the current record is negative');
+    end;
+
+    [Test]
+    procedure TableExt_SameNameTry_AssignedInWithOfOtherTable_AccessPicksTheFunction()
+    // CLAIM: both tables have an extension with the function. An internal and a public one of the with record run on it; a local and a protected one are not visible there, so the function of the calling extension runs on the current record.
+    var
+        Row: Record "ERR TryWith Row";
+        Other: Record "ERR TryWith Other";
+    begin
+        Initialize();
+        Row.Input := 1;
+        Other.Input := -2;
+        Assert.AreEqual('true:;false:other internal -2;true:;false:other public -2;', Row.AssignSameName(Other), 'the with record is negative');
+
+        Row.Input := -1;
+        Other.Input := 2;
+        Assert.AreEqual('false:row local -1;true:;false:row protected -1;true:;', Row.AssignSameName(Other), 'the current record is negative');
+    end;
+
+    [Test]
+    procedure TableExt_SameNameTry_ConditionInWithOfOtherTable_AccessPicksTheFunction()
+    // CLAIM: the same when the call is the condition of an if statement.
+    var
+        Row: Record "ERR TryWith Row";
+        Other: Record "ERR TryWith Other";
+    begin
+        Initialize();
+        Row.Input := 1;
+        Other.Input := -2;
+        Assert.AreEqual('true:;false:other internal -2;true:;false:other public -2;', Row.ConditionSameName(Other), 'the with record is negative');
+
+        Row.Input := -1;
+        Other.Input := 2;
+        Assert.AreEqual('false:row local -1;true:;false:row protected -1;true:;', Row.ConditionSameName(Other), 'the current record is negative');
+    end;
+
+    [Test]
+    procedure TableExt_TryOfOtherTable_AssignedInWith_UsesTheWithRecord()
+    // CLAIM: an internal and a public try function that only the extension of the other table has run on the record of the with statement.
+    var
+        Row: Record "ERR TryWith Row";
+        Other: Record "ERR TryWith Other";
+    begin
+        Initialize();
+        Row.Input := 1;
+        Other.Input := -2;
+        Assert.AreEqual('false:other only internal -2;false:other only public -2;', Row.AssignOnlyInOther(Other), 'the with record is negative');
+
+        Row.Input := -1;
+        Other.Input := 2;
+        Assert.AreEqual('true:;true:;', Row.AssignOnlyInOther(Other), 'the current record is negative');
+    end;
+
+    [Test]
+    procedure TableExt_TryOfExtensionInOtherApp_AssignedInWith_UsesTheWithRecord()
+    // CLAIM: an internal (the app allows it), a protected and a public try function of an extension in another app run on the record of the with statement.
+    var
+        Row: Record "ERR TryFx Row";
+        Other: Record "ERR TryFx Row";
+    begin
+        Initialize();
+        Row.Input := 1;
+        Other.Input := -2;
+        Assert.AreEqual('false:fixture internal -2;false:fixture protected -2;false:fixture public -2;', Row.AssignOfOtherAppInWith(Other), 'the with record is negative');
+
+        Row.Input := -1;
+        Other.Input := 2;
+        Assert.AreEqual('true:;true:;true:;', Row.AssignOfOtherAppInWith(Other), 'the current record is negative');
+    end;
+
+    [Test]
+    procedure TableExt_TryOfExtensionInOtherApp_Assigned_TrueAndFalse()
+    // CLAIM: the result of an internal (the app allows it), a protected and a public try function of an extension in another app.
+    var
+        Row: Record "ERR TryFx Row";
+    begin
+        Initialize();
+        Row.Input := 1;
+        Assert.AreEqual('true:;true:;true:;', Row.AssignOfOtherApp(), 'success');
+
+        Row.Input := -1;
+        Assert.AreEqual('false:fixture internal -1;false:fixture protected -1;false:fixture public -1;', Row.AssignOfOtherApp(), 'failure');
+    end;
+
     local procedure AddRow(var Row: Record "ERR TryExt Row"; EntryNo: Integer; Input: Integer)
     begin
         Row.Init();
@@ -809,5 +961,315 @@ codeunit 94604 "ERR TryExt Tests"
         Cleanup.Initialize();
         Row.DeleteAll();
         ModifyRow.DeleteAll();
+    end;
+}
+
+// The record of a with statement: which function the name binds, and on which record it runs.
+table 94616 "ERR TryWith Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Input; Integer) { }
+    }
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    [TryFunction]
+    internal procedure TryInternalOfTable()
+    begin
+        if Input < 0 then
+            Error('table internal %1', Input);
+    end;
+
+    [TryFunction]
+    protected procedure TryProtectedOfTable()
+    begin
+        if Input < 0 then
+            Error('table protected %1', Input);
+    end;
+
+    [TryFunction]
+    procedure TryPublicOfTable()
+    begin
+        if Input < 0 then
+            Error('table public %1', Input);
+    end;
+}
+
+tableextension 94617 "ERR TryWith Row Ext" extends "ERR TryWith Row"
+{
+    procedure AssignLocal(var Other: Record "ERR TryWith Row"): Text
+    var
+        Ok: Boolean;
+        Log: Text;
+    begin
+        ClearLastError();
+        with Other do
+            Ok := TryLocal();
+        Log += Result(Ok);
+        exit(Log);
+    end;
+
+    procedure ConditionLocal(var Other: Record "ERR TryWith Row"): Text
+    var
+        Ok: Boolean;
+        Log: Text;
+    begin
+        ClearLastError();
+        Ok := false;
+        with Other do
+            if TryLocal() then
+                Ok := true;
+        Log += Result(Ok);
+        exit(Log);
+    end;
+
+    procedure StatementLocal(var Other: Record "ERR TryWith Row")
+    begin
+        with Other do
+            TryLocal();
+    end;
+
+    procedure AssignOfTable(var Other: Record "ERR TryWith Row"): Text
+    var
+        Ok: Boolean;
+        Log: Text;
+    begin
+        ClearLastError();
+        with Other do
+            Ok := TryInternalOfTable();
+        Log += Result(Ok);
+        ClearLastError();
+        with Other do
+            Ok := TryProtectedOfTable();
+        Log += Result(Ok);
+        ClearLastError();
+        with Other do
+            Ok := TryPublicOfTable();
+        Log += Result(Ok);
+        exit(Log);
+    end;
+
+    procedure AssignSameName(var Other: Record "ERR TryWith Other"): Text
+    var
+        Ok: Boolean;
+        Log: Text;
+    begin
+        ClearLastError();
+        with Other do
+            Ok := TrySameLocal();
+        Log += Result(Ok);
+        ClearLastError();
+        with Other do
+            Ok := TrySameInternal();
+        Log += Result(Ok);
+        ClearLastError();
+        with Other do
+            Ok := TrySameProtected();
+        Log += Result(Ok);
+        ClearLastError();
+        with Other do
+            Ok := TrySamePublic();
+        Log += Result(Ok);
+        exit(Log);
+    end;
+
+    procedure ConditionSameName(var Other: Record "ERR TryWith Other"): Text
+    var
+        Ok: Boolean;
+        Log: Text;
+    begin
+        ClearLastError();
+        Ok := false;
+        with Other do
+            if TrySameLocal() then
+                Ok := true;
+        Log += Result(Ok);
+        ClearLastError();
+        Ok := false;
+        with Other do
+            if TrySameInternal() then
+                Ok := true;
+        Log += Result(Ok);
+        ClearLastError();
+        Ok := false;
+        with Other do
+            if TrySameProtected() then
+                Ok := true;
+        Log += Result(Ok);
+        ClearLastError();
+        Ok := false;
+        with Other do
+            if TrySamePublic() then
+                Ok := true;
+        Log += Result(Ok);
+        exit(Log);
+    end;
+
+    procedure AssignOnlyInOther(var Other: Record "ERR TryWith Other"): Text
+    var
+        Ok: Boolean;
+        Log: Text;
+    begin
+        ClearLastError();
+        with Other do
+            Ok := TryOnlyInternal();
+        Log += Result(Ok);
+        ClearLastError();
+        with Other do
+            Ok := TryOnlyPublic();
+        Log += Result(Ok);
+        exit(Log);
+    end;
+
+    local procedure Result(Ok: Boolean): Text
+    begin
+        exit(StrSubstNo('%1:%2;', Format(Ok, 0, 9), GetLastErrorText()));
+    end;
+
+    [TryFunction]
+    local procedure TryLocal()
+    begin
+        if Input < 0 then
+            Error('row local %1', Input);
+    end;
+
+    [TryFunction]
+    local procedure TrySameLocal()
+    begin
+        if Input < 0 then
+            Error('row local %1', Input);
+    end;
+
+    [TryFunction]
+    procedure TrySameInternal()
+    begin
+        if Input < 0 then
+            Error('row internal %1', Input);
+    end;
+
+    [TryFunction]
+    procedure TrySameProtected()
+    begin
+        if Input < 0 then
+            Error('row protected %1', Input);
+    end;
+
+    [TryFunction]
+    procedure TrySamePublic()
+    begin
+        if Input < 0 then
+            Error('row public %1', Input);
+    end;
+}
+
+table 94618 "ERR TryWith Other"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Input; Integer) { }
+    }
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+tableextension 94619 "ERR TryWith Other Ext" extends "ERR TryWith Other"
+{
+    [TryFunction]
+    local procedure TrySameLocal()
+    begin
+        if Input < 0 then
+            Error('other local %1', Input);
+    end;
+
+    [TryFunction]
+    internal procedure TrySameInternal()
+    begin
+        if Input < 0 then
+            Error('other internal %1', Input);
+    end;
+
+    [TryFunction]
+    protected procedure TrySameProtected()
+    begin
+        if Input < 0 then
+            Error('other protected %1', Input);
+    end;
+
+    [TryFunction]
+    procedure TrySamePublic()
+    begin
+        if Input < 0 then
+            Error('other public %1', Input);
+    end;
+
+    [TryFunction]
+    internal procedure TryOnlyInternal()
+    begin
+        if Input < 0 then
+            Error('other only internal %1', Input);
+    end;
+
+    [TryFunction]
+    procedure TryOnlyPublic()
+    begin
+        if Input < 0 then
+            Error('other only public %1', Input);
+    end;
+}
+
+// The table and the extension that declares the functions are in another app, the AL Internals Test Fixture.
+tableextension 94620 "ERR TryFx Caller Ext" extends "ERR TryFx Row"
+{
+    procedure AssignOfOtherApp(): Text
+    var
+        Ok: Boolean;
+        Log: Text;
+    begin
+        ClearLastError();
+        Ok := TryFixtureInternal();
+        Log += Result(Ok);
+        ClearLastError();
+        Ok := TryFixtureProtected();
+        Log += Result(Ok);
+        ClearLastError();
+        Ok := TryFixturePublic();
+        Log += Result(Ok);
+        exit(Log);
+    end;
+
+    procedure AssignOfOtherAppInWith(var Other: Record "ERR TryFx Row"): Text
+    var
+        Ok: Boolean;
+        Log: Text;
+    begin
+        ClearLastError();
+        with Other do
+            Ok := TryFixtureInternal();
+        Log += Result(Ok);
+        ClearLastError();
+        with Other do
+            Ok := TryFixtureProtected();
+        Log += Result(Ok);
+        ClearLastError();
+        with Other do
+            Ok := TryFixturePublic();
+        Log += Result(Ok);
+        exit(Log);
+    end;
+
+    local procedure Result(Ok: Boolean): Text
+    begin
+        exit(StrSubstNo('%1:%2;', Format(Ok, 0, 9), GetLastErrorText()));
     end;
 }
