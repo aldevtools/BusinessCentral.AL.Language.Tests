@@ -15,6 +15,10 @@ table 86690 "LT CTX Arm"
         field(4; AC; Text[250]) { }
         field(5; BC; Text[250]) { }
         field(6; Child; Text[250]) { }
+        field(7; AL; Text[250]) { }
+        field(8; BL; Text[250]) { }
+        field(9; AI; Text[250]) { }
+        field(10; BI; Text[250]) { }
     }
     keys { key(K; PK) { } }
 }
@@ -72,6 +76,86 @@ table 86695 "LT CTX Result"
     keys { key(K; PK) { } }
 }
 
+// Company-open first-read table 1 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 99515 "LT CTX First 1"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 2 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 99516 "LT CTX First 2"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 3 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 99517 "LT CTX First 3"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 4 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 99518 "LT CTX First 4"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 5 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 99519 "LT CTX First 5"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 6 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 99520 "LT CTX First 6"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 7 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 99521 "LT CTX First 7"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
+// Company-open first-read table 8 of "LT CTX First Find Tests" (99998): only that codeunit reads it.
+table 99522 "LT CTX First 8"
+{
+    DataPerCompany = false;
+    InherentPermissions = RIMDX;
+    InherentEntitlements = RIMDX;
+    fields { field(1; PK; Integer) { } }
+    keys { key(K; PK) { } }
+}
+
 codeunit 86690 "LT CTX XA State"
 {
     InherentPermissions = X;
@@ -100,6 +184,10 @@ codeunit 86690 "LT CTX XA State"
         Prg.Add('B.OPEN', Cfg.BO);
         Prg.Add('A.COMPL', Cfg.AC);
         Prg.Add('B.COMPL', Cfg.BC);
+        Prg.Add('A.LOGIN', Cfg.AL);
+        Prg.Add('B.LOGIN', Cfg.BL);
+        Prg.Add('A.INIT', Cfg.AI);
+        Prg.Add('B.INIT', Cfg.BI);
         Cfg.Delete();
         R.PK := 'CHILDPRG';
         R.Val := Cfg.Child;
@@ -168,6 +256,8 @@ codeunit 86690 "LT CTX XA State"
         LogV += Tag + ':';
         foreach Op in P.Split(',') do begin
             Res := '';
+            if Op.StartsWith('PL:') then
+                LockCacheTable(Op);
             case Op of
                 'INSERT':
                     begin
@@ -175,8 +265,15 @@ codeunit 86690 "LT CTX XA State"
                         Ins.Insert();
                         Res := 'done';
                     end;
+                'TXUX':
+                    begin
+                        CurrentTransactionType(TransactionType::Update);
+                        Res := 'ok';
+                    end;
                 'SLEEP':
                     Sleep(3000);
+                'COMMIT':
+                    Commit();
                 else
                     if not TryOp(Op, Res) then begin
                         Res := 'E:' + GetLastErrorCode();
@@ -188,6 +285,16 @@ codeunit 86690 "LT CTX XA State"
             LogV += ' ' + Op + '=' + Res;
         end;
         LogV += '; ';
+    end;
+
+    local procedure LockCacheTable(Op: Text)
+    var
+        CacheOps: Codeunit "LT CTX XA Cache Ops";
+        N: Integer;
+    begin
+        Evaluate(N, Op.Substring(4));
+        CacheOps.LockLate(N);
+        CacheOps.WriteLate(N);
     end;
 
     [TryFunction]
@@ -215,10 +322,21 @@ codeunit 86690 "LT CTX XA State"
         Rd: Record "LT CTX Read";
         Tmp: Record "LT CTX Read" temporary;
         R: Record "LT CTX Result";
+        CacheOps: Codeunit "LT CTX XA Cache Ops";
         RR: RecordRef;
         Id: Integer;
     begin
         case true of
+            Op.StartsWith('PE:'):
+                begin
+                    Evaluate(Id, Op.Substring(4));
+                    CacheOps.Early(Id, Res);
+                end;
+            Op.StartsWith('PL:'), Op.StartsWith('PG:'):
+                begin
+                    Evaluate(Id, Op.Substring(4));
+                    CacheOps.Later(Id, Res);
+                end;
             Op = 'T':
                 Res := Format(CurrentTransactionType);
             Op = 'W':
@@ -247,8 +365,88 @@ codeunit 86690 "LT CTX XA State"
                 RefOp(Database::"LT CTX Read", Op.Substring(3), Res);
             Op.StartsWith('M:'):
                 RecOp(Tmp, Op.Substring(3), Res);
+            Op.StartsWith('X1:'):
+                FirstOp1(Op.Substring(4), Res);
+            Op.StartsWith('X2:'):
+                FirstOp2(Op.Substring(4), Res);
+            Op.StartsWith('X6:'):
+                FirstOp6(Op.Substring(4), Res);
+            Op.StartsWith('X7:'):
+                FirstOp7(Op.Substring(4), Res);
+            Op.StartsWith('X8:'):
+                FirstOp8(Op.Substring(4), Res);
+            Op.StartsWith('Q3:'):
+                RefOp(Database::"LT CTX First 3", Op.Substring(4), Res);
+            Op.StartsWith('Q4:'):
+                RefOp(Database::"LT CTX First 4", Op.Substring(4), Res);
+            Op.StartsWith('Q5:'):
+                RefOp(Database::"LT CTX First 5", Op.Substring(4), Res);
             else
                 RecOp(Rd, Op, Res);
+        end;
+    end;
+
+    local procedure FirstOp1(Op: Text; var Res: Text)
+    var
+        Rd: Record "LT CTX First 1";
+    begin
+        case Op of
+            'FINDFIRST':
+                Res := Format(Rd.FindFirst(), 0, 9);
+            'FINDLAST':
+                Res := Format(Rd.FindLast(), 0, 9);
+            else
+                Error('unknown op %1', Op);
+        end;
+    end;
+
+    local procedure FirstOp2(Op: Text; var Res: Text)
+    var
+        Rd: Record "LT CTX First 2";
+    begin
+        case Op of
+            'FINDFIRST':
+                Res := Format(Rd.FindFirst(), 0, 9);
+            'FINDLAST':
+                Res := Format(Rd.FindLast(), 0, 9);
+            else
+                Error('unknown op %1', Op);
+        end;
+    end;
+
+    local procedure FirstOp6(Op: Text; var Res: Text)
+    var
+        Rd: Record "LT CTX First 6";
+    begin
+        case Op of
+            'COUNT':
+                Res := Format(Rd.Count());
+            else
+                Error('unknown op %1', Op);
+        end;
+    end;
+
+    local procedure FirstOp7(Op: Text; var Res: Text)
+    var
+        Rd: Record "LT CTX First 7";
+    begin
+        case Op of
+            'ISEMPTY':
+                Res := Format(Rd.IsEmpty(), 0, 9);
+            else
+                Error('unknown op %1', Op);
+        end;
+    end;
+
+    local procedure FirstOp8(Op: Text; var Res: Text)
+    var
+        Rd: Record "LT CTX First 8";
+    begin
+        case Op of
+            'GET':
+                Res := Format(Rd.Get(1), 0, 9);
+            else
+                Error('unknown op %1', Op);
         end;
     end;
 
@@ -335,6 +533,14 @@ codeunit 86691 "LT CTX XA Subs"
     InherentPermissions = X;
     InherentEntitlements = X;
 
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterInitialization', '', false, false)]
+    local procedure OnInit()
+    var
+        St: Codeunit "LT CTX XA State";
+    begin
+        St.Run('A', 'INIT');
+    end;
+
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company Triggers", 'OnCompanyOpen', '', false, false)]
     local procedure OnOpen()
     var
@@ -349,6 +555,14 @@ codeunit 86691 "LT CTX XA Subs"
         St: Codeunit "LT CTX XA State";
     begin
         St.Run('A', 'COMPL');
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"System Initialization", 'OnAfterLogin', '', false, false)]
+    local procedure OnLogin()
+    var
+        St: Codeunit "LT CTX XA State";
+    begin
+        St.Run('A', 'LOGIN');
     end;
 }
 

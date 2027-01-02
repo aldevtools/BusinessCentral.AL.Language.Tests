@@ -6,9 +6,14 @@
 //   read denial, DB:ClientReadDenied.
 // - With the asserterror above the procedure that opens the page (also two calls above, a procedure of another codeunit, OnRun
 //   through Codeunit.Run) it is "Page <caption> has to close.", FormAbort:Permission, and no close trigger runs.
-// - RunModal gives the denial text with ClientPageAbort:FormAbort in either place.
+// - RunModal, its result used or not, gives the denial text with ClientPageAbort:FormAbort in either place.
+// - A page procedure run on the variable before Run, on a List or a Card: one that changes nothing or calls SetFilter on Rec
+//   changes neither answer. After one that sets a page global that OnAfterGetRecord reads, calls SetRange or filters in a filter
+//   group, sorts or marks Rec, writes a row (with and without Commit) or binds a manual subscriber, the open from a called
+//   procedure still gives "has to close".
+// - Page.RunModal without a variable, and RunModal of a Card variable, give ClientPageAbort:FormAbort too.
 // Not measured: a TryFunction or a Codeunit.Run whose result is used as the catcher, OpenNew, a page handler, a record handed to the page, another
-// trigger, page type or page extension.
+// trigger, page type or page extension, and those last procedure states with the asserterror in the opening frame.
 // BC versions: 27, 28, 29
 
 codeunit 89128 "PERM PageOpen Read Denial"
@@ -484,6 +489,493 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Observer.Verify();
     end;
 
+    // CLAIM: a page procedure that changes nothing, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure ListProcedureAfterNothing()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterNothing(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that changes nothing, then Run of a List in the frame of the asserterror: it raises the read denial (DB:ClientReadDenied).
+    [Test]
+    procedure ListSameFrameAfterNothing()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opening.Nothing();
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | DB:ClientReadDenied');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure ListProcedureAfterNarrow()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterNarrow(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec, then Run of a List in the frame of the asserterror: it raises the read denial (DB:ClientReadDenied).
+    [Test]
+    procedure ListSameFrameAfterNarrow()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opening.Narrow();
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | DB:ClientReadDenied');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that changes nothing, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure CardProcedureAfterNothing()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterNothing(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that changes nothing, then Run of a Card in the frame of the asserterror: it raises the read denial (DB:ClientReadDenied).
+    [Test]
+    procedure CardSameFrameAfterNothing()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opening.Nothing();
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | DB:ClientReadDenied');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure CardProcedureAfterNarrow()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterNarrow(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec, then Run of a Card in the frame of the asserterror: it raises the read denial (DB:ClientReadDenied).
+    [Test]
+    procedure CardSameFrameAfterNarrow()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Opening.Narrow();
+            Opened.Trap();
+            Opening.Run();
+            Error('PERM opened');
+        end;
+        Finally();
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | DB:ClientReadDenied');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: Page.RunModal without a page variable, from a called procedure: it raises the denial text with ClientPageAbort:FormAbort.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure ProcedureStaticRunModal()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror StaticRunModalPlain();
+        Finally();
+        // The denied open raises before the handler runs; this granted open runs it.
+        Page.RunModal(Page::"PERM PageOpen Plain");
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: Page.RunModal without a page variable, in the frame of the asserterror: it raises the denial text with ClientPageAbort:FormAbort.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure SameFrameStaticRunModal()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Page.RunModal(Page::"PERM PageOpen Plain");
+            Error('PERM opened');
+        end;
+        Finally();
+        // The denied open raises before the handler runs; this granted open runs it.
+        Page.RunModal(Page::"PERM PageOpen Plain");
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RunModal of a Card page variable: it raises the denial text with ClientPageAbort:FormAbort.
+    [Test]
+    [HandlerFunctions('PlainCardHandler')]
+    procedure CardProcedureRunModal()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunModalPlainCard();
+        Finally();
+        // The denied open raises before the handler runs; this granted open runs it.
+        Page.RunModal(Page::"PERM PageOpen PlainCard");
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RunModal with its result assigned, from a called procedure: it raises the denial text with ClientPageAbort:FormAbort.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure ProcedureRunModalResultAssigned()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunModalAssigned();
+        Finally();
+        // The denied open raises before the handler runs; this granted open runs it.
+        Page.RunModal(Page::"PERM PageOpen Plain");
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RunModal with its result assigned, in the frame of the asserterror: it raises the denial text with ClientPageAbort:FormAbort.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure SameFrameRunModalResultAssigned()
+    var
+        Opening: Page "PERM PageOpen Plain";
+        Answer: Action;
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            Answer := Opening.RunModal();
+            Error('PERM opened %1', Answer);
+        end;
+        Finally();
+        // The denied open raises before the handler runs; this granted open runs it.
+        Page.RunModal(Page::"PERM PageOpen Plain");
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RunModal with its result compared, from a called procedure: it raises the denial text with ClientPageAbort:FormAbort.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure ProcedureRunModalResultCompared()
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunModalCompared();
+        Finally();
+        // The denied open raises before the handler runs; this granted open runs it.
+        Page.RunModal(Page::"PERM PageOpen Plain");
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: RunModal with its result compared, in the frame of the asserterror: it raises the denial text with ClientPageAbort:FormAbort.
+    [Test]
+    [HandlerFunctions('PlainHandler')]
+    procedure SameFrameRunModalResultCompared()
+    var
+        Opening: Page "PERM PageOpen Plain";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror begin
+            if Opening.RunModal() = Action::OK then
+                Error('PERM OK');
+            Error('PERM other');
+        end;
+        Finally();
+        // The denied open raises before the handler runs; this granted open runs it.
+        Page.RunModal(Page::"PERM PageOpen Plain");
+        Observer.Expect('open', 'Sorry, the current permissions prevented the action. (TableData 89127 PERM PageOpen Extra Read: AL Language Coverage Tests) | ClientPageAbort:FormAbort');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that sets a page global that OnAfterGetRecord reads, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure ListProcedureAfterSetFlag()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterSetFlag(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that sets a range on Rec, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure ListProcedureAfterRange()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterRange(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec in another filter group, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure ListProcedureAfterGroup()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterGroup(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that sorts Rec descending, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure ListProcedureAfterSort()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterSort(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that marks a row and filters on the mark, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure ListProcedureAfterMark()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterMark(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that writes a row, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure ListProcedureAfterWrite()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterWrite(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that writes a row and commits, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure ListProcedureAfterWriteCommit()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterWriteCommit(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that binds a manual subscriber, then Run of a List from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure ListProcedureAfterBind()
+    var
+        Opened: TestPage "PERM PageOpen Procs";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsAfterBind(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen Procs has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that sets a page global that OnAfterGetRecord reads, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure CardProcedureAfterSetFlag()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterSetFlag(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that sets a range on Rec, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure CardProcedureAfterRange()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterRange(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that filters Rec in another filter group, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure CardProcedureAfterGroup()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterGroup(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that sorts Rec descending, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure CardProcedureAfterSort()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterSort(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that marks a row and filters on the mark, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure CardProcedureAfterMark()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterMark(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that writes a row, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure CardProcedureAfterWrite()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterWrite(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that writes a row and commits, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure CardProcedureAfterWriteCommit()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterWriteCommit(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a page procedure that binds a manual subscriber, then Run of a Card from a called procedure: it closes the page (FormAbort:Permission).
+    [Test]
+    procedure CardProcedureAfterBind()
+    var
+        Opened: TestPage "PERM PageOpen ProcsCard";
+    begin
+        Initialize(1, 'PERM PO READ');
+        asserterror RunProcsCardAfterBind(Opened);
+        Finally();
+        Observer.Expect('open', 'Page PERM PageOpen ProcsCard has to close. | FormAbort:Permission');
+        Observer.Expect('log', '');
+        Observer.Verify();
+    end;
+
+    [ModalPageHandler]
+    procedure PlainCardHandler(var Opened: TestPage "PERM PageOpen PlainCard")
+    begin
+        Log.Add('handler');
+        Opened.OK().Invoke();
+    end;
+
     [ModalPageHandler]
     procedure PlainHandler(var Opened: TestPage "PERM PageOpen Plain")
     begin
@@ -496,8 +988,10 @@ codeunit 89128 "PERM PageOpen Read Denial"
         Row: Record "PERM PageOpen Row";
         FlowRow: Record "PERM PageOpen FlowRow";
         Extra: Record "PERM PageOpen Extra";
+        Written: Record "PERM PageOpen Written";
         Index: Integer;
     begin
+        Written.DeleteAll();
         Row.DeleteAll();
         FlowRow.DeleteAll();
         Extra.DeleteAll();
@@ -667,5 +1161,215 @@ codeunit 89128 "PERM PageOpen Read Denial"
             Opening.Run();
             Error('PERM opened');
         end;
+    end;
+
+    local procedure RunProcsAfterNothing(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.Nothing();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterNarrow(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.Narrow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterNothing(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.Nothing();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterNarrow(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.Narrow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure StaticRunModalPlain()
+    begin
+        Page.RunModal(Page::"PERM PageOpen Plain");
+    end;
+
+    local procedure RunModalPlainCard()
+    var
+        Opening: Page "PERM PageOpen PlainCard";
+    begin
+        Opening.RunModal();
+    end;
+
+    local procedure RunModalAssigned()
+    var
+        Opening: Page "PERM PageOpen Plain";
+        Answer: Action;
+    begin
+        Answer := Opening.RunModal();
+        Error('PERM opened %1', Answer);
+    end;
+
+    local procedure RunModalCompared()
+    var
+        Opening: Page "PERM PageOpen Plain";
+    begin
+        if Opening.RunModal() = Action::OK then
+            Error('PERM OK');
+        Error('PERM other');
+    end;
+
+    local procedure RunProcsAfterSetFlag(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.SetFlag();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterRange(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.SetARange();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterGroup(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.GroupFilter();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterSort(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.SortDown();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterMark(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.MarkRow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterWrite(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.WriteRow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterWriteCommit(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.WriteAndCommit();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsAfterBind(var Opened: TestPage "PERM PageOpen Procs")
+    var
+        Opening: Page "PERM PageOpen Procs";
+    begin
+        Opening.BindOne();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterSetFlag(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.SetFlag();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterRange(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.SetARange();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterGroup(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.GroupFilter();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterSort(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.SortDown();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterMark(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.MarkRow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterWrite(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.WriteRow();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterWriteCommit(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.WriteAndCommit();
+        Opened.Trap();
+        Opening.Run();
+    end;
+
+    local procedure RunProcsCardAfterBind(var Opened: TestPage "PERM PageOpen ProcsCard")
+    var
+        Opening: Page "PERM PageOpen ProcsCard";
+    begin
+        Opening.BindOne();
+        Opened.Trap();
+        Opening.Run();
     end;
 }

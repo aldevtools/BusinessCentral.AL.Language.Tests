@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en-US" target-language="en-US" original="AL Language XApp Xliff Both">
+    <body>
+      <group id="body">
+        <trans-unit id="Table 3786427233 - Field 1557983838 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>BCap</source>
+          <target>BCap-US</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Unit Row - Field B - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3786427233 - Field 3513102363 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>DUCap</source>
+          <target>DUCap-US</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Unit Row - Field DU - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3786427233 - Field 3096905608 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>U1Cap</source>
+          <target>U1Cap-US</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Table LT XS Unit Row - Field U1 - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Report 1307184317 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TxtCap</source>
+          <target>TxtCap-US</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Unit Report - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Report 1307184317 - ReportLabel 3237635140" size-unit="char" translate="yes" xml:space="preserve">
+          <source>BLbl</source>
+          <target>BLbl-US</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Unit Report - ReportLabel LblB</note>
+        </trans-unit>
+        <trans-unit id="Report 1307184317 - ReportLabel 1911468693" size-unit="char" translate="yes" xml:space="preserve">
+          <source>DULbl</source>
+          <target>DULbl-US</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Unit Report - ReportLabel LblDU</note>
+        </trans-unit>
+        <trans-unit id="Report 1307184317 - ReportLabel 2471025346" size-unit="char" translate="yes" xml:space="preserve">
+          <source>U1Lbl</source>
+          <target>U1Lbl-US</target>
+          <note from="Developer" annotates="general" priority="2"></note>
+          <note from="Xliff Generator" annotates="general" priority="3">Report LT XS Unit Report - ReportLabel LblU1</note>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>

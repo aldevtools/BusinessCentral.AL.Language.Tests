@@ -548,3 +548,15 @@ al-language/73506/Instance_ExportAfterImportDirection	al-language/50197/Instance
 al-language/85665/FallThrough_NoPromptHandler	al-language-onprem/98713/FallThrough_NoPromptHandler
 al-language/85665/FallThrough_AllowOnce	al-language-onprem/98713/FallThrough_AllowOnce
 al-language/85665/FallThrough_BlockOnce	al-language-onprem/98713/FallThrough_BlockOnce
+al-language/70244/Read_CALC_B	al-language/99999/Read_CALC_B
+al-language/70244/ReadSame_CALC_U	al-language/99999/ReadSame_CALC_U
+al-language/70244/Read_FEFINDSET_B	al-language/99999/Read_FEFINDSET_B
+al-language/70244/ReadSame_FEFINDSET_U	al-language/99999/ReadSame_FEFINDSET_U
+al-language/70244/Read_FEISEMPTY_U	al-language/99999/Read_FEISEMPTY_U
+al-language/70244/Read_FEISEMPTY_B	al-language/99999/Read_FEISEMPTY_B
+al-language/70244/ReadSame_FEISEMPTY_U	al-language/99999/ReadSame_FEISEMPTY_U
+al-language/70244/Read_FECOUNT_U	al-language/99999/Read_FECOUNT_U
+al-language/70244/Read_FECOUNT_B	al-language/99999/Read_FECOUNT_B
+al-language/70244/ReadSame_FECOUNT_U	al-language/99999/ReadSame_FECOUNT_U
+al-language/70244/Read_CALC_U	al-language/99505/Read_CALC_U
+al-language/70244/Read_FEFINDSET_U	al-language/99505/Read_FEFINDSET_U
