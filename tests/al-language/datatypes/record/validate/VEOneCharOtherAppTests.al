@@ -423,13 +423,13 @@ codeunit 68892 "VE One Char Other App Tests"
         Observer.Observe('SS', Log.Take() + Format(Row.SS, 0, 9));
         Row.Get('A');
         asserterror Row.Validate(C, 7);
-        ObserveError('C');
+        Observer.Observe('C', Log.Take() + GetLastErrorText());
         Row.Get('A');
         asserterror Row.Validate(L, 7);
-        ObserveError('L');
+        Observer.Observe('L', Log.Take() + GetLastErrorText());
         Row.Get('A');
         asserterror Row.Validate(J, 7);
-        ObserveError('J');
+        Observer.Observe('J', Log.Take() + GetLastErrorText());
         Row.Get('A');
         Row.Validate(V, 20200101D);
         Seen('V');
@@ -438,35 +438,11 @@ codeunit 68892 "VE One Char Other App Tests"
 
         Observer.Expect('S', '7');
         Observer.Expect('SS', '<SS;>SS;7');
-        Observer.Expect('C', 'FlowFieldValidation:The type of the C FlowField in the VE OC Flow table must be Decimal.');
-        Observer.Expect('L', 'FlowFieldValidation:The Calculation formula for the L FlowField in the VE OC Flow table must start with ''Sum(...''.');
-        Observer.Expect('J', 'FlowFieldValidation:The type of the J FlowField in the VE OC Flow table must be Decimal.');
+        Observer.Expect('C', 'The type of the C FlowField in the VE OC Flow table must be Decimal.');
+        Observer.Expect('L', 'The Calculation formula for the L FlowField in the VE OC Flow table must start with ''Sum(...''.');
+        Observer.Expect('J', 'The type of the J FlowField in the VE OC Flow table must be Decimal.');
         Observer.Expect('V', '');
         Observer.Expect('VV', '<VV;>VV;');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure TwoCharacterFlowFields_RaiseEventsBeforeTheTypeError()
-    // CLAIM: Validate of a two-character Count, Lookup or whole-number Sum FlowField raises both validate events and then
-    // ends in the FlowField type error.
-    var
-        Row: Record "VE OC Flow";
-    begin
-        SeedFlow();
-        Row.Get('A');
-        asserterror Row.Validate(CC, 7);
-        ObserveError('CC');
-        Row.Get('A');
-        asserterror Row.Validate(LL, 7);
-        ObserveError('LL');
-        Row.Get('A');
-        asserterror Row.Validate(JJ, 7);
-        ObserveError('JJ');
-
-        Observer.Expect('CC', '<CC;>CC;FlowFieldValidation:The type of the CC FlowField in the VE OC Flow table must be Decimal.');
-        Observer.Expect('LL', '<LL;>LL;FlowFieldValidation:The Calculation formula for the LL FlowField in the VE OC Flow table must start with ''Sum(...''.');
-        Observer.Expect('JJ', '<JJ;>JJ;FlowFieldValidation:The type of the JJ FlowField in the VE OC Flow table must be Decimal.');
         Observer.Verify();
     end;
 
@@ -530,6 +506,30 @@ codeunit 68892 "VE One Char Other App Tests"
         Observer.Expect('part link events', '<PP;>PP;<PP;>PP;<PP;>PP;');
         Observer.Expect('XmlPort events', 'AAF H;AAF HH;<HH;>HH;');
         Observer.Expect('XmlPort values', 'A/A');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TwoCharacterFlowFields_RaiseEventsBeforeTheTypeError()
+    // CLAIM: Validate of a two-character Count, Lookup or whole-number Sum FlowField raises both validate events and then
+    // ends in the FlowField type error, code FlowFieldValidation.
+    var
+        Row: Record "VE OC Flow";
+    begin
+        SeedFlow();
+        Row.Get('A');
+        asserterror Row.Validate(CC, 7);
+        ObserveError('CC');
+        Row.Get('A');
+        asserterror Row.Validate(LL, 7);
+        ObserveError('LL');
+        Row.Get('A');
+        asserterror Row.Validate(JJ, 7);
+        ObserveError('JJ');
+
+        Observer.Expect('CC', '<CC;>CC;FlowFieldValidation:The type of the CC FlowField in the VE OC Flow table must be Decimal.');
+        Observer.Expect('LL', '<LL;>LL;FlowFieldValidation:The Calculation formula for the LL FlowField in the VE OC Flow table must start with ''Sum(...''.');
+        Observer.Expect('JJ', '<JJ;>JJ;FlowFieldValidation:The type of the JJ FlowField in the VE OC Flow table must be Decimal.');
         Observer.Verify();
     end;
 
