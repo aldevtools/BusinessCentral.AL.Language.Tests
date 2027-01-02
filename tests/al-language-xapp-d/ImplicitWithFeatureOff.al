@@ -2,7 +2,7 @@
 // record and the object both have.
 
 // local object: its bare names are under test
-table 94765 "XD ImplFeat Row"
+table 94621 "XD ImplFeat Row"
 {
     fields
     {
@@ -31,7 +31,7 @@ table 94765 "XD ImplFeat Row"
 }
 
 // local object: its bare names are under test
-table 94766 "XD ImplFeat Other"
+table 94622 "XD ImplFeat Other"
 {
     fields
     {
@@ -49,7 +49,7 @@ table 94766 "XD ImplFeat Other"
 }
 
 // local object: its bare names are under test
-codeunit 94765 "XD ImplFeat Code"
+codeunit 94621 "XD ImplFeat Code"
 {
     TableNo = "XD ImplFeat Row";
 
@@ -100,7 +100,7 @@ codeunit 94765 "XD ImplFeat Code"
 }
 
 // local object: its bare names are under test
-page 94765 "XD ImplFeat Page"
+page 94621 "XD ImplFeat Page"
 {
     SourceTable = "XD ImplFeat Row";
 
@@ -149,13 +149,13 @@ page 94765 "XD ImplFeat Page"
 }
 
 // local object: its bare names are under test
-page 94766 "XD ImplFeat Base"
+page 94622 "XD ImplFeat Base"
 {
     SourceTable = "XD ImplFeat Row";
 }
 
 // local object: its bare names are under test
-pageextension 94765 "XD ImplFeat Page Ext" extends "XD ImplFeat Base"
+pageextension 94621 "XD ImplFeat Page Ext" extends "XD ImplFeat Base"
 {
     procedure Ask(Form: Text): Text
     var
@@ -202,7 +202,7 @@ pageextension 94765 "XD ImplFeat Page Ext" extends "XD ImplFeat Base"
 }
 
 // local object: its bare names are under test
-report 94765 "XD ImplFeat Report"
+report 94621 "XD ImplFeat Report"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -226,7 +226,7 @@ report 94765 "XD ImplFeat Report"
 
 #pragma implicitwith enable
 // local object: its bare names are under test
-page 94767 "XD ImplFeat Pragma"
+page 94623 "XD ImplFeat Pragma"
 {
     SourceTable = "XD ImplFeat Row";
 
