@@ -338,6 +338,13 @@ codeunit 72083 "LT P83 Declaration"
         Observer.Verify();
     end;
 
+    local procedure Initialize()
+    var
+        Cleanup: Codeunit ALTFixtureCleanup;
+    begin
+        Cleanup.Initialize();
+    end;
+
     local procedure ObserveText(var Observer: Codeunit "Probe Observer"; Name: Text)
     var
         Options: XmlWriteOptions;
@@ -387,6 +394,7 @@ codeunit 72083 "LT P83 Declaration"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         XmlDocument.ReadFrom('<?xml version="1.0" encoding=""?><r />', Doc);
         ObserveText(Observer, 'empty');
         XmlDocument.ReadFrom('<?xml version="1.0" encoding="" standalone="yes"?><r />', Doc);
@@ -407,6 +415,7 @@ codeunit 72083 "LT P83 Declaration"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         XmlDocument.ReadFrom('<?xml version="1.0" encoding="utf-8"?><r />', Doc);
         Doc.GetDeclaration(Decl);
         Decl.Encoding('');
@@ -448,6 +457,7 @@ codeunit 72083 "LT P83 Declaration"
         Observer: Codeunit "Probe Observer";
         Moved: XmlDeclaration;
     begin
+        Initialize();
         XmlDocument.ReadFrom('<?xml version="1.0" encoding=""?><r />', Doc);
         Doc.GetDeclaration(Moved);
         Doc := XmlDocument.Create();
@@ -477,6 +487,7 @@ codeunit 72083 "LT P83 Declaration"
         Observer: Codeunit "Probe Observer";
         Lf: Text[1];
     begin
+        Initialize();
         Lf[1] := 10;
         XmlDocument.ReadFrom('<?xml version="1.0" encoding=""?>' + Lf + '<r />', Doc);
         ObserveText(Observer, 'read empty');
@@ -500,6 +511,7 @@ codeunit 72083 "LT P83 Declaration"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         XmlDocument.ReadFrom('<?xml version="1.0" encoding=""?><r />', Doc);
         Observer.Observe('read empty', OutStreamHex());
         XmlDocument.ReadFrom('<?xml version="1.0" encoding="utf-8"?><r />', Doc);
