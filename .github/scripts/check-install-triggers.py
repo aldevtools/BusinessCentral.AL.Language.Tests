@@ -172,6 +172,10 @@ ALLOWED = {
     # this code writes: "REC FG1 IN TT Rows", "REC FG1 IN FR Rows", "REC FG1 IN TRY Rows" (also read through a RecordRef, or left by a
     # try function that stops) and "REC FG1 IN Trig" (its insert runs the table trigger). (RECFG1InstallSessionCode3.Codeunit.al)
     'tests/al-language codeunit 63190',  # "REC FG1 IN Install"
+    # al-runner issue 11351, asked for in the review of al-runner pull request 11783: ErrorInfo.AddAction on an Install and an Upgrade codeunit that
+    # declare a procedure Run(ErrorInfo). Neither has a trigger, so publishing runs none of their code. (LTAddActionOwnHandlers.Codeunit.al)
+    'tests/al-language codeunit 88875',  # "ERR AddAct Own Install"
+    'tests/al-language codeunit 88876',  # "ERR AddAct Own Upgrade"
 }
 # Subscribers of the install and upgrade events of codeunit "Extension Triggers" run at publish like a trigger does, so they need
 # the same conscious change of this list.
