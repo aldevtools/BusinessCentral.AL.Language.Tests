@@ -4,7 +4,7 @@
 //   PAG RF Card, PAG RF Read Card, PAG RF Linked Card, PAG RF LinkRead Card, PAG RF Tests)
 // local object: the host page shapes (with or without a host OnAfterGetRecord and a SubPageLink) over a ListPart on a
 //   temporary table are what is under test.
-// Probe (follow-up of PartReadAfterHostVariableRebuild.al): a Card host's control over a page variable fills the
+// Probe (follow-up of PartReadAfterHostVariableRebuild.al; al-runner issue 13065): a Card host's control over a page variable fills the
 //   temporary rows of its ListPart again, from OnValidate or after its OnLookup, with no CurrPage.Update. Which rows does
 //   the part show next, and has the part's OnAfterGetRecord run for them (column Computed = Qty * 10, set only there)?
 // Cells: four hosts (bare; with an OnAfterGetRecord that fills the part; with a SubPageLink; with both) times four changes
@@ -12,7 +12,7 @@
 // Not measured: CurrPage.Update, a stored part, a part with other read triggers, a host that is not a Card, a fill from an
 //   action, InsertAllowed = false or DeleteAllowed = false on the part, the part's trigger call counts and order, a part
 //   standing on another row than the first when it is filled.
-// BC versions: to be measured by the pull request's CI on 27.5, 28.5 and 29.0.
+// BC versions: measured by the pull request's CI on 27.5, 28.5 and 29.0, with the same values on each.
 
 table 52760 "PAG RF Header"
 {

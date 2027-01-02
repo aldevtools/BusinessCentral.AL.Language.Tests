@@ -4,7 +4,7 @@
 //   PAG RU Log, PAG RU Row Part, PAG RU Box Card, PAG RU Tests)
 // local object: a host record with a FlowField, a host OnAfterGetRecord that fills a temporary ListPart, and a part field
 //   whose OnValidate calls CurrPage.Update() are what is under test.
-// Probe: after the part field's OnValidate calls CurrPage.Update(), does the host's OnAfterGetRecord run again (the log
+// Probe (al-runner issue 13066): after the part field's OnValidate calls CurrPage.Update(), does the host's OnAfterGetRecord run again (the log
 //   shows "Fill" and the part's rows are new), and on which row does the part stand, as read from the TestPage and from a
 //   part action? The part stands on row B before the change.
 // Cells: the host's FlowField 0 and 5, times: the row read after the change with B as the only row a TestPage filter
@@ -13,7 +13,7 @@
 // Not measured: Update(false), a stored part, a host without a FlowField, another FlowField type, a FlowField no control
 //   shows, a FlowField value that changes between the open and the update, a host OnAfterGetCurrRecord, a part without a
 //   SubPageLink, the part on its unfiltered first row, a part action after the change with B reached by Next.
-// BC versions: to be measured by the pull request's CI on 27.5, 28.5 and 29.0.
+// BC versions: measured by the pull request's CI on 27.5, 28.5 and 29.0, with the same values on each.
 
 table 52766 "PAG RU Box"
 {
