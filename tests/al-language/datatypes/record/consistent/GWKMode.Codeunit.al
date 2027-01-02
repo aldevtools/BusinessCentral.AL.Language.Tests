@@ -48,11 +48,13 @@
 //     None = no write (the control). All = every kind on both tables at every position (only the run's end is observed).
 //     FieldWrite = Get; assign a Guid field and Clear it (the API entity buffers' Update...Id procedures); pass a Code, Date,
 //       Decimal and Integer field to a procedure's var parameters; compound assignment (+=) to a Decimal field; the same writes
-//       on a temporary record, and assign the temporary record to a database variable (al-runner issue 9469, posting preview).
+//       on a temporary record, and assign the temporary record to a database variable; the same four fields of both records passed
+//       to an integration event whose subscriber changes them (al-runner issue 9469, posting preview).
 //       Cells WK_<Path>_FieldWrite_<Table>_<Arm>.
 //     FieldWrite = Get; assign a Guid field and Clear it (the API entity buffers' Update...Id procedures); pass a Code, Date,
 //       Decimal and Integer field to a procedure's var parameters; compound assignment (+=) to a Decimal field; the same writes
-//       on a temporary record, and assign the temporary record to a database variable (al-runner issue 9469, posting preview).
+//       on a temporary record, and assign the temporary record to a database variable; the same four fields of both records passed
+//       to an integration event whose subscriber changes them (al-runner issue 9469, posting preview).
 //       Cells WK_<Path>_FieldWrite_<Table>_<Arm>.
 //   - WK_<Path>_<Kind>_<Table>_LocalDb_<Arm>: the write kind as above (Round on the globals of GWK Inner Post), then on the same
 //     variable: Id := 1, Amount += 100, Modify (row 1, also on GWK V while GlobalV holds the mark); Id := key, Insert; Id := key + 1,
@@ -1027,6 +1029,10 @@ codeunit 78325 "GWK Writes V"
                     Result += ' r2=' + R2."Code Value" + '/' + Format(R2.Amount) + '/' + Format(R2.IsTemporary());
                     TA.Get(1);
                     Result += ' ta1=' + TA."Code Value" + '/' + Format(TA.Amount) + '/' + Format(TA."Int Value");
+                    OnChangeFields(R."Code Value", R."Date Value", R.Amount, R."Int Value");
+                    Result += ' ev=' + R."Code Value" + '/' + Format(R."Date Value", 0, 9) + '/' + Format(R.Amount) + '/' + Format(R."Int Value");
+                    OnChangeFields(TA."Code Value", TA."Date Value", TA.Amount, TA."Int Value");
+                    Result += ' evta=' + TA."Code Value" + '/' + Format(TA."Date Value", 0, 9) + '/' + Format(TA.Amount) + '/' + Format(TA."Int Value") + '/' + Format(TA.IsTemporary());
                 end;
         end;
         if RowKey <> 0 then begin
@@ -1055,6 +1061,20 @@ codeunit 78325 "GWK Writes V"
         DateValue := DMY2Date(1, 2, 2030);
         Amount += 5;
         IntValue += 3;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnChangeFields(var CodeValue: Code[20]; var DateValue: Date; var Amount: Decimal; var IntValue: Integer)
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"GWK Writes V", 'OnChangeFields', '', false, false)]
+    local procedure ChangeFieldsOnEvent(var CodeValue: Code[20]; var DateValue: Date; var Amount: Decimal; var IntValue: Integer)
+    begin
+        CodeValue := 'ev';
+        DateValue := DMY2Date(3, 4, 2031);
+        Amount += 7;
+        IntValue += 2;
     end;
 
     local procedure ChangeVal(Target: Record "GWK V"; Pos: Text)
@@ -1265,6 +1285,10 @@ codeunit 78326 "GWK Writes U"
                     Result += ' r2=' + R2."Code Value" + '/' + Format(R2.Amount) + '/' + Format(R2.IsTemporary());
                     TA.Get(1);
                     Result += ' ta1=' + TA."Code Value" + '/' + Format(TA.Amount) + '/' + Format(TA."Int Value");
+                    OnChangeFields(R."Code Value", R."Date Value", R.Amount, R."Int Value");
+                    Result += ' ev=' + R."Code Value" + '/' + Format(R."Date Value", 0, 9) + '/' + Format(R.Amount) + '/' + Format(R."Int Value");
+                    OnChangeFields(TA."Code Value", TA."Date Value", TA.Amount, TA."Int Value");
+                    Result += ' evta=' + TA."Code Value" + '/' + Format(TA."Date Value", 0, 9) + '/' + Format(TA.Amount) + '/' + Format(TA."Int Value") + '/' + Format(TA.IsTemporary());
                 end;
         end;
         if RowKey <> 0 then begin
@@ -1293,6 +1317,20 @@ codeunit 78326 "GWK Writes U"
         DateValue := DMY2Date(1, 2, 2030);
         Amount += 5;
         IntValue += 3;
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnChangeFields(var CodeValue: Code[20]; var DateValue: Date; var Amount: Decimal; var IntValue: Integer)
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"GWK Writes U", 'OnChangeFields', '', false, false)]
+    local procedure ChangeFieldsOnEvent(var CodeValue: Code[20]; var DateValue: Date; var Amount: Decimal; var IntValue: Integer)
+    begin
+        CodeValue := 'ev';
+        DateValue := DMY2Date(3, 4, 2031);
+        Amount += 7;
+        IntValue += 2;
     end;
 
     local procedure ChangeVal(Target: Record "GWK U"; Pos: Text)
@@ -9581,7 +9619,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
-        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;');
+        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9597,7 +9635,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
-        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;');
+        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9613,7 +9651,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GWK V table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
         Observer.Expect('run end|code', 'TestWrapped:CSide');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
-        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;');
+        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9629,7 +9667,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=Yes;text=;code=;');
-        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;');
+        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9645,7 +9683,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
-        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;');
+        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9661,7 +9699,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;');
-        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;');
+        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9677,7 +9715,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GWK V table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
         Observer.Expect('run end|code', 'TestWrapped:CSide');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
-        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;');
+        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9693,7 +9731,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=Yes;text=;code=;');
-        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;');
+        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9709,7 +9747,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
-        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;');
+        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9725,7 +9763,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
-        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;');
+        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9741,7 +9779,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GWK V table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
         Observer.Expect('run end|code', 'TestWrapped:CSide');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
-        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;');
+        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9757,7 +9795,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=Yes;text=;code=;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
-        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3;');
+        Observer.Expect('write log', 'fieldwrite-v-p:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-b:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;fieldwrite-v-a:null=Yes r=WF/2030-02-01/16/3 ta=WF/2030-02-01/22/6/Yes r2=WF/22/No ta1=WF/16/3 ev=EV/2031-04-03/23/5 evta=EV/2031-04-03/23/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9773,7 +9811,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
-        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;');
+        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9789,7 +9827,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=No;text=inner failed;code=Dialog;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
-        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;');
+        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9805,7 +9843,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'The transaction cannot be completed because it will cause inconsistencies in the GWK V table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
         Observer.Expect('run end|code', 'TestWrapped:CSide');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
-        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;');
+        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
@@ -9821,7 +9859,7 @@ codeunit 78327 "GWK Tests"
         Observer.Expect('run end|text', 'END');
         Observer.Expect('run end|code', 'TestWrapped:Dialog');
         Observer.Expect('run log', 'inner fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;run=Yes;text=;code=;arg fg=0 g0=[Date Filter: ''''..WORKDATE] g2=[Doc Kind: Invoice] count=2 name=i1;');
-        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3;');
+        Observer.Expect('write log', 'fieldwrite-u-p:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-b:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;fieldwrite-u-a:null=Yes r=WF/2030-02-01/26/3 ta=WF/2030-02-01/32/6/Yes r2=WF/32/No ta1=WF/26/3 ev=EV/2031-04-03/33/5 evta=EV/2031-04-03/33/5/Yes;');
         Observer.Expect('commit|text', 'END');
         Observer.Expect('commit|code', 'Dialog');
         Observer.Expect('durable rows', 'x=0 d=3 v=1 u=1 v1=v1/10 u1=u1/20');
