@@ -118,3 +118,15 @@ query 69977 "QXE Plain Unused Result"
 {
     elements { dataitem(R; "QXE Row") { column(Id; Id) { } } }
 }
+
+// local object: query of one test, without a trigger.
+query 69978 "QXE Plain Read Read"
+{
+    elements { dataitem(R; "QXE Row") { column(Id; Id) { } } }
+}
+
+// local object: query of one test, without a trigger.
+query 69979 "QXE Plain Saved Save"
+{
+    elements { dataitem(R; "QXE Row") { column(Id; Id) { } } }
+}

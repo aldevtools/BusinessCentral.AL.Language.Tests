@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-property
 // Scope: in-scope
-// Fixtures used: QxeFixtures.al (table, permission set and queries 69966-69977); Permissions Mock (131006).
+// Fixtures used: QxeFixtures.al (table, permission set and queries 69966-69979); Permissions Mock (131006).
 // What is pinned: which earlier use of a query in the session changes the answer of a later use under a permission set
 // without Execute on the query. "With full permissions" means before the mock is started.
 
@@ -155,6 +155,7 @@ codeunit 69967 "QXE Query Execute Reuse"
         TempBlob: Codeunit "Temp Blob";
         Out: OutStream;
         Answer: Boolean;
+        ErrorCode: Text;
     begin
         Initialize();
         Earlier.Open();
@@ -163,9 +164,11 @@ codeunit 69967 "QXE Query Execute Reuse"
         Restrict();
 
         Answer := Q.SaveAsCsv(Out);
+        ErrorCode := GetLastErrorCode();
 
         Restore();
         Assert.IsFalse(Answer, 'save');
+        Assert.AreEqual('DB:ExecuteObjDenied', ErrorCode, 'last error code of the save');
         Assert.AreEqual(1, Lines(TempBlob), 'header only');
     end;
 
@@ -220,6 +223,56 @@ codeunit 69967 "QXE Query Execute Reuse"
     end;
 
     [Test]
+    procedure Query_Read_PlainQueryReadBefore_ReturnsARow()
+    // CLAIM: After Open, Read to the end and Close with full permissions, Open and Read of a query without a trigger succeed without Execute and return the first row.
+    var
+        Earlier: Query "QXE Plain Read Read";
+        Q: Query "QXE Plain Read Read";
+        HasRow: Boolean;
+        FirstId: Integer;
+    begin
+        Initialize();
+        Earlier.Open();
+        while Earlier.Read() do;
+        Earlier.Close();
+        Restrict();
+
+        Q.Open();
+        HasRow := Q.Read();
+        FirstId := Q.Id;
+        Q.Close();
+
+        Restore();
+        Assert.IsTrue(HasRow, 'read');
+        Assert.AreEqual(1, FirstId, 'id of the first row');
+    end;
+
+    [Test]
+    procedure Query_SaveAsCsv_PlainQuerySavedBefore_WritesTheRows()
+    // CLAIM: After SaveAsCsv with full permissions, a second SaveAsCsv of a query without a trigger answers true without Execute and writes the three rows.
+    var
+        Earlier: Query "QXE Plain Saved Save";
+        Q: Query "QXE Plain Saved Save";
+        EarlierBlob: Codeunit "Temp Blob";
+        TempBlob: Codeunit "Temp Blob";
+        EarlierStream: OutStream;
+        Out: OutStream;
+        Answer: Boolean;
+    begin
+        Initialize();
+        EarlierBlob.CreateOutStream(EarlierStream);
+        Earlier.SaveAsCsv(EarlierStream);
+        TempBlob.CreateOutStream(Out);
+        Restrict();
+
+        Answer := Q.SaveAsCsv(Out);
+
+        Restore();
+        Assert.IsTrue(Answer, 'save');
+        Assert.AreEqual(4, Lines(TempBlob), 'header and three rows');
+    end;
+
+    [Test]
     procedure Query_Read_TriggerQueryOpenedBefore_ReturnsARow()
     // CLAIM: After Open and Close with full permissions, Open and Read of a query with OnBeforeOpen succeed without Execute and return the first row.
     var
@@ -252,6 +305,7 @@ codeunit 69967 "QXE Query Execute Reuse"
         TempBlob: Codeunit "Temp Blob";
         Out: OutStream;
         Answer: Boolean;
+        ErrorCode: Text;
     begin
         Initialize();
         Earlier.SetRange(Id, 1, 2);
@@ -260,9 +314,11 @@ codeunit 69967 "QXE Query Execute Reuse"
         Restrict();
 
         Answer := Q.SaveAsCsv(Out);
+        ErrorCode := GetLastErrorCode();
 
         Restore();
         Assert.IsFalse(Answer, 'save');
+        Assert.AreEqual('DB:ExecuteObjDenied', ErrorCode, 'last error code of the save');
         Assert.AreEqual(1, Lines(TempBlob), 'header only');
     end;
 
@@ -300,6 +356,7 @@ codeunit 69967 "QXE Query Execute Reuse"
         UnusedStream: OutStream;
         UsedAnswer: Boolean;
         UnusedAnswer: Boolean;
+        UnusedCode: Text;
     begin
         Initialize();
         UsedTwin.Open();
@@ -309,11 +366,14 @@ codeunit 69967 "QXE Query Execute Reuse"
         Restrict();
 
         UsedAnswer := UsedAgain.SaveAsCsv(UsedStream);
+        ClearLastError();
         UnusedAnswer := Unused.SaveAsCsv(UnusedStream);
+        UnusedCode := GetLastErrorCode();
 
         Restore();
         Assert.IsTrue(UsedAnswer, 'save of the used query');
         Assert.IsFalse(UnusedAnswer, 'save of the other query');
+        Assert.AreEqual('DB:ExecuteObjDenied', UnusedCode, 'last error code of the other query');
     end;
 
     [Test]
