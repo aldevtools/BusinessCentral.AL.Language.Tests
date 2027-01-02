@@ -15,6 +15,144 @@ codeunit 94801 "Label In Variant Paren Tests"
         Lbl: Label 'HelloLbl';
         Lbl2: Label 'OtherLbl';
         Tc: TextConst ENU = 'HelloEn', DAN = 'HejDa';
+        TcEnu: TextConst ENU = 'OnlyEn';
+
+    [Test]
+    procedure NoAttributeProcedure_Assignment_KeepsTextConstant()
+    begin
+        AssignInNoAttributeProcedure();
+    end;
+
+    [Test]
+    procedure NoAttributeProcedure_OtherPlaces_KeepTextConstant()
+    begin
+        PlacesInNoAttributeProcedure();
+    end;
+
+    [Test]
+    procedure NoAttributeProcedure_ReadsOfTheVariant()
+    begin
+        ReadsInNoAttributeProcedure();
+    end;
+
+    [Test]
+    procedure PublicNoAttributeProcedure_Assignment_KeepsTextConstant()
+    begin
+        PublicAssignInNoAttributeProcedure();
+    end;
+
+    procedure PublicAssignInNoAttributeProcedure()
+    var
+        V: Variant;
+    begin
+        V := Lbl;
+        Assert.AreEqual('TextConst|HelloLbl', Kind(V), 'Label');
+        V := TcEnu;
+        Assert.AreEqual('TextConst|OnlyEn', Kind(V), 'TextConst, one language');
+        V := Tc;
+        Assert.AreEqual('TextConst|HelloEn', Kind(V), 'TextConst, two languages');
+    end;
+
+    local procedure AssignInNoAttributeProcedure()
+    var
+        V: Variant;
+        LocalLbl: Label 'LocalLbl';
+        LocalTcEnu: TextConst ENU = 'LocalOnlyEn';
+        LocalTc: TextConst ENU = 'LocalEn', DAN = 'LocalDa';
+    begin
+        V := Lbl;
+        Assert.AreEqual('TextConst|HelloLbl', Kind(V), 'global Label');
+        V := (Lbl);
+        Assert.AreEqual('TextConst|HelloLbl', Kind(V), '(global Label)');
+        V := TcEnu;
+        Assert.AreEqual('TextConst|OnlyEn', Kind(V), 'global TextConst, one language');
+        V := (TcEnu);
+        Assert.AreEqual('TextConst|OnlyEn', Kind(V), '(global TextConst, one language)');
+        V := Tc;
+        Assert.AreEqual('TextConst|HelloEn', Kind(V), 'global TextConst, two languages');
+        V := (Tc);
+        Assert.AreEqual('TextConst|HelloEn', Kind(V), '(global TextConst, two languages)');
+        V := LocalLbl;
+        Assert.AreEqual('TextConst|LocalLbl', Kind(V), 'local Label');
+        V := (LocalLbl);
+        Assert.AreEqual('TextConst|LocalLbl', Kind(V), '(local Label)');
+        V := LocalTcEnu;
+        Assert.AreEqual('TextConst|LocalOnlyEn', Kind(V), 'local TextConst, one language');
+        V := (LocalTcEnu);
+        Assert.AreEqual('TextConst|LocalOnlyEn', Kind(V), '(local TextConst, one language)');
+        V := LocalTc;
+        Assert.AreEqual('TextConst|LocalEn', Kind(V), 'local TextConst, two languages');
+        V := (LocalTc);
+        Assert.AreEqual('TextConst|LocalEn', Kind(V), '(local TextConst, two languages)');
+    end;
+
+    local procedure PlacesInNoAttributeProcedure()
+    var
+        Events: Codeunit "Label In Variant Paren Events";
+        A: array[2] of Variant;
+        Seen: Text;
+    begin
+        Assert.AreEqual('TextConst|HelloLbl', Kind(Give(3)), 'exit(Label)');
+        Assert.AreEqual('TextConst|HelloLbl', Kind(Give(1)), 'exit((Label))');
+        Assert.AreEqual('TextConst|HelloEn', Kind(Give(2)), 'exit((TextConst))');
+        Assert.AreEqual('TextConst|HelloLbl', Kind(GiveNamed()), 'named return := (Label)');
+        A[1] := Lbl;
+        Assert.AreEqual('TextConst|HelloLbl', Kind(A[1]), 'array element := Label');
+        A[1] := (Lbl);
+        Assert.AreEqual('TextConst|HelloLbl', Kind(A[1]), 'array element := (Label)');
+        A[1] := Tc;
+        Assert.AreEqual('TextConst|HelloEn', Kind(A[1]), 'array element := TextConst');
+        Assert.AreEqual('TextConst|HelloLbl', Kind(Lbl), 'argument Label');
+        Assert.AreEqual('TextConst|HelloLbl', Kind((Lbl)), 'argument (Label)');
+        Assert.AreEqual('TextConst|OnlyEn', Kind(TcEnu), 'argument TextConst, one language');
+        Assert.AreEqual('TextConst|HelloEn', Kind(Tc), 'argument TextConst, two languages');
+        Events.OnKind(Lbl, Seen);
+        Assert.AreEqual('TextConst|HelloLbl', Seen, 'event argument Label');
+        Seen := '';
+        Events.OnKind((Lbl), Seen);
+        Assert.AreEqual('TextConst|HelloLbl', Seen, 'event argument (Label)');
+        Seen := '';
+        Events.OnKind(Tc, Seen);
+        Assert.AreEqual('TextConst|HelloEn', Seen, 'event argument TextConst');
+    end;
+
+    local procedure ReadsInNoAttributeProcedure()
+    var
+        V: Variant;
+        W: Variant;
+        T: Text;
+        OldLanguage: Integer;
+    begin
+        OldLanguage := GlobalLanguage();
+        GlobalLanguage(1033);
+        V := Lbl;
+        T := V;
+        Assert.AreEqual('HelloLbl', T, 'Label: Text := V');
+        Assert.AreEqual(8, StrLen(V), 'Label: StrLen');
+        Assert.AreEqual('Hello', Format(V, 5), 'Label: Format with a length');
+        W := V;
+        Assert.AreEqual('TextConst|HelloLbl', Kind(W), 'Label: copy of the Variant');
+        V := TcEnu;
+        T := V;
+        Assert.AreEqual('OnlyEn', T, 'TextConst, one language: Text := V');
+        Assert.AreEqual(6, StrLen(V), 'TextConst, one language: StrLen');
+        V := Tc;
+        GlobalLanguage(1030);
+        Assert.AreEqual('TextConst|HejDa', Kind(V), 'TextConst, two languages: read under 1030');
+        T := V;
+        Assert.AreEqual('HejDa', T, 'TextConst, two languages: Text := V under 1030');
+        GlobalLanguage(OldLanguage);
+    end;
+
+    [Test]
+    procedure OtherCodeunit_NoAttributeProcedure_KeepsTextConstant()
+    var
+        Other: Codeunit "Label In Variant Normal";
+    begin
+        Assert.AreEqual(
+          'TextConst|OtherUnitLbl;TextConst|OtherUnitLbl;TextConst|OtherUnitEn;TextConst|OtherUnitEn',
+          Other.Kinds(), 'Label, (Label), TextConst, (TextConst) in a codeunit without Subtype = Test');
+    end;
 
     [Test]
     procedure Parentheses_Assignment_KeepsTextConstant()
@@ -173,6 +311,41 @@ codeunit 94801 "Label In Variant Paren Tests"
     local procedure GiveText(): Text
     begin
         exit((Lbl));
+    end;
+}
+
+codeunit 94806 "Label In Variant Normal"
+{
+    var
+        Lbl: Label 'OtherUnitLbl';
+        Tc: TextConst ENU = 'OtherUnitEn';
+
+    procedure Kinds(): Text
+    begin
+        exit(KindsInLocalProcedure());
+    end;
+
+    local procedure KindsInLocalProcedure() Result: Text
+    var
+        V: Variant;
+    begin
+        V := Lbl;
+        Result := Kind(V);
+        V := (Lbl);
+        Result += ';' + Kind(V);
+        V := Tc;
+        Result += ';' + Kind(V);
+        V := (Tc);
+        Result += ';' + Kind(V);
+    end;
+
+    local procedure Kind(V: Variant): Text
+    begin
+        if V.IsTextConstant() then
+            exit('TextConst|' + Format(V));
+        if V.IsText() then
+            exit('Text|' + Format(V));
+        exit('other|' + Format(V));
     end;
 }
 
