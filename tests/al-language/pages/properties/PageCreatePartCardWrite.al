@@ -68,7 +68,7 @@ page 90035 "RPM CW Launcher"
     }
 }
 
-codeunit 96157 "RPM Create Part Card Write"
+codeunit 96158 "RPM Create Part Card Write"
 {
     Subtype = Test;
     TestPermissions = Disabled;
