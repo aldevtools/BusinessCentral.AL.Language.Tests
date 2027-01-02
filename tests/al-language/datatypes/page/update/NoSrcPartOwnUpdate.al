@@ -209,6 +209,24 @@
 //               that both differ or are both the same, three entries without a Boolean one or of which some are the same,
 //               a single Integer entry that differs, other field types, an Enum, Date, Guid,
 //               Decimal or BigInteger entry that differs, and a part with no row.
+//   cells Hop_* and Lay_* (al-runner issue 12885; pages 94000..94018 and their page extensions in
+//               NoSrcPartOwnUpdateLayoutPages.al): the unchanged link with GoToKey and a key filter that land 1, 2 or 23 rows
+//               further than the next one, and Next, GoToKey(2) and a filter to row 2 on hosts with other sets and places of
+//               linked parts. The log names the host row (H<n>, X<n>) and each part's trigger with its part row.
+//   Result: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
+//               At the open a subform linked Code over Code runs OnAfterGetRecord for part rows 1, 2, 1, the subform of
+//               KeySub (one row) once, and each factbox runs OnAfterGetCurrRecord once. GoToKey(3), (4) and (25) from row 1 run the host triggers for every
+//               host row from 1 to the target and no part trigger. A filter that leaves row 3, 4 or 25 first runs them for
+//               that row only, and no part trigger.
+//               With link values 'A', 'B', 'A', GoToKey(3) also runs the parts for the 'B' row after host row 2 and again
+//               for 'A' after host row 3, and the parts then show part row 2; the filter to row 3 runs no part trigger.
+//               Next, GoToKey(2) and the filter run no trigger of a part whose link value stays, on all seven layouts of
+//               such parts. A part linked on the host's "Entry No." (KeyBox: a factbox, KeySub: the subform; its value
+//               differs on every host row) runs once after the host triggers, alone, and shows the row of the new host row.
+//   Not measured by the Hop_* and Lay_* cells: backward moves, First and Last, OpenView, hops on other layouts than the
+//               subform and factbox, part rows other than the first load of two, a part standing on a later row, the other
+//               triggers of the parts (a subform's OnAfterGetCurrRecord, a factbox's OnAfterGetRecord, OnFindRecord,
+//               OnNextRecord), a changed link value with no part row.
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
@@ -19034,5 +19052,1557 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Expect('lines1', 'Child 1 []');
         Observer.Expect('box1', 'Child 1 []');
         Observer.Verify();
+    end;
+
+    // ---- al-runner issue 12885: cells Hop_* and Lay_*, see the header.
+
+    // Hop_Key3_Quiet: 3 host rows with one link value; GoToKey(3) from row 1, one row passed.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2, 3 and no linked part trigger.
+    [Test]
+    procedure Hop_Key3_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Both Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.GoToKey(3);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;H3;X3;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('3 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Hop_Key4_Quiet: 4 host rows with one link value; GoToKey(4), two rows passed.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2, 3, 4 and no linked part trigger.
+    [Test]
+    procedure Hop_Key4_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Both Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(4);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.GoToKey(4);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;H3;X3;H4;X4;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('4 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Hop_Key25_Quiet: 30 host rows with one link value; GoToKey(25), 23 rows passed.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for every host row from 1 to 25 and no linked part trigger.
+    [Test]
+    procedure Hop_Key25_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Both Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(30);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.GoToKey(25);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;H3;X3;H4;X4;H5;X5;H6;X6;H7;X7;H8;X8;H9;X9;H10;X10;H11;X11;H12;X12;H13;X13;H14;X14;H15;X15;H16;X16;H17;X17;H18;X18;H19;X19;H20;X20;H21;X21;H22;X22;H23;X23;H24;X24;H25;X25;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('25 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Hop_Filter3_Quiet: 3 host rows with one link value; the test filters the key to '3..'.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 3 and no linked part trigger.
+    [Test]
+    procedure Hop_Filter3_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Both Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Host.Filter.SetFilter("Entry No.", '3..');
+        Assert.AreEqual('H3;X3;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('3 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Hop_Filter4_Quiet: 4 host rows with one link value; the test filters the key to '4..'.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 4 and no linked part trigger.
+    [Test]
+    procedure Hop_Filter4_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Both Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(4);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Host.Filter.SetFilter("Entry No.", '4..');
+        Assert.AreEqual('H4;X4;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('4 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Hop_Filter25_Quiet: 30 host rows with one link value; the test filters the key to '25..'.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 25 and no linked part trigger.
+    [Test]
+    procedure Hop_Filter25_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Both Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(30);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Host.Filter.SetFilter("Entry No.", '25..');
+        Assert.AreEqual('H25;X25;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('25 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Hop_Key3Other_Quiet: three host rows, the link value 'A', 'B', 'A'; GoToKey(3) passes the 'B' row.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2, 3 and the part triggers SubAGR3, BoxAGCR3, SubAGR2, SubAGR1, BoxAGCR2.
+    [Test]
+    procedure Hop_Key3Other_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Both Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            if Row."Entry No." = 2 then
+                Row."Code Field" := 'B'
+            else
+                Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 3 do begin
+            Link.Init();
+            if LineNo = 3 then
+                Link."Code Field" := 'B'
+            else
+                Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.GoToKey(3);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;SubAGR3;BoxAGCR3;H3;X3;SubAGR2;SubAGR1;BoxAGCR2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('3 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 2 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 2 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Hop_Filter3Other_Quiet: three host rows, the link value 'A', 'B', 'A'; the test filters the key to '3..'.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 3 and no linked part trigger.
+    [Test]
+    procedure Hop_Filter3Other_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Both Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            if Row."Entry No." = 2 then
+                Row."Code Field" := 'B'
+            else
+                Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 3 do begin
+            Link.Init();
+            if LineNo = 3 then
+                Link."Code Field" := 'B'
+            else
+                Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Host.Filter.SetFilter("Entry No.", '3..');
+        Assert.AreEqual('H3;X3;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('3 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_Both_Next_Quiet: a subform and a FactBox, both Code over Code; Next from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Both_Next_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Both Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.Next();
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_Both_Key2_Quiet: a subform and a FactBox, both Code over Code; GoToKey(2) from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Both_Key2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Both Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.GoToKey(2);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_Both_Filter2_Quiet: a subform and a FactBox, both Code over Code; the test filters the key to '2..' from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Both_Filter2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Both Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Host.Filter.SetFilter("Entry No.", '2..');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_SubOnly_Next_Quiet: the subform only; Next from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_SubOnly_Next_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay SubOnly Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Found := Host.Next();
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+    end;
+
+    // Lay_SubOnly_Key2_Quiet: the subform only; GoToKey(2) from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2 and no linked part trigger.
+    [Test]
+    procedure Lay_SubOnly_Key2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay SubOnly Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Found := Host.GoToKey(2);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+    end;
+
+    // Lay_SubOnly_Filter2_Quiet: the subform only; the test filters the key to '2..' from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_SubOnly_Filter2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay SubOnly Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Host.Filter.SetFilter("Entry No.", '2..');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+    end;
+
+    // Lay_BoxOnly_Next_Quiet: the FactBox only; Next from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_BoxOnly_Next_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay BoxOnly Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.Next();
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_BoxOnly_Key2_Quiet: the FactBox only; GoToKey(2) from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2 and no linked part trigger.
+    [Test]
+    procedure Lay_BoxOnly_Key2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay BoxOnly Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.GoToKey(2);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_BoxOnly_Filter2_Quiet: the FactBox only; the test filters the key to '2..' from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_BoxOnly_Filter2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay BoxOnly Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Host.Filter.SetFilter("Entry No.", '2..');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_Three_Next_Quiet: a subform and two FactBoxes; Next from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Three_Next_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Three Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;Box2AGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Value := Host.Box2.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box2');
+        Found := Host.Next();
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+        Value := Host.Box2.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box2 after');
+    end;
+
+    // Lay_Three_Key2_Quiet: a subform and two FactBoxes; GoToKey(2) from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Three_Key2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Three Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;Box2AGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Value := Host.Box2.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box2');
+        Found := Host.GoToKey(2);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+        Value := Host.Box2.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box2 after');
+    end;
+
+    // Lay_Three_Filter2_Quiet: a subform and two FactBoxes; the test filters the key to '2..' from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Three_Filter2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Three Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;Box2AGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Value := Host.Box2.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box2');
+        Host.Filter.SetFilter("Entry No.", '2..');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+        Value := Host.Box2.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box2 after');
+    end;
+
+    // Lay_Capt_Next_Quiet: a subform with a Caption and a FactBox; Next from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Capt_Next_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Capt Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.Next();
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_Capt_Key2_Quiet: a subform with a Caption and a FactBox; GoToKey(2) from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Capt_Key2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Capt Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.GoToKey(2);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_Capt_Filter2_Quiet: a subform with a Caption and a FactBox; the test filters the key to '2..' from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Capt_Filter2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Capt Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Host.Filter.SetFilter("Entry No.", '2..');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_Group_Next_Quiet: a subform in a plain group and a FactBox; Next from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Group_Next_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Group Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.Next();
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_Group_Key2_Quiet: a subform in a plain group and a FactBox; GoToKey(2) from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Group_Key2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Group Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.GoToKey(2);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_Group_Filter2_Quiet: a subform in a plain group and a FactBox; the test filters the key to '2..' from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_Group_Filter2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay Group Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Host.Filter.SetFilter("Entry No.", '2..');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_IntSib_Next_Quiet: a subform, a FactBox and a second FactBox linked Integer over Integer, the value the same on every host row; Next from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_IntSib_Next_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay IntSib Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row."Integer Field" := 7;
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            Link."Integer Field" := 7;
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;IntAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Value := Host.IntBox.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'IntBox');
+        Found := Host.Next();
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+        Value := Host.IntBox.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'IntBox after');
+    end;
+
+    // Lay_IntSib_Key2_Quiet: a subform, a FactBox and a second FactBox linked Integer over Integer, the value the same on every host row; GoToKey(2) from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2 and no linked part trigger.
+    [Test]
+    procedure Lay_IntSib_Key2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay IntSib Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row."Integer Field" := 7;
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            Link."Integer Field" := 7;
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;IntAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Value := Host.IntBox.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'IntBox');
+        Found := Host.GoToKey(2);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+        Value := Host.IntBox.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'IntBox after');
+    end;
+
+    // Lay_IntSib_Filter2_Quiet: a subform, a FactBox and a second FactBox linked Integer over Integer, the value the same on every host row; the test filters the key to '2..' from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and no linked part trigger.
+    [Test]
+    procedure Lay_IntSib_Filter2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay IntSib Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row."Integer Field" := 7;
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            Link."Integer Field" := 7;
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;IntAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Value := Host.IntBox.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'IntBox');
+        Host.Filter.SetFilter("Entry No.", '2..');
+        Assert.AreEqual('H2;X2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+        Value := Host.IntBox.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'IntBox after');
+    end;
+
+    // Lay_KeyBox_Next_Quiet: a subform, a FactBox and a second FactBox linked on the host primary key; Next from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and the part triggers PkAGCR2.
+    [Test]
+    procedure Lay_KeyBox_Next_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay KeyBox Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            Link."Integer Field" := LineNo;
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;PkAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Value := Host.PkBox.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'PkBox');
+        Found := Host.Next();
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H2;X2;PkAGCR2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+        Value := Host.PkBox.LinkMessage.Value();
+        Assert.AreEqual('Child 2 []', Value + ' [' + Log.Take() + ']', 'PkBox after');
+    end;
+
+    // Lay_KeyBox_Key2_Quiet: a subform, a FactBox and a second FactBox linked on the host primary key; GoToKey(2) from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2 and the part triggers PkAGCR2.
+    [Test]
+    procedure Lay_KeyBox_Key2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay KeyBox Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            Link."Integer Field" := LineNo;
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;PkAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Value := Host.PkBox.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'PkBox');
+        Found := Host.GoToKey(2);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;PkAGCR2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+        Value := Host.PkBox.LinkMessage.Value();
+        Assert.AreEqual('Child 2 []', Value + ' [' + Log.Take() + ']', 'PkBox after');
+    end;
+
+    // Lay_KeyBox_Filter2_Quiet: a subform, a FactBox and a second FactBox linked on the host primary key; the test filters the key to '2..' from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and the part triggers PkAGCR2.
+    [Test]
+    procedure Lay_KeyBox_Filter2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay KeyBox Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            Link."Integer Field" := LineNo;
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;SubAGR1;SubAGR2;SubAGR1;BoxAGCR1;PkAGCR1;', Log.Take(), 'open');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Value := Host.PkBox.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'PkBox');
+        Host.Filter.SetFilter("Entry No.", '2..');
+        Assert.AreEqual('H2;X2;PkAGCR2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.Lines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Lines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+        Value := Host.PkBox.LinkMessage.Value();
+        Assert.AreEqual('Child 2 []', Value + ' [' + Log.Take() + ']', 'PkBox after');
+    end;
+
+    // Lay_KeySub_Next_Quiet: a subform linked on the host primary key and a FactBox linked Code over Code; Next from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and the part triggers PkSubAGR2.
+    [Test]
+    procedure Lay_KeySub_Next_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay KeySub Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            Link."Integer Field" := LineNo;
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;PkSubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.PkLines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'PkLines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.Next();
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H2;X2;PkSubAGR2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.PkLines.LinkMessage.Value();
+        Assert.AreEqual('Child 2 []', Value + ' [' + Log.Take() + ']', 'PkLines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_KeySub_Key2_Quiet: a subform linked on the host primary key and a FactBox linked Code over Code; GoToKey(2) from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host rows 1, 2 and the part triggers PkSubAGR2.
+    [Test]
+    procedure Lay_KeySub_Key2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay KeySub Doc";
+        Value: Text;
+        Found: Boolean;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            Link."Integer Field" := LineNo;
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;PkSubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.PkLines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'PkLines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Found := Host.GoToKey(2);
+        Assert.IsTrue(Found, 'move');
+        Assert.AreEqual('H1;X1;H2;X2;PkSubAGR2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.PkLines.LinkMessage.Value();
+        Assert.AreEqual('Child 2 []', Value + ' [' + Log.Take() + ']', 'PkLines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
+    end;
+
+    // Lay_KeySub_Filter2_Quiet: a subform linked on the host primary key and a FactBox linked Code over Code; the test filters the key to '2..' from row 1.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 the move runs the host triggers for host row 2 and the part triggers PkSubAGR2.
+    [Test]
+    procedure Lay_KeySub_Filter2_Quiet()
+    var
+        Row: Record "ALT Universal";
+        Link: Record "TP NSU Link Row";
+        Assert: Codeunit Assert;
+        Host: TestPage "TP NSU Lay KeySub Doc";
+        Value: Text;
+        LineNo: Integer;
+    begin
+        Initialize();
+        SeedRows();
+        SeedHostRows(3);
+        Row.FindSet();
+        repeat
+            Row."Code Field" := 'A';
+            Row.Modify();
+        until Row.Next() = 0;
+        Link.DeleteAll();
+        for LineNo := 1 to 2 do begin
+            Link.Init();
+            Link."Code Field" := 'A';
+            Link."Integer Field" := LineNo;
+            AddLinkRow(LineNo, Link);
+        end;
+        Host.OpenEdit();
+        Assert.AreEqual('HostOpen;H1;X1;PkSubAGR1;BoxAGCR1;', Log.Take(), 'open');
+        Value := Host.PkLines.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'PkLines');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box');
+        Host.Filter.SetFilter("Entry No.", '2..');
+        Assert.AreEqual('H2;X2;PkSubAGR2;', Log.Take(), 'move');
+        Value := Host.RowNo.Value();
+        Assert.AreEqual('2 []', Value + ' [' + Log.Take() + ']', 'row');
+        Value := Host.PkLines.LinkMessage.Value();
+        Assert.AreEqual('Child 2 []', Value + ' [' + Log.Take() + ']', 'PkLines after');
+        Value := Host.Box.LinkMessage.Value();
+        Assert.AreEqual('Child 1 []', Value + ' [' + Log.Take() + ']', 'Box after');
     end;
 }
