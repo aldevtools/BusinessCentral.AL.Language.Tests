@@ -56,6 +56,55 @@ tableextension 53824 "LNG KwSegment Row Ext" extends LNG.If.Lookup.Table.Local."
     }
 }
 
+table 53826 "Key"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; Code; Code[20]) { }
+        field(2; Amt; Decimal) { }
+        field(3; "Amt Sum"; Decimal)
+        {
+            FieldClass = FlowField;
+            CalcFormula = sum(Key.Amt);
+        }
+        field(4; Other; Code[20]) { TableRelation = Key.Code; }
+    }
+    keys
+    {
+        key(PK; Code) { Clustered = true; }
+    }
+}
+
+page 53827 "LNG KwSegment Card"
+{
+    PageType = Card;
+    SourceTable = LNG."If"."Lookup".Table.Local."LNG KwSegment Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(AmtCtl; Rec.Amt) { }
+        }
+    }
+}
+
+// The compiler skips the value of a property that a control of a page cannot have in `modify`: the segment Lookup, which a SourceTable of a
+// page does not take unquoted, compiles there.
+pageextension 53828 "LNG KwSegment Card Ext" extends "LNG KwSegment Card"
+{
+    layout
+    {
+        modify(AmtCtl)
+        {
+            SourceTable = LNG.If.Lookup.Table."Local"."LNG KwSegment Row";
+            Caption = 'Changed';
+        }
+    }
+}
+
 codeunit 53825 "LNG KwSegment Tests"
 {
     Subtype = Test;
@@ -174,6 +223,40 @@ codeunit 53825 "LNG KwSegment Tests"
     begin
         Initialize();
         Assert.AreEqual(53820, Database::LNG."If".Lookup.Table.Local."LNG KwSegment Row", 'the table id');
+    end;
+
+    [Test]
+    procedure Namespace_KeywordTable_KeyBeforeAField_SumsAndRelates()
+    // CLAIM: Key, which is no segment of a namespace line, is a table name before a field in CalcFormula and TableRelation.
+    var
+        Row: Record "Key";
+    begin
+        Initialize();
+        Row.DeleteAll();
+        Row.Code := 'E';
+        Row.Amt := 17;
+        Row.Insert(false);
+        Row.CalcFields("Amt Sum");
+        Assert.AreEqual(17, Row."Amt Sum", 'the sum over Key.Amt');
+        asserterror Row.Validate(Other, 'MISSING');
+        Assert.ExpectedError('Key');
+    end;
+
+    [Test]
+    procedure Namespace_KeywordSegments_InSourceTableAndModify_PageShowsTheRow()
+    // CLAIM: SourceTable takes the quoted segments, and a page extension with an unquoted one in the SourceTable of a `modify` compiles.
+    var
+        Row: Record "LNG KwSegment Row";
+        Card: TestPage "LNG KwSegment Card";
+    begin
+        Initialize();
+        Row.Code := 'F';
+        Row.Amt := 19;
+        Row.Insert(false);
+        Card.OpenView();
+        Assert.AreEqual(19, Card.AmtCtl.AsDecimal(), 'the field of the page');
+        Assert.AreEqual('Changed', Card.AmtCtl.Caption(), 'the caption the same modify sets');
+        Card.Close();
     end;
 
     local procedure ReadAmt(RowCode: Code[20]): Decimal
