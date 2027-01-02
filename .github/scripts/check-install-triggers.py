@@ -100,6 +100,10 @@ ALLOWED = {
     'tests/al-language-xapp-a codeunit 94694',  # "INS AllObj Inst XA Install"
     'tests/al-language-xapp-b codeunit 61385',  # "INS AllObj Inst XB Install"
     'tests/al-language-xapp-d codeunit 61395',  # "INS AllObj Inst XD Install"
+    # al-runner issue 10765 (review of al-runner pull request 12021): hands a record by value to a table's procedure in OnInstallAppPerCompany. It
+    # reads its own empty table and writes only `if Insert() then;` into a DataPerCompany = false log. Published on a local BC 28.5.
+    # (ByValueCallFacts.al)
+    'tests/al-language codeunit 57098',  # "BVFC Install"
     # (ALTInstallProbe.al)
     'tests/al-language codeunit 60838',  # "ALT Install Probe"
     'tests/al-language codeunit 50302',  # "LT UR Install Low"
