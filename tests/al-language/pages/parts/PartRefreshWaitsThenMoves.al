@@ -72,6 +72,9 @@
 //   what BC does and assert nothing yet. M<k> in a script is k part Next(). OKNotInvoked: the handler reads P.OK().Visible() and returns.
 //   Observe round: the Previous2_AssertEquals, Previous2_PageClose and Previous2_OKInvoke tests at the end of the codeunit record
 //   what BC does and assert nothing yet. Q<day> in a script is a successful part "Day No.".AssertEquals(<day>).
+//   Observe round: the Walk_ tests with LaterShortLoad, ThirdShortLoad and LaterExactLoad and the ShortRefill_ tests with 21Rows and
+//   40Rows at the end of the codeunit record what BC does and assert nothing yet. They open on day 46, 66 and 61 of 200, with 25, 45
+//   and 40 rows above the rows held, and go on calling Previous() after it answers No.
 //   Rows above those held are read 20 at a time when Previous() leaves the top row held. The first such call answers Yes. A
 //   second one in the same walk answers No although it reads the next rows, and the call after it answers Yes (named
 //   PreviousNoOnALaterRead_); so does the third (Close_NearEnd_*_Previous65).
@@ -4507,6 +4510,91 @@ codeunit 77693 "PAG RFW Moves Tests"
     begin
         InitializeCalls('P2', 200, 100, 1, false);
         CallsOpenEditOKInvoke();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_LaterShortLoad()
+    begin
+        InitializeCalls('A,P50,N', 200, 46, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_ThirdShortLoad()
+    begin
+        InitializeCalls('A,P70,N', 200, 66, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure Walk_RunModal_LaterExactLoad()
+    begin
+        InitializeCalls('A,P63,N', 200, 61, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_21Rows_FromFirstRow()
+    begin
+        InitializeCalls('R10,B,N', 201, 1, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandlerCalls')]
+    procedure ShortRefill_RunModal_40Rows_FromFirstRow()
+    begin
+        InitializeCalls('R5,B,N', 200, 1, 1, true);
+        CallsRunModal();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_LaterShortLoad()
+    begin
+        InitializeCalls('A,P50,N', 200, 46, 1, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_ThirdShortLoad()
+    begin
+        InitializeCalls('A,P70,N', 200, 66, 1, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Walk_OpenEdit_LaterExactLoad()
+    begin
+        InitializeCalls('A,P63,N', 200, 61, 1, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_21Rows_FromFirstRow()
+    begin
+        InitializeCalls('R10,B,N', 201, 1, 1, false);
+        CallsOpenEdit();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ShortRefill_OpenEdit_40Rows_FromFirstRow()
+    begin
+        InitializeCalls('R5,B,N', 200, 1, 1, false);
+        CallsOpenEdit();
         Observer.Finish();
     end;
 }
