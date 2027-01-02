@@ -21,7 +21,7 @@
 //   method names the test runner's codeunit, so only its code and the end of its text are asserted.
 //   Measured on BC 28.5 (Docker, Linux); 27.5 and 29.0 are left to CI.
 // BC versions: 27.5+
-// Fixtures used: Probe Observer; own objects 51008 to 51013
+// Fixtures used: ALT Universal, Probe Observer; own objects 51008 to 51015
 interface "QRY MissingId Saver"
 {
     procedure Save(Form: Integer; Id: Integer);
@@ -420,6 +420,112 @@ query 51009 "QRY MissingId Rows"
             column(FormColumn; Form) { }
             column(QueryId; "Query Id") { }
             column(SaveNow; "Save Now") { }
+        }
+    }
+}
+
+query 51010 "QRY MissingId Filtered"
+{
+    QueryType = Normal;
+    OrderBy = ascending(FormColumn);
+
+    elements
+    {
+        dataitem(Row; "QRY MissingId Row")
+        {
+            column(FormColumn; Form) { }
+        }
+    }
+
+    trigger OnBeforeOpen()
+    begin
+        CurrQuery.SetRange(FormColumn, 2);
+    end;
+}
+
+query 51011 "QRY MissingId Filter Text"
+{
+    QueryType = Normal;
+    OrderBy = ascending(FormColumn);
+
+    elements
+    {
+        dataitem(Row; "QRY MissingId Row")
+        {
+            column(FormColumn; Form) { }
+        }
+    }
+
+    trigger OnBeforeOpen()
+    begin
+        CurrQuery.SetFilter(FormColumn, '>1');
+    end;
+}
+
+query 51012 "QRY MissingId Top Rows"
+{
+    QueryType = Normal;
+    OrderBy = ascending(FormColumn);
+
+    elements
+    {
+        dataitem(Row; "QRY MissingId Row")
+        {
+            column(FormColumn; Form) { }
+        }
+    }
+
+    trigger OnBeforeOpen()
+    begin
+        CurrQuery.TopNumberOfRows(1);
+    end;
+}
+
+query 51013 "QRY MissingId Raises"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Row; "QRY MissingId Row")
+        {
+            column(FormColumn; Form) { }
+        }
+    }
+
+    trigger OnBeforeOpen()
+    begin
+        Error('not this query');
+    end;
+}
+
+query 51014 "QRY MissingId Fields"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Field; Field)
+        {
+            column(TableNo; TableNo) { }
+        }
+    }
+}
+
+query 51015 "QRY MissingId Types"
+{
+    QueryType = Normal;
+    OrderBy = ascending(EntryNo);
+
+    elements
+    {
+        dataitem(Universal; "ALT Universal")
+        {
+            column(EntryNo; "Entry No.") { }
+            column(TextValue; "Text Field") { }
+            column(CodeValue; "Code Field") { }
+            column(DecimalValue; "Decimal Field") { }
+            column(DateValue; "Date Field") { }
         }
     }
 }
@@ -2709,6 +2815,417 @@ codeunit 51013 "QRY MissingId Tests"
         ClearLastError();
         Observer.Expect('no object', '\      The metadata object Query 99999999 was not found.\      The application might be incompatible with the current compiler. Please unpublish the application that contains the application object Query 99999999 and republish it. \      Or, run a technical upgrade of the application database with the ''Force'' flag set.\    ');
         Observer.Expect('first system number', '\      The system metadata object Query 2000000000 was not found.\      Your database is older than what the system application compiled with the current compiler supports.\      Please trigger a technical upgrade of the application database with the ''Force'' flag set.\    ');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_OnBeforeOpenSetRange_ResultUsed_File()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+        Content: Text;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Observer.Observe('answer', Format(Query.SaveAsJson(Query::"QRY MissingId Filtered", OutS)));
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file', Content);
+        Observer.Expect('answer', 'Yes');
+        Observer.Expect('file', '[{"FormColumn":2}]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_OnBeforeOpenSetRange_ResultDropped_File()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+        Content: Text;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Query.SaveAsJson(Query::"QRY MissingId Filtered", OutS);
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file', Content);
+        Observer.Expect('file', '[{"FormColumn":2}]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_OnBeforeOpenSetFilter_ResultUsed_File()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+        Content: Text;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Observer.Observe('answer', Format(Query.SaveAsJson(Query::"QRY MissingId Filter Text", OutS)));
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file', Content);
+        Observer.Expect('answer', 'Yes');
+        Observer.Expect('file', '[{"FormColumn":2}]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_OnBeforeOpenSetFilter_ResultDropped_File()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+        Content: Text;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Query.SaveAsJson(Query::"QRY MissingId Filter Text", OutS);
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file', Content);
+        Observer.Expect('file', '[{"FormColumn":2}]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_OnBeforeOpenTopNumberOfRows_ResultUsed_File()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+        Content: Text;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Observer.Observe('answer', Format(Query.SaveAsJson(Query::"QRY MissingId Top Rows", OutS)));
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file', Content);
+        Observer.Expect('answer', 'Yes');
+        Observer.Expect('file', '[{"FormColumn":1}]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_OnBeforeOpenTopNumberOfRows_ResultDropped_File()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+        Content: Text;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Query.SaveAsJson(Query::"QRY MissingId Top Rows", OutS);
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Observer.Observe('file', Content);
+        Observer.Expect('file', '[{"FormColumn":1}]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_OnBeforeOpenRaises_ResultUsed_AnswersNo()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Observer.Observe('answer', Format(Query.SaveAsJson(Query::"QRY MissingId Raises", OutS)));
+        Observer.ObserveError('error');
+        Observer.Observe('length', Format(TempBlob.Length()));
+        Observer.Expect('answer', 'No');
+        Observer.Expect('error|text', 'not this query');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('length', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_OnBeforeOpenRaises_ResultDropped_Raises()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        asserterror Query.SaveAsJson(Query::"QRY MissingId Raises", OutS);
+        Observer.ObserveError('error');
+        Observer.Observe('length', Format(TempBlob.Length()));
+        Observer.Expect('error|text', 'not this query');
+        Observer.Expect('error|code', 'Dialog');
+        Observer.Expect('length', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_VirtualTable_ResultUsed_AnswersNo()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Observer.Observe('answer', Format(Query.SaveAsJson(Query::"QRY MissingId Fields", OutS)));
+        Observer.ObserveError('error');
+        Observer.Observe('length', Format(TempBlob.Length()));
+        Observer.Expect('answer', 'No');
+        Observer.Expect('error|text', 'A query cannot be based on a virtual table. Please contact your system administrator.');
+        Observer.Expect('error|code', 'DB:Ok');
+        Observer.Expect('length', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_VirtualTable_ResultDropped_Raises()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        TempBlob.CreateOutStream(OutS);
+        asserterror Query.SaveAsJson(Query::"QRY MissingId Fields", OutS);
+        Observer.ObserveError('error');
+        Observer.Observe('length', Format(TempBlob.Length()));
+        Observer.Expect('error|text', 'A query cannot be based on a virtual table. Please contact your system administrator.');
+        Observer.Expect('error|code', 'DB:Ok');
+        Observer.Expect('length', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_TextCodeDecimalDateColumns_File()
+    var
+        Universal: Record "ALT Universal";
+        TempBlob: Codeunit "Temp Blob";
+        OutS: OutStream;
+        InS: InStream;
+        Content: Text;
+    begin
+        Initialize();
+
+        Universal.DeleteAll();
+        Universal."Entry No." := 1;
+        Universal."Text Field" := 'a "b" <c> & d';
+        Universal."Code Field" := 'AB-1';
+        Universal."Decimal Field" := 12.5;
+        Universal."Date Field" := 20240305D;
+        Universal.Insert();
+        Clear(Universal);
+        Universal."Entry No." := 2;
+        Universal.Insert();
+        TempBlob.CreateOutStream(OutS);
+        Observer.Observe('answer', Format(Query.SaveAsJson(Query::"QRY MissingId Types", OutS)));
+        TempBlob.CreateInStream(InS);
+        InS.Read(Content);
+        Universal.DeleteAll();
+        Observer.Observe('file', Content);
+        Observer.Expect('answer', 'Yes');
+        Observer.Expect('file', '[{"EntryNo":1,"TextValue":"a \"b\" <c> & d","CodeValue":"AB-1","DecimalValue":12.5,"DateValue":"2024-03-05T00:00:00Z"},{"EntryNo":2,"TextValue":"","CodeValue":"","DecimalValue":0}]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticXml_MissingId_ResultUsed_OpenQueryOpensAgain()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        Rows: Query "QRY MissingId Rows";
+        OutS: OutStream;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        Rows.Open();
+        Rows.Read();
+        Observer.Observe('first', Format(Rows.FormColumn));
+        TempBlob.CreateOutStream(OutS);
+        Observer.Observe('answer', Format(Query.SaveAsXml(99999999, OutS)));
+        Observer.Observe('read goes on', Format(Rows.Read()));
+        Observer.Observe('second', Format(Rows.FormColumn));
+        Rows.Open();
+        Rows.Read();
+        Observer.Observe('after the second open', Format(Rows.FormColumn));
+        Rows.Close();
+        Observer.Expect('first', '1');
+        Observer.Expect('answer', 'No');
+        Observer.Expect('read goes on', 'Yes');
+        Observer.Expect('second', '2');
+        Observer.Expect('after the second open', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticJson_MissingId_ResultUsed_OpenQueryOpensAgain()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        Rows: Query "QRY MissingId Rows";
+        OutS: OutStream;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        Rows.Open();
+        Rows.Read();
+        Observer.Observe('first', Format(Rows.FormColumn));
+        TempBlob.CreateOutStream(OutS);
+        Observer.Observe('answer', Format(Query.SaveAsJson(99999999, OutS)));
+        Observer.Observe('read goes on', Format(Rows.Read()));
+        Observer.Observe('second', Format(Rows.FormColumn));
+        Rows.Open();
+        Rows.Read();
+        Observer.Observe('after the second open', Format(Rows.FormColumn));
+        Rows.Close();
+        Observer.Expect('first', '1');
+        Observer.Expect('answer', 'No');
+        Observer.Expect('read goes on', 'Yes');
+        Observer.Expect('second', '2');
+        Observer.Expect('after the second open', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Query_StaticCsv_MissingId_ResultUsed_OpenQueryOpensAgain()
+    var
+        Row: Record "QRY MissingId Row";
+        TempBlob: Codeunit "Temp Blob";
+        Rows: Query "QRY MissingId Rows";
+        OutS: OutStream;
+    begin
+        Initialize();
+
+        Row.Form := 1;
+        Row."Query Id" := 1200;
+        Row.Insert();
+        Row.Form := 2;
+        Row."Query Id" := -5;
+        Row."Save Now" := true;
+        Row.Insert();
+        Rows.Open();
+        Rows.Read();
+        Observer.Observe('first', Format(Rows.FormColumn));
+        TempBlob.CreateOutStream(OutS);
+        Observer.Observe('answer', Format(Query.SaveAsCsv(99999999, OutS)));
+        Observer.Observe('read goes on', Format(Rows.Read()));
+        Observer.Observe('second', Format(Rows.FormColumn));
+        Rows.Open();
+        Rows.Read();
+        Observer.Observe('after the second open', Format(Rows.FormColumn));
+        Rows.Close();
+        Observer.Expect('first', '1');
+        Observer.Expect('answer', 'No');
+        Observer.Expect('read goes on', 'Yes');
+        Observer.Expect('second', '2');
+        Observer.Expect('after the second open', '1');
         Observer.Verify();
     end;
 
