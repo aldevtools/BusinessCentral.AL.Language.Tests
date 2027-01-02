@@ -12,7 +12,8 @@
 // an InvalidCastException for a number with a caption and a NullReferenceException for one without.
 // Result: a number has a caption when its member has a name and its caption, where there is one, is not empty; blanks count as a caption.
 // With a caption Value shows it, AsInteger, AsDecimal, AsDate and AsTime read the number, AsBoolean raises, and AssertEquals compares an
-// Integer by its caption. Without one Value shows the number, AssertEquals accepts the number and its text, and the other reads answer 0,
+// Integer by its caption. Without one Value shows the number, AssertEquals accepts its text and every Integer
+// without a caption, and the other reads answer 0,
 // false or a blank, whatever the number is. Source, page kind and extension change nothing.
 // BlankZero shows nothing for 0 and for a number without a caption. In a cuegroup Value and AssertEquals take the number, and every number
 // answers as one with a caption does.
