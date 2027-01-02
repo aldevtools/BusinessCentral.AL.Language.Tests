@@ -1,11 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 92010-92050 (EvaluateRecordIdEmptyKeyValues.al)
+// Fixtures used: Probe Observer (codeunit 69160); tables 92010-92050 (EvaluateRecordIdEmptyKeyValues.al); own tables 92051, 92053, 92055
 // Probe: written against BC 27.5, 28.5 and 29.0 (standalone app observed locally on all three); every literal asserted below is what BC produced.
 // Facts: Evaluate(RecordId, '<table>: <key>') with a key text the table rejects (wrong type, out of range, too long, too many values) and with an
 //   unclosed or stray quote, by table number and by table name: with the result used (result, Format(R), last error code and text) and as a
 //   statement (error code and text). For the unclosed quote also asserterror and the frames of this codeunit in the error call stack.
-//   Runner issue 10128, sections 3 and 4.
+//   Runner issue 10128, sections 3 and 4. The tests named after a key layout (Integer-Text, Text-Integer, three Code fields, Code-Integer
+//   with blanks) also with format numbers 0 and 9 (Runner PR 12015, review round 1).
 // BC versions: 27, 28, 29
 
 codeunit 92054 "ERK Key Errors"
