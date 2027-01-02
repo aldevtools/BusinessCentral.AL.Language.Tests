@@ -10,7 +10,11 @@
 //     from its own. The same members are ambiguous: must-not-compile 6543 (AL0196);
 //   - an option member (O::B) has the order of an Integer: Integer, BigInteger, Decimal, Variant, Option;
 //   - Boolean, Date, Guid, records, objects, lists and the other types beside them take none of these arguments;
-//   - of two parameters, the overload that is nowhere later and somewhere earlier runs.
+//   - an overload the caller cannot reach does not compete: a local one (reached by the bare name or this in its own object only) and a
+//     protected one outside the object and its extensions. An internal one competes everywhere in the app;
+//   - an enum goes to its own enum, Integer, an enum with AssignmentCompatibility, an interface it implements, Variant, Option;
+//   - a literal goes to a Byte up to 255 and to a Char up to 32767;
+//   - of several parameters, the overload that is nowhere later and somewhere earlier runs.
 // Left out: pairs the compiler rejects for the argument (AL0133, AL0196), and a BigInteger against an enum and an enum against a
 //   BigInteger, where BC 29 compiles other calls than BC 27 and 28.
 // BC versions: 27, 28, 29
@@ -41,6 +45,171 @@ codeunit 90276 "LANG Overload Order Host" implements "LANG Overload Order Both",
     procedure Pick(P: Integer): Text
     begin
         exit('Integer');
+    end;
+
+    procedure WithLocal(P: Option C,D): Text
+    begin
+        exit('public');
+    end;
+
+    local procedure WithLocal(P: Integer): Text
+    begin
+        exit('local');
+    end;
+
+    procedure WithInternal(P: Option C,D): Text
+    begin
+        exit('public');
+    end;
+
+    internal procedure WithInternal(P: Integer): Text
+    begin
+        exit('internal');
+    end;
+
+    procedure Inside(Restricted: Text): Text
+    var
+        Other: Codeunit "LANG Overload Order Host";
+        O: Option A,B;
+        I: Integer;
+    begin
+        case Restricted of
+            'local':
+                exit(WithLocal(O) + ' ' + WithLocal(O::B) + ' ' + WithLocal(I) + ' ' + this.WithLocal(O) + ' ' + this.WithLocal(O::B) + ' ' + this.WithLocal(I) + ' ' + Other.WithLocal(O) + ' ' + Other.WithLocal(O::B) + ' ' + Other.WithLocal(I));
+            'internal':
+                exit(WithInternal(O) + ' ' + WithInternal(O::B) + ' ' + WithInternal(I) + ' ' + this.WithInternal(O) + ' ' + this.WithInternal(O::B) + ' ' + this.WithInternal(I) + ' ' + Other.WithInternal(O) + ' ' + Other.WithInternal(O::B) + ' ' + Other.WithInternal(I));
+        end;
+    end;
+}
+
+// local object: an enum that implements the interface an overload takes.
+enum 90276 "LANG Overload Order Kind" implements "LANG Overload Order Both"
+{
+    value(0; A)
+    {
+        Implementation = "LANG Overload Order Both" = "LANG Overload Order Host";
+    }
+    value(1; B)
+    {
+        Implementation = "LANG Overload Order Both" = "LANG Overload Order Host";
+    }
+}
+
+// local object: the access of its procedures is under test.
+table 90276 "LANG Overload Order Row"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "No."; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { }
+    }
+
+    procedure WithLocal(P: Option C,D): Text
+    begin
+        exit('public');
+    end;
+
+    local procedure WithLocal(P: Integer): Text
+    begin
+        exit('local');
+    end;
+
+    procedure WithProtected(P: Option C,D): Text
+    begin
+        exit('public');
+    end;
+
+    protected procedure WithProtected(P: Integer): Text
+    begin
+        exit('protected');
+    end;
+
+    procedure WithInternal(P: Option C,D): Text
+    begin
+        exit('public');
+    end;
+
+    internal procedure WithInternal(P: Integer): Text
+    begin
+        exit('internal');
+    end;
+
+    procedure Inside(Restricted: Text): Text
+    var
+        Other: Record "LANG Overload Order Row";
+        O: Option A,B;
+        I: Integer;
+    begin
+        case Restricted of
+            'local':
+                exit(WithLocal(O) + ' ' + WithLocal(O::B) + ' ' + WithLocal(I) + ' ' + this.WithLocal(O) + ' ' + this.WithLocal(O::B) + ' ' + this.WithLocal(I) + ' ' + Rec.WithLocal(O) + ' ' + Rec.WithLocal(O::B) + ' ' + Rec.WithLocal(I) + ' ' + Other.WithLocal(O) + ' ' + Other.WithLocal(O::B) + ' ' + Other.WithLocal(I));
+            'protected':
+                exit(WithProtected(O) + ' ' + WithProtected(O::B) + ' ' + WithProtected(I) + ' ' + this.WithProtected(O) + ' ' + this.WithProtected(O::B) + ' ' + this.WithProtected(I) + ' ' + Rec.WithProtected(O) + ' ' + Rec.WithProtected(O::B) + ' ' + Rec.WithProtected(I) + ' ' + Other.WithProtected(O) + ' ' + Other.WithProtected(O::B) + ' ' + Other.WithProtected(I));
+            'internal':
+                exit(WithInternal(O) + ' ' + WithInternal(O::B) + ' ' + WithInternal(I) + ' ' + this.WithInternal(O) + ' ' + this.WithInternal(O::B) + ' ' + this.WithInternal(I) + ' ' + Rec.WithInternal(O) + ' ' + Rec.WithInternal(O::B) + ' ' + Rec.WithInternal(I) + ' ' + Other.WithInternal(O) + ' ' + Other.WithInternal(O::B) + ' ' + Other.WithInternal(I));
+        end;
+    end;
+}
+
+// local object: an extension of the table whose procedures are under test.
+tableextension 90276 "LANG Overload Order Row Ext" extends "LANG Overload Order Row"
+{
+    procedure InsideExtension(Restricted: Text): Text
+    var
+        Other: Record "LANG Overload Order Row";
+        O: Option A,B;
+        I: Integer;
+    begin
+        case Restricted of
+            'local':
+                exit(WithLocal(O) + ' ' + WithLocal(O::B) + ' ' + WithLocal(I) + ' ' + Rec.WithLocal(O) + ' ' + Rec.WithLocal(O::B) + ' ' + Rec.WithLocal(I) + ' ' + Other.WithLocal(O) + ' ' + Other.WithLocal(O::B) + ' ' + Other.WithLocal(I));
+            'protected':
+                exit(WithProtected(O) + ' ' + WithProtected(O::B) + ' ' + WithProtected(I) + ' ' + Rec.WithProtected(O) + ' ' + Rec.WithProtected(O::B) + ' ' + Rec.WithProtected(I) + ' ' + Other.WithProtected(O) + ' ' + Other.WithProtected(O::B) + ' ' + Other.WithProtected(I));
+            'internal':
+                exit(WithInternal(O) + ' ' + WithInternal(O::B) + ' ' + WithInternal(I) + ' ' + Rec.WithInternal(O) + ' ' + Rec.WithInternal(O::B) + ' ' + Rec.WithInternal(I) + ' ' + Other.WithInternal(O) + ' ' + Other.WithInternal(O::B) + ' ' + Other.WithInternal(I));
+        end;
+    end;
+}
+
+// local object: the access of its procedures is under test.
+page 90276 "LANG Overload Order Page"
+{
+    SourceTable = "LANG Overload Order Row";
+
+    procedure WithLocal(P: Option C,D): Text
+    begin
+        exit('public');
+    end;
+
+    local procedure WithLocal(P: Integer): Text
+    begin
+        exit('local');
+    end;
+
+    procedure WithProtected(P: Option C,D): Text
+    begin
+        exit('public');
+    end;
+
+    protected procedure WithProtected(P: Integer): Text
+    begin
+        exit('protected');
+    end;
+
+    procedure WithInternal(P: Option C,D): Text
+    begin
+        exit('public');
+    end;
+
+    internal procedure WithInternal(P: Integer): Text
+    begin
+        exit('internal');
     end;
 }
 
@@ -659,6 +828,158 @@ codeunit 90277 "LANG Overload Order Tests"
         Observer.Expect('Two earlier, three equal', 'second');
         Observer.Expect('With an option member', 'second');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Overload_RestrictedOverload_EveryCaller()
+    var
+        Observer: Codeunit "Probe Observer";
+        Host: Codeunit "LANG Overload Order Host";
+        Row: Record "LANG Overload Order Row";
+        Pag: Page "LANG Overload Order Page";
+        O: Option A,B;
+        I: Integer;
+    begin
+        Initialize();
+        Observer.Observe('codeunit, local: from outside', Host.WithLocal(O) + ' ' + Host.WithLocal(O::B) + ' ' + Host.WithLocal(I));
+        Observer.Observe('codeunit, local: bare, this, variable', Host.Inside('local'));
+        Observer.Observe('codeunit, internal: from outside', Host.WithInternal(O) + ' ' + Host.WithInternal(O::B) + ' ' + Host.WithInternal(I));
+        Observer.Observe('codeunit, internal: bare, this, variable', Host.Inside('internal'));
+        Observer.Observe('table, local: from outside', Row.WithLocal(O) + ' ' + Row.WithLocal(O::B) + ' ' + Row.WithLocal(I));
+        Observer.Observe('page, local: from outside', Pag.WithLocal(O) + ' ' + Pag.WithLocal(O::B) + ' ' + Pag.WithLocal(I));
+        Observer.Observe('table, local: bare, this, Rec, variable', Row.Inside('local'));
+        Observer.Observe('table, local: extension, bare, Rec, variable', Row.InsideExtension('local'));
+        Observer.Observe('table, protected: from outside', Row.WithProtected(O) + ' ' + Row.WithProtected(O::B) + ' ' + Row.WithProtected(I));
+        Observer.Observe('page, protected: from outside', Pag.WithProtected(O) + ' ' + Pag.WithProtected(O::B) + ' ' + Pag.WithProtected(I));
+        Observer.Observe('table, protected: bare, this, Rec, variable', Row.Inside('protected'));
+        Observer.Observe('table, protected: extension, bare, Rec, variable', Row.InsideExtension('protected'));
+        Observer.Observe('table, internal: from outside', Row.WithInternal(O) + ' ' + Row.WithInternal(O::B) + ' ' + Row.WithInternal(I));
+        Observer.Observe('page, internal: from outside', Pag.WithInternal(O) + ' ' + Pag.WithInternal(O::B) + ' ' + Pag.WithInternal(I));
+        Observer.Observe('table, internal: bare, this, Rec, variable', Row.Inside('internal'));
+        Observer.Observe('table, internal: extension, bare, Rec, variable', Row.InsideExtension('internal'));
+        Observer.Expect('codeunit, local: from outside', 'public public public');
+        Observer.Expect('codeunit, local: bare, this, variable', 'local local local local local local public public public');
+        Observer.Expect('codeunit, internal: from outside', 'internal internal internal');
+        Observer.Expect('codeunit, internal: bare, this, variable', 'internal internal internal internal internal internal internal internal internal');
+        Observer.Expect('table, local: from outside', 'public public public');
+        Observer.Expect('page, local: from outside', 'public public public');
+        Observer.Expect('table, local: bare, this, Rec, variable', 'local local local local local local public public public public public public');
+        Observer.Expect('table, local: extension, bare, Rec, variable', 'public public public public public public public public public');
+        Observer.Expect('table, protected: from outside', 'public public public');
+        Observer.Expect('page, protected: from outside', 'public public public');
+        Observer.Expect('table, protected: bare, this, Rec, variable', 'protected protected protected protected protected protected protected protected protected protected protected protected');
+        Observer.Expect('table, protected: extension, bare, Rec, variable', 'protected protected protected protected protected protected protected protected protected');
+        Observer.Expect('table, internal: from outside', 'internal internal internal');
+        Observer.Expect('page, internal: from outside', 'internal internal internal');
+        Observer.Expect('table, internal: bare, this, Rec, variable', 'internal internal internal internal internal internal internal internal internal internal internal internal');
+        Observer.Expect('table, internal: extension, bare, Rec, variable', 'internal internal internal internal internal internal internal internal internal');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Overload_EnumThatImplementsAnInterface()
+    var
+        Observer: Codeunit "Probe Observer";
+        K: Enum "LANG Overload Order Kind";
+    begin
+        Initialize();
+        Observer.Observe('Interface against Integer', InterfaceOrInteger(K) + ' ' + InterfaceOrInteger(K::B));
+        Observer.Observe('Interface against OwnEnum', InterfaceOrOwnEnum(K) + ' ' + InterfaceOrOwnEnum(K::B));
+        Observer.Observe('Interface against OtherEnum', InterfaceOrOtherEnum(K) + ' ' + InterfaceOrOtherEnum(K::B));
+        Observer.Observe('Interface against Variant', InterfaceOrVariant(K) + ' ' + InterfaceOrVariant(K::B));
+        Observer.Observe('Interface against Option', InterfaceOrOption(K) + ' ' + InterfaceOrOption(K::B));
+        Observer.Observe('Interface against Decimal', InterfaceOrDecimal(K) + ' ' + InterfaceOrDecimal(K::B));
+        Observer.Observe('Interface against Text', InterfaceOrText(K) + ' ' + InterfaceOrText(K::B));
+        Observer.Observe('Interface it does not implement against Variant', VariantOrBase(K) + ' ' + VariantOrBase(K::B));
+        Observer.Expect('Interface against Integer', 'Integer Integer');
+        Observer.Expect('Interface against OwnEnum', 'Kind Kind');
+        Observer.Expect('Interface against OtherEnum', 'EnumCompat EnumCompat');
+        Observer.Expect('Interface against Variant', 'Interface Interface');
+        Observer.Expect('Interface against Option', 'Interface Interface');
+        Observer.Expect('Interface against Decimal', 'Interface Interface');
+        Observer.Expect('Interface against Text', 'Interface Interface');
+        Observer.Expect('Interface it does not implement against Variant', 'Variant Variant');
+        Observer.Verify();
+    end;
+
+    local procedure InterfaceOrInteger(P: Interface "LANG Overload Order Both"): Text
+    begin
+        exit('Interface');
+    end;
+
+    local procedure InterfaceOrInteger(P: Integer): Text
+    begin
+        exit('Integer');
+    end;
+
+    local procedure InterfaceOrOwnEnum(P: Interface "LANG Overload Order Both"): Text
+    begin
+        exit('Interface');
+    end;
+
+    local procedure InterfaceOrOwnEnum(P: Enum "LANG Overload Order Kind"): Text
+    begin
+        exit('Kind');
+    end;
+
+    local procedure InterfaceOrOtherEnum(P: Interface "LANG Overload Order Both"): Text
+    begin
+        exit('Interface');
+    end;
+
+    local procedure InterfaceOrOtherEnum(P: Enum "LT BB Enum B"): Text
+    begin
+        exit('EnumCompat');
+    end;
+
+    local procedure InterfaceOrVariant(P: Interface "LANG Overload Order Both"): Text
+    begin
+        exit('Interface');
+    end;
+
+    local procedure InterfaceOrVariant(P: Variant): Text
+    begin
+        exit('Variant');
+    end;
+
+    local procedure InterfaceOrOption(P: Interface "LANG Overload Order Both"): Text
+    begin
+        exit('Interface');
+    end;
+
+    local procedure InterfaceOrOption(P: Option C,D): Text
+    begin
+        exit('Option');
+    end;
+
+    local procedure InterfaceOrDecimal(P: Interface "LANG Overload Order Both"): Text
+    begin
+        exit('Interface');
+    end;
+
+    local procedure InterfaceOrDecimal(P: Decimal): Text
+    begin
+        exit('Decimal');
+    end;
+
+    local procedure InterfaceOrText(P: Interface "LANG Overload Order Both"): Text
+    begin
+        exit('Interface');
+    end;
+
+    local procedure InterfaceOrText(P: Text): Text
+    begin
+        exit('Text');
+    end;
+
+    local procedure VariantOrBase(P: Variant): Text
+    begin
+        exit('Variant');
+    end;
+
+    local procedure VariantOrBase(P: Interface "LANG Overload Order Base"): Text
+    begin
+        exit('Interface');
     end;
 
     local procedure FiveParameters(P1: Option C,D; P2: Option C,D; P3: Text; P4: Option C,D; P5: Decimal): Text
