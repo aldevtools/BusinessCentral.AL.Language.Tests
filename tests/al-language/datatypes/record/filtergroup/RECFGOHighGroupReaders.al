@@ -100,6 +100,11 @@ page 99943 "REC FGO List"
                     Log: Codeunit "REC FGO Log";
                     Lib: Codeunit "REC FGO Lib";
                 begin
+                    if Log.GetMode() = 'filters' then begin
+                        R.SetRange(Int, 2, 3);
+                        R.FilterGroup(Log.GetGroup());
+                        R.SetRange(Cod, 'TWO');
+                    end;
                     R.FilterGroup(Log.GetGroup());
                     CurrPage.SetSelectionFilter(R);
                     Log.Put(Lib.State(R));
@@ -136,7 +141,7 @@ page 99943 "REC FGO List"
     var
         Log: Codeunit "REC FGO Log";
     begin
-        if Log.GetMode() = '' then
+        if not (Log.GetMode() in ['open', 'openkeep']) then
             exit;
         Rec.FilterGroup(Log.GetGroup());
         Rec.SetRange(Int, 2);
@@ -2440,6 +2445,110 @@ codeunit 97774 "REC FGO Readers"
     end;
 
     [Test]
+    procedure RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('m300', Do_RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup(-300));
+        Observer.Expect('m300', '-300|123');
+        Observer.Observe('m2', Do_RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup(-2));
+        Observer.Expect('m2', '-2|123');
+        Observer.Observe('m1', Do_RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup(-1));
+        Observer.Expect('m1', '-1|123');
+        Observer.Observe('1', Do_RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup(1));
+        Observer.Expect('1', '1|123');
+        Observer.Observe('2', Do_RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup(2));
+        Observer.Expect('2', '2|123');
+        Observer.Observe('7', Do_RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup(7));
+        Observer.Expect('7', '7|123');
+        Observer.Observe('10', Do_RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup(10));
+        Observer.Expect('10', '10|123');
+        Observer.Observe('254', Do_RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup(254));
+        Observer.Expect('254', '254|123');
+        Observer.Observe('255', Do_RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup(255));
+        Observer.Expect('255', '255|123');
+        Observer.Observe('256', Do_RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup(256));
+        Observer.Expect('256', '256|123');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('m300', Do_RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup(-300));
+        Observer.Expect('m300', '-300');
+        Observer.Observe('m2', Do_RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup(-2));
+        Observer.Expect('m2', '-2');
+        Observer.Observe('m1', Do_RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup(-1));
+        Observer.Expect('m1', '-1');
+        Observer.Observe('1', Do_RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup(1));
+        Observer.Expect('1', '1');
+        Observer.Observe('2', Do_RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup(2));
+        Observer.Expect('2', '2');
+        Observer.Observe('7', Do_RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup(7));
+        Observer.Expect('7', '7');
+        Observer.Observe('10', Do_RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup(10));
+        Observer.Expect('10', '10');
+        Observer.Observe('254', Do_RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup(254));
+        Observer.Expect('254', '254');
+        Observer.Observe('255', Do_RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup(255));
+        Observer.Expect('255', '255');
+        Observer.Observe('256', Do_RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup(256));
+        Observer.Expect('256', '256');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('m300', Do_RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup(-300));
+        Observer.Expect('m300', '-300');
+        Observer.Observe('m2', Do_RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup(-2));
+        Observer.Expect('m2', '-2');
+        Observer.Observe('m1', Do_RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup(-1));
+        Observer.Expect('m1', '-1');
+        Observer.Observe('1', Do_RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup(1));
+        Observer.Expect('1', '1');
+        Observer.Observe('2', Do_RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup(2));
+        Observer.Expect('2', '2');
+        Observer.Observe('7', Do_RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup(7));
+        Observer.Expect('7', '7');
+        Observer.Observe('10', Do_RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup(10));
+        Observer.Expect('10', '10');
+        Observer.Observe('254', Do_RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup(254));
+        Observer.Expect('254', '254');
+        Observer.Observe('255', Do_RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup(255));
+        Observer.Expect('255', '255');
+        Observer.Observe('256', Do_RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup(256));
+        Observer.Expect('256', '256');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRefSetTable_Group0_TargetInAGroup_TakesGroup0()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('256', Do_RecordRefSetTable_Group0_TargetInAGroup_TakesGroup0(256));
+        Observer.Expect('256', '0');
+        Observer.Observe('300', Do_RecordRefSetTable_Group0_TargetInAGroup_TakesGroup0(300));
+        Observer.Expect('300', '0');
+        Observer.Observe('2147483647', Do_RecordRefSetTable_Group0_TargetInAGroup_TakesGroup0(2147483647));
+        Observer.Expect('2147483647', '0');
+        Observer.Observe('255', Do_RecordRefSetTable_Group0_TargetInAGroup_TakesGroup0(255));
+        Observer.Expect('255', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure GetRangeMin_Past255_RaisesAsWithoutAFilter()
     var
         Observer: Codeunit "Probe Observer";
@@ -3603,6 +3712,62 @@ codeunit 97774 "REC FGO Readers"
         V := Format(R.FilterGroup(), 0, 9);
     end;
 
+    local procedure Do_RecordRefSetTable_EveryGroup_TargetInGroup4_TakesTheGroup(G: Integer) V: Text
+    var
+        R: Record "REC FGO Row";
+        R2: Record "REC FGO Row";
+        RR: RecordRef;
+    begin
+        Lib.Fill(R);
+        R.FilterGroup(4);
+        R.SetRange(Int, 3);
+        R2.FilterGroup(G);
+        RR.GetTable(R2);
+        RR.SetTable(R);
+        V := Format(R.FilterGroup(), 0, 9) + '|' + Lib.Ids(R);
+    end;
+
+    local procedure Do_RecordRefSetTable_EveryGroup_Temporary_HandsOnTheGroup(G: Integer) V: Text
+    var
+        R: Record "REC FGO Row";
+        RR: RecordRef;
+        Tmp: Record "REC FGO Row" temporary;
+        Tmp2: Record "REC FGO Row" temporary;
+    begin
+        Lib.Fill(R);
+        Tmp.FilterGroup(G);
+        RR.GetTable(Tmp);
+        RR.SetTable(Tmp2);
+        V := Format(Tmp2.FilterGroup(), 0, 9);
+    end;
+
+    local procedure Do_RecordRefSetTable_EveryGroup_ShareTable_HandsOnTheGroup(G: Integer) V: Text
+    var
+        R: Record "REC FGO Row";
+        RR: RecordRef;
+        Tmp: Record "REC FGO Row" temporary;
+        Tmp2: Record "REC FGO Row" temporary;
+    begin
+        Lib.Fill(R);
+        Tmp.FilterGroup(G);
+        RR.GetTable(Tmp);
+        RR.SetTable(Tmp2, true);
+        V := Format(Tmp2.FilterGroup(), 0, 9);
+    end;
+
+    local procedure Do_RecordRefSetTable_Group0_TargetInAGroup_TakesGroup0(G: Integer) V: Text
+    var
+        R: Record "REC FGO Row";
+        R2: Record "REC FGO Row";
+        RR: RecordRef;
+    begin
+        Lib.Fill(R);
+        R.FilterGroup(G);
+        RR.GetTable(R2);
+        RR.SetTable(R);
+        V := Format(R.FilterGroup(), 0, 9);
+    end;
+
     local procedure Do_GetRangeMin_Past255_RaisesAsWithoutAFilter(G: Integer) V: Text
     var
         R: Record "REC FGO Row";
@@ -3977,6 +4142,33 @@ codeunit 97775 "REC FGO Objects"
         Observer.Expect('2147483647', 'VERSION(1) SORTING(Field1)');
         Observer.Observe('255', Do_FilterPageBuilderAddField_RecordPast255_HoldsNoFilter(255));
         Observer.Expect('255', 'VERSION(1) SORTING(Field1) WHERE(Field10=1(2))');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SetSelectionFilter_EveryGroup_TargetWithFilters_EndsInGroup0()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Observer.Observe('m300', Do_SetSelectionFilter_EveryGroup_TargetWithFilters_EndsInGroup0(-300));
+        Observer.Expect('m300', 'grp=0 count=1 empty=false has=true filters=[PK: 2] view=VERSION(1) SORTING(Field1) WHERE(Field1=1(2)) ids=2 g0=[PK: 2];');
+        Observer.Observe('m2', Do_SetSelectionFilter_EveryGroup_TargetWithFilters_EndsInGroup0(-2));
+        Observer.Expect('m2', 'grp=0 count=1 empty=false has=true filters=[PK: 2] view=VERSION(1) SORTING(Field1) WHERE(Field1=1(2)) ids=2 g0=[PK: 2];');
+        Observer.Observe('m1', Do_SetSelectionFilter_EveryGroup_TargetWithFilters_EndsInGroup0(-1));
+        Observer.Expect('m1', 'grp=0 count=1 empty=false has=true filters=[PK: 2] view=VERSION(1) SORTING(Field1) WHERE(Field1=1(2)) ids=2 g0=[PK: 2];');
+        Observer.Observe('2', Do_SetSelectionFilter_EveryGroup_TargetWithFilters_EndsInGroup0(2));
+        Observer.Expect('2', 'grp=0 count=1 empty=false has=true filters=[PK: 2] view=VERSION(1) SORTING(Field1) WHERE(Field1=1(2)) ids=2 g0=[PK: 2];');
+        Observer.Observe('7', Do_SetSelectionFilter_EveryGroup_TargetWithFilters_EndsInGroup0(7));
+        Observer.Expect('7', 'grp=0 count=1 empty=false has=true filters=[PK: 2] view=VERSION(1) SORTING(Field1) WHERE(Field1=1(2)) ids=2 g0=[PK: 2];');
+        Observer.Observe('10', Do_SetSelectionFilter_EveryGroup_TargetWithFilters_EndsInGroup0(10));
+        Observer.Expect('10', 'grp=0 count=1 empty=false has=true filters=[PK: 2] view=VERSION(1) SORTING(Field1) WHERE(Field1=1(2)) ids=2 g0=[PK: 2];');
+        Observer.Observe('254', Do_SetSelectionFilter_EveryGroup_TargetWithFilters_EndsInGroup0(254));
+        Observer.Expect('254', 'grp=0 count=1 empty=false has=true filters=[PK: 2] view=VERSION(1) SORTING(Field1) WHERE(Field1=1(2)) ids=2 g0=[PK: 2];');
+        Observer.Observe('255', Do_SetSelectionFilter_EveryGroup_TargetWithFilters_EndsInGroup0(255));
+        Observer.Expect('255', 'grp=0 count=1 empty=false has=true filters=[PK: 2] view=VERSION(1) SORTING(Field1) WHERE(Field1=1(2)) ids=2 g0=[PK: 2];');
+        Observer.Observe('256', Do_SetSelectionFilter_EveryGroup_TargetWithFilters_EndsInGroup0(256));
+        Observer.Expect('256', 'grp=0 count=1 empty=false has=true filters=[PK: 2] view=VERSION(1) SORTING(Field1) WHERE(Field1=1(2)) ids=2 g0=[PK: 2];');
         Observer.Verify();
     end;
 
@@ -4506,6 +4698,22 @@ codeunit 97775 "REC FGO Objects"
         FPB.AddRecord('x', R2);
         FPB.AddField('x', R2.Int, '2');
         V := FPB.GetView('x', false);
+    end;
+
+    local procedure Do_SetSelectionFilter_EveryGroup_TargetWithFilters_EndsInGroup0(G: Integer) V: Text
+    var
+        R: Record "REC FGO Row";
+        TP: TestPage "REC FGO List";
+    begin
+        Log.Start(G, '');
+        Lib.Fill(R);
+        Commit();
+        Log.Start(G, 'filters');
+        TP.OpenView();
+        TP.GoToKey(2);
+        TP.Selection.Invoke();
+        TP.Close();
+        V := Log.Got();
     end;
 
     local procedure Do_PageRunWithRecord_EveryGroup_ThePageStandsInTheGroup(G: Integer) V: Text
