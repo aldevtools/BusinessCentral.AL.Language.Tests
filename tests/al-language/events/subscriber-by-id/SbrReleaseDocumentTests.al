@@ -3,8 +3,8 @@
 // Fixtures used: Probe Observer (69160); SbrReleaseSubs.al (52082 - 52089); XApp A tests/al-language-xapp-a/SbrReleaseXaSubs.al (52100 - 52108).
 // Probe (al-runner issue 12978): subscribers that name the Base Application codeunits Release Purchase Document (415) and Release Sales Document (414)
 //   by object id, in a dependency app and in the app under test, next to subscribers that name them by name, with the four pairs of
-//   SkipOnMissingLicense and SkipOnMissingPermission. Format Address (365), whose subscribers by id SbiCodeunitTests.al measures with equal flags,
-//   is here with the two unequal pairs too.
+//   SkipOnMissingLicense and SkipOnMissingPermission. Format Address (365) is here with every pair too: SbiCodeunitTests.al already measures its two equal
+//   pairs, and the 16 subscribers stay in one list here because the test also checks their order.
 // Tags: first letter D = dependency app (XApp A), A = the app under test; second letter I = the publisher by object id, N = by name; then
 //   SkipOnMissingLicense and SkipOnMissingPermission, T = true, F = false.
 // The codeunits are written from the highest id to the lowest, so that the order by id and the order in the source differ.
@@ -23,7 +23,7 @@ codeunit 52110 "LT SBR Release Tests"
 
     [Test]
     procedure Purchase_BeforeReopen_AllSubscribersOnce()
-    // CLAIM: Reopen of an open document raises OnBeforeReopenPurchaseDoc to the 16 subscribers once each, by id and by name, with every pair of Skip flags.
+    // CLAIM: Reopen of an open document raises OnBeforeReopenPurchaseDoc to the 16 subscribers once each, by id and by name, with every pair of Skip flags: XApp A first, then by codeunit id.
     var
         Header: Record "Purchase Header";
         ReleasePurchase: Codeunit "Release Purchase Document";
@@ -38,7 +38,7 @@ codeunit 52110 "LT SBR Release Tests"
 
     [Test]
     procedure Purchase_AfterRelease_AllSubscribersOnce()
-    // CLAIM: Release Purchase Document raises OnAfterReleasePurchaseDoc to the 16 subscribers once each, by id and by name, with every pair of Skip flags.
+    // CLAIM: Release Purchase Document raises OnAfterReleasePurchaseDoc to the 16 subscribers once each, by id and by name, with every pair of Skip flags: XApp A first, then by codeunit id. The document is released.
     var
         Header: Record "Purchase Header";
         Line: Record "Purchase Line";
@@ -61,6 +61,7 @@ codeunit 52110 "LT SBR Release Tests"
         Line.Quantity := 1;
         Line.Insert(false);
         Log.Start();
+        // An error in the release leaves the log on for the rest of the session. That changes no result: Start() clears the text.
         Codeunit.Run(Codeunit::"Release Purchase Document", Header);
         Observer.Observe('calls', Log.Take());
         Observer.Observe('released', Format(Header.Status = Header.Status::Released, 0, 9));
@@ -71,7 +72,7 @@ codeunit 52110 "LT SBR Release Tests"
 
     [Test]
     procedure Sales_BeforeReopen_AllSubscribersOnce()
-    // CLAIM: Reopen of an open document raises OnBeforeReopenSalesDoc to the 16 subscribers once each, by id and by name, with every pair of Skip flags.
+    // CLAIM: Reopen of an open document raises OnBeforeReopenSalesDoc to the 16 subscribers once each, by id and by name, with every pair of Skip flags: XApp A first, then by codeunit id.
     var
         Header: Record "Sales Header";
         ReleaseSales: Codeunit "Release Sales Document";
@@ -86,7 +87,7 @@ codeunit 52110 "LT SBR Release Tests"
 
     [Test]
     procedure Sales_AfterRelease_AllSubscribersOnce()
-    // CLAIM: Release Sales Document raises OnAfterReleaseSalesDoc to the 16 subscribers once each, by id and by name, with every pair of Skip flags.
+    // CLAIM: Release Sales Document raises OnAfterReleaseSalesDoc to the 16 subscribers once each, by id and by name, with every pair of Skip flags: XApp A first, then by codeunit id. The document is released.
     var
         Header: Record "Sales Header";
         Line: Record "Sales Line";
@@ -109,6 +110,7 @@ codeunit 52110 "LT SBR Release Tests"
         Line.Quantity := 1;
         Line.Insert(false);
         Log.Start();
+        // An error in the release leaves the log on for the rest of the session. That changes no result: Start() clears the text.
         Codeunit.Run(Codeunit::"Release Sales Document", Header);
         Observer.Observe('calls', Log.Take());
         Observer.Observe('released', Format(Header.Status = Header.Status::Released, 0, 9));
@@ -119,7 +121,7 @@ codeunit 52110 "LT SBR Release Tests"
 
     [Test]
     procedure FormatAddress_Before_AllSubscribersOnce()
-    // CLAIM: FormatAddr raises OnBeforeFormatAddr to the 16 subscribers once each, by id and by name, with every pair of Skip flags.
+    // CLAIM: FormatAddr raises OnBeforeFormatAddr to the 16 subscribers once each, by id and by name, with every pair of Skip flags: XApp A first, then by codeunit id.
     var
         FormatAddress: Codeunit "Format Address";
         Observer: Codeunit "Probe Observer";

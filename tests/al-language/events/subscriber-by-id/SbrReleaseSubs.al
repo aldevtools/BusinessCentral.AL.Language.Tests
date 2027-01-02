@@ -7,6 +7,7 @@
 // The codeunits are written from the highest id to the lowest, so that the order by id and the order in the source differ.
 // BC versions: 27 - 29
 
+// local object: the subscriber attributes of these codeunits are what the test checks.
 codeunit 52089 "LT SBR App Name TT"
 {
     var

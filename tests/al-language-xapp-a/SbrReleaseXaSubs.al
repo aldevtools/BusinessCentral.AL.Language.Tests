@@ -7,6 +7,7 @@
 // The codeunits are written from the highest id to the lowest, so that the order by id and the order in the source differ.
 // BC versions: 27 - 29
 
+// local object: the subscriber attributes of these codeunits are what the test checks, and the log notes the calls.
 // singleinstance-shared-on-purpose: every subscriber of both apps notes into it, the one test codeunit reads it. It notes only between Start and
 //   Take, so the subscribers stay silent for every other test.
 codeunit 52100 "LT SBR Log"
