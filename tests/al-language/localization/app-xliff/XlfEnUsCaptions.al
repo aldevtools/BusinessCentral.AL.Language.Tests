@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-work-with-translation-files
 // Scope: in-scope
-// Fixtures used: Library Assert; table 68983, page 68987, codeunit 68985 (this file); Translations/AL Language Coverage Tests.en-US.xlf
+// Fixtures used: Assert; table 68983, page 68987, codeunit 68985 (this file); Translations/AL Language Coverage Tests.en-US.xlf
 // local object: the captions need an en-US unit whose target differs from the source text.
 // A table, field and page caption that has a unit in the app's en-US file reads as that unit under GlobalLanguage 1033, the
 // language of the source text, and under 1036, for which the app ships no file.
