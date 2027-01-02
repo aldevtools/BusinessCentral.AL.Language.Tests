@@ -11,7 +11,7 @@
 // Not here: comparisons other than = and <>, arithmetic and assignments between Action and another type do not compile (AL0175, AL0122).
 // Left out: the format string '<Standard Format,-1>' raises an overflow error of the platform.
 
-codeunit 88190 "DTY Action Values Tests"
+codeunit 89976 "DTY Action Values Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

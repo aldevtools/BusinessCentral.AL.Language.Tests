@@ -7,7 +7,7 @@
 //   ("LT SO Eval ..." hold the other texts). The type Action has its own codeunit, "DTY Action Values Tests".
 // Not here: PageStyle and HttpRequestType.
 
-codeunit 88191 "DTY Platform Option Tests"
+codeunit 89977 "DTY Platform Option Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
