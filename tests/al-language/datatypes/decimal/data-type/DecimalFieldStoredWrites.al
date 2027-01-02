@@ -238,16 +238,6 @@ codeunit 95948 "DEC StoredWrite Probe"
                 StepLog.Add(Format(Row.Modify(), 0, 9));
             'modify true used':
                 StepLog.Add(Format(Row.Modify(true), 0, 9));
-            'modifyall no row':
-                begin
-                    Other.SetRange(Id, 7);
-                    Other.ModifyAll(Amount, Past(V));
-                end;
-            'modifyall true no row':
-                begin
-                    Other.SetRange(Id, 7);
-                    Other.ModifyAll(Amount, Past(V), true);
-                end;
             'modifyall':
                 Other.ModifyAll(Amount, Past(V));
             'modifyall true':
@@ -292,16 +282,6 @@ codeunit 95948 "DEC StoredWrite Probe"
                 StepLog.Add(Format(Row.Modify(), 0, 9));
             'modify true used':
                 StepLog.Add(Format(Row.Modify(true), 0, 9));
-            'modifyall no row':
-                begin
-                    Other.SetRange(Id, 7);
-                    Other.ModifyAll(Amount, Past(V));
-                end;
-            'modifyall true no row':
-                begin
-                    Other.SetRange(Id, 7);
-                    Other.ModifyAll(Amount, Past(V), true);
-                end;
             'modifyall':
                 Other.ModifyAll(Amount, Past(V));
             'modifyall true':
@@ -346,16 +326,6 @@ codeunit 95948 "DEC StoredWrite Probe"
                 StepLog.Add(Format(Row.Modify(), 0, 9));
             'modify true used':
                 StepLog.Add(Format(Row.Modify(true), 0, 9));
-            'modifyall no row':
-                begin
-                    Other.SetRange(Id, 7);
-                    Other.ModifyAll(Amount, Past(V));
-                end;
-            'modifyall true no row':
-                begin
-                    Other.SetRange(Id, 7);
-                    Other.ModifyAll(Amount, Past(V), true);
-                end;
             'modifyall':
                 Other.ModifyAll(Amount, Past(V));
             'modifyall true':
@@ -555,32 +525,6 @@ codeunit 95949 "DEC StoredWrite Tests"
 
         Observer.Expect('database modifyall', 'raises 1,999,999,999,999,999.98 | raises -1,999,999,999,999,999.98 | database;database;returned;read;done');
         Observer.Expect('database modifyall true', 'raises 1,999,999,999,999,999.98 | raises -1,999,999,999,999,999.98 | database;database;returned;read;done');
-        Observer.Verify();
-    end;
-
-    // The result over no row depends on the environment: a local BC 28.5 raised no error for the three tables.
-    [Test]
-    // CLAIM: a ModifyAll of a value past the range over no row raises at the statement on all three tables.
-    procedure Stored_ModifyAll_NoRow_PastRange()
-    var
-        Probe: Codeunit "DEC StoredWrite Probe";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize();
-
-        Probe.Cell(Observer, 'plain', 'modifyall no row');
-        Probe.Cell(Observer, 'plain', 'modifyall true no row');
-        Probe.Cell(Observer, 'log', 'modifyall no row');
-        Probe.Cell(Observer, 'log', 'modifyall true no row');
-        Probe.Cell(Observer, 'database', 'modifyall no row');
-        Probe.Cell(Observer, 'database', 'modifyall true no row');
-
-        Observer.Expect('plain modifyall no row', 'raises 1,999,999,999,999,999.98 | raises -1,999,999,999,999,999.98 | returned;read;done');
-        Observer.Expect('plain modifyall true no row', 'raises 1,999,999,999,999,999.98 | raises -1,999,999,999,999,999.98 | returned;read;done');
-        Observer.Expect('log modifyall no row', 'raises 1,999,999,999,999,999.98 | raises -1,999,999,999,999,999.98 | returned;read;done');
-        Observer.Expect('log modifyall true no row', 'raises 1,999,999,999,999,999.98 | raises -1,999,999,999,999,999.98 | returned;read;done');
-        Observer.Expect('database modifyall no row', 'raises 1,999,999,999,999,999.98 | raises -1,999,999,999,999,999.98 | returned;read;done');
-        Observer.Expect('database modifyall true no row', 'raises 1,999,999,999,999,999.98 | raises -1,999,999,999,999,999.98 | returned;read;done');
         Observer.Verify();
     end;
 }

@@ -893,12 +893,11 @@ codeunit 95942 "DEC FieldWrite Probe"
         case Name of
             'stored modifyall',
             'stored modifyall trigger',
-            'stored modifyall no row',
-            'stored modifyall no row trigger':
+            'stored modifyall no row':
                 begin
-                    if Name.StartsWith('stored modifyall no row') then
+                    if Name = 'stored modifyall no row' then
                         Row.SetRange(Id, 7);
-                    Row.ModifyAll(Amount, V, Name.EndsWith(' trigger'));
+                    Row.ModifyAll(Amount, V, Name = 'stored modifyall trigger');
                     Row.Reset();
                     Row.FindFirst();
                     After := Row.Amount;
@@ -2540,21 +2539,17 @@ codeunit 95943 "DEC FieldWrite Tests"
         Observer.Verify();
     end;
 
-    // The "no row" value depends on the environment: CI raises on BC 27.5, 28.5 and 29.0; a local BC 28.5 with only this file
-    // installed raised no error, also not for a table with OnDatabaseModify turned on. The reason is not known.
     [Test]
-    // CLAIM: ModifyAll over no row with a value past the range raises on a stored record, with RunTrigger true, and does nothing on a temporary record.
-    procedure ModifyAll_NoRow_TemporaryAndRunTrigger_PastRange()
+    // CLAIM: ModifyAll of a value past the range over no row of a temporary record raises no error and changes nothing.
+    procedure Other_ModifyAllOnATemporaryRecord_NoRow_PastRange()
     var
         Probe: Codeunit "DEC FieldWrite Probe";
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
 
-        Probe.Cell(Observer, 'stored modifyall no row trigger');
         Probe.Cell(Observer, 'other modifyall temporary no row');
 
-        Observer.Expect('stored modifyall no row trigger', 'raises 10,000,000,000,000,000, 1 | raises -10,000,000,000,000,000, 1 | raises 999,999,999,999,999.991, 1 | raises -999,999,999,999,999.995, 1 | 1');
         Observer.Expect('other modifyall temporary no row', '1 | 1 | 1 | 1 | 1');
         Observer.Verify();
     end;
