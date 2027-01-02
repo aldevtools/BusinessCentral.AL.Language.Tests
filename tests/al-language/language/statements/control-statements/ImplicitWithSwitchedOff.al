@@ -2258,7 +2258,7 @@ codeunit 94677 "LT ImplOff Tests"
     var
         Row: Record "LT ImplWith Row";
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
         Row.DeleteAll();
     end;
 

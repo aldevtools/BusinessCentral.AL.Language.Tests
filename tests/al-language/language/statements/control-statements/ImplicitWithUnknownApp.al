@@ -158,10 +158,10 @@ codeunit 94727 "LT ImplApp Tests"
 
     local procedure Initialize()
     var
-        Cleanup: Codeunit "ALT Fixture Cleanup";
+        Cleanup: Codeunit ALTFixtureCleanup;
         Row: Record "XA ImplWith Row";
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
         Row.DeleteAll();
     end;
 

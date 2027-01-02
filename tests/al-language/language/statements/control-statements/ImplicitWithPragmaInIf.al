@@ -105,6 +105,7 @@ page 94748 "LT ImplIf Page 5"
 codeunit 94744 "LT ImplIf Tests"
 {
     Subtype = Test;
+    TestPermissions = Disabled;
 
     [Test]
     procedure ImplicitWithPragma_DisableInInactiveBlock_RunsTheTables()
@@ -163,9 +164,9 @@ codeunit 94744 "LT ImplIf Tests"
 
     local procedure Initialize()
     var
-        Cleanup: Codeunit "ALT Fixture Cleanup";
+        Cleanup: Codeunit ALTFixtureCleanup;
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
     end;
 
     var

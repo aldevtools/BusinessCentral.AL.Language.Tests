@@ -1329,7 +1329,7 @@ codeunit 94657 "LT WithHid Tests"
 
     local procedure Initialize()
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
     end;
 
     var

@@ -11,6 +11,7 @@
 codeunit 94769 "LT ImplFeat Tests"
 {
     Subtype = Test;
+    TestPermissions = Disabled;
 
     [Test]
     procedure ImplicitWithFeature_OnRun_Call_RunsTheOwn()
@@ -317,9 +318,9 @@ codeunit 94769 "LT ImplFeat Tests"
     local procedure Initialize()
     var
         Row: Record "XD ImplFeat Row";
-        Cleanup: Codeunit "ALT Fixture Cleanup";
+        Cleanup: Codeunit ALTFixtureCleanup;
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
         Row.DeleteAll();
     end;
 

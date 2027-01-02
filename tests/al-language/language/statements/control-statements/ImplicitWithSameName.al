@@ -2400,7 +2400,7 @@ codeunit 94671 "LT ImplWith Tests"
     var
         Row: Record "LT ImplWith Row";
     begin
-        Cleanup.DeleteAll();
+        Cleanup.Initialize();
         Row.DeleteAll();
     end;
 
