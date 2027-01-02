@@ -3,7 +3,8 @@
 // Fixtures used: Probe Observer (codeunit 69160)
 // BC versions: 27, 28, 29
 // Area: Format with a format string on the option types of the platform (not on an Option or an Enum an app declares: "LT OT Format Tests"),
-//   the numbers of PromptMode, and Evaluate of `-0` and of texts with white space other than blank and TAB into fourteen of the types
+//   the numbers of PromptMode, and Evaluate of `-0` and of texts with control characters and white space other than blank and TAB into fourteen of the types,
+//   with the error text in six languages besides 1033
 //   ("LT SO Eval ..." hold the other texts). The type Action has its own codeunit, "DTY Action Values Tests".
 // Not here: PageStyle and HttpRequestType.
 
@@ -2212,6 +2213,1209 @@ codeunit 89977 "DTY Platform Option Tests"
         Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, FlowField, FlowFilter, KeyFieldReference');
 #else
         Observer.Expect('German', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, FlowField, FlowFilter');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ObjectType_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: ObjectType;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: TableData, Table, Form, Report, Codeunit, XmlPort, MenuSuite, Page, Query, Enum');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: TableData, Table, Form, Report, Codeunit, XmlPort, MenuSuite, Page, Query, Enum');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: TableData, Table, Form, Report, Codeunit, XmlPort, MenuSuite, Page, Query, Enum');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : TableData, Table, Form, Report, Codeunit, XmlPort, MenuSuite, Page, Query, Enum');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: TableData, Table, Form, Report, Codeunit, XmlPort, MenuSuite, Page, Query, Enum');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: TableData, Table, Form, Report, Codeunit, XmlPort, MenuSuite, Page, Query, Enum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ObjectType_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: ObjectType;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'Query') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'Query' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: TableData, Table, Form, Report, Codeunit, XmlPort, MenuSuite, Page, Query, Enum');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Verbosity_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: Verbosity;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: Critical, Error, Warning, Normal, Verbose');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Critical, Error, Warning, Normal, Verbose');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Critical, Error, Warning, Normal, Verbose');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : Critical, Error, Warning, Normal, Verbose');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: Critical, Error, Warning, Normal, Verbose');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: Critical, Error, Warning, Normal, Verbose');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Verbosity_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: Verbosity;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'Normal') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'Normal' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: Critical, Error, Warning, Normal, Verbose');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TelemetryScope_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: TelemetryScope;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: ExtensionPublisher, All');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: ExtensionPublisher, All');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: ExtensionPublisher, All');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : ExtensionPublisher, All');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: ExtensionPublisher, All');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: ExtensionPublisher, All');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TelemetryScope_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: TelemetryScope;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'All') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'All' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: ExtensionPublisher, All');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataClassification_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: DataClassification;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: CustomerContent, ToBeClassified, EndUserIdentifiableInformation, AccountData, EndUserPseudonymousIdentifiers, OrganizationIdentifiableInformation, SystemMetadata');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: CustomerContent, ToBeClassified, EndUserIdentifiableInformation, AccountData, EndUserPseudonymousIdentifiers, OrganizationIdentifiableInformation, SystemMetadata');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: CustomerContent, ToBeClassified, EndUserIdentifiableInformation, AccountData, EndUserPseudonymousIdentifiers, OrganizationIdentifiableInformation, SystemMetadata');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : CustomerContent, ToBeClassified, EndUserIdentifiableInformation, AccountData, EndUserPseudonymousIdentifiers, OrganizationIdentifiableInformation, SystemMetadata');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: CustomerContent, ToBeClassified, EndUserIdentifiableInformation, AccountData, EndUserPseudonymousIdentifiers, OrganizationIdentifiableInformation, SystemMetadata');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: CustomerContent, ToBeClassified, EndUserIdentifiableInformation, AccountData, EndUserPseudonymousIdentifiers, OrganizationIdentifiableInformation, SystemMetadata');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataClassification_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: DataClassification;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'AccountData') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'AccountData' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: CustomerContent, ToBeClassified, EndUserIdentifiableInformation, AccountData, EndUserPseudonymousIdentifiers, OrganizationIdentifiableInformation, SystemMetadata');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TransactionType_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: TransactionType;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: UpdateNoLocks, Update, Snapshot, Browse, Report');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: UpdateNoLocks, Update, Snapshot, Browse, Report');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: UpdateNoLocks, Update, Snapshot, Browse, Report');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : UpdateNoLocks, Update, Snapshot, Browse, Report');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: UpdateNoLocks, Update, Snapshot, Browse, Report');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: UpdateNoLocks, Update, Snapshot, Browse, Report');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TransactionType_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: TransactionType;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'Snapshot') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'Snapshot' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: UpdateNoLocks, Update, Snapshot, Browse, Report');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportFormat_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: ReportFormat;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: None, Excel, Pdf, Word, Xml, Html, Jpeg, Xps, Meta, ExcelDataset, Custom, Zip');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: None, Excel, Pdf, Word, Xml, Html, Jpeg, Xps, Meta, ExcelDataset, Custom, Zip');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: None, Excel, Pdf, Word, Xml, Html, Jpeg, Xps, Meta, ExcelDataset, Custom, Zip');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : None, Excel, Pdf, Word, Xml, Html, Jpeg, Xps, Meta, ExcelDataset, Custom, Zip');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: None, Excel, Pdf, Word, Xml, Html, Jpeg, Xps, Meta, ExcelDataset, Custom, Zip');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: None, Excel, Pdf, Word, Xml, Html, Jpeg, Xps, Meta, ExcelDataset, Custom, Zip');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ReportFormat_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: ReportFormat;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'Word') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'Word' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: None, Excel, Pdf, Word, Xml, Html, Jpeg, Xps, Meta, ExcelDataset, Custom, Zip');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ErrorType_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: ErrorType;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: Client, Internal');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Client, Internal');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Client, Internal');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : Client, Internal');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: Client, Internal');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: Client, Internal');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ErrorType_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: ErrorType;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'Internal') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'Internal' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: Client, Internal');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DefaultLayout_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: DefaultLayout;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: None, RDLC, Word, Excel');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: None, RDLC, Word, Excel');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: None, RDLC, Word, Excel');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : None, RDLC, Word, Excel');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: None, RDLC, Word, Excel');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: None, RDLC, Word, Excel');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DefaultLayout_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: DefaultLayout;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'Word') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'Word' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: None, RDLC, Word, Excel');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPermissions_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: TestPermissions;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: InheritFromTestCodeunit, Restrictive, NonRestrictive, Disabled');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: InheritFromTestCodeunit, Restrictive, NonRestrictive, Disabled');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: InheritFromTestCodeunit, Restrictive, NonRestrictive, Disabled');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : InheritFromTestCodeunit, Restrictive, NonRestrictive, Disabled');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: InheritFromTestCodeunit, Restrictive, NonRestrictive, Disabled');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: InheritFromTestCodeunit, Restrictive, NonRestrictive, Disabled');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TestPermissions_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: TestPermissions;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'Disabled') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'Disabled' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: InheritFromTestCodeunit, Restrictive, NonRestrictive, Disabled');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataScope_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: DataScope;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: Module, Company, User, CompanyAndUser');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Module, Company, User, CompanyAndUser');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Module, Company, User, CompanyAndUser');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : Module, Company, User, CompanyAndUser');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: Module, Company, User, CompanyAndUser');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: Module, Company, User, CompanyAndUser');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure DataScope_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: DataScope;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'User') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'User' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: Module, Company, User, CompanyAndUser');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExecutionContext_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: ExecutionContext;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: Normal, Install, Uninstall, Upgrade');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, Install, Uninstall, Upgrade');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, Install, Uninstall, Upgrade');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : Normal, Install, Uninstall, Upgrade');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: Normal, Install, Uninstall, Upgrade');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: Normal, Install, Uninstall, Upgrade');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ExecutionContext_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: ExecutionContext;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'Upgrade') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'Upgrade' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: Normal, Install, Uninstall, Upgrade');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NotificationScope_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: NotificationScope;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: LocalScope, GlobalScope');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: LocalScope, GlobalScope');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: LocalScope, GlobalScope');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : LocalScope, GlobalScope');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: LocalScope, GlobalScope');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: LocalScope, GlobalScope');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NotificationScope_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: NotificationScope;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'GlobalScope') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'GlobalScope' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: LocalScope, GlobalScope');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WebServiceActionResultCode_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: WebServiceActionResultCode;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: None, Get, Created, Updated, Deleted');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: None, Get, Created, Updated, Deleted');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: None, Get, Created, Updated, Deleted');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : None, Get, Created, Updated, Deleted');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: None, Get, Created, Updated, Deleted');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: None, Get, Created, Updated, Deleted');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure WebServiceActionResultCode_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: WebServiceActionResultCode;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'Created') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'Created' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: None, Get, Created, Updated, Deleted');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldClass_Evaluate_RejectedText_OtherLanguages()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: FieldClass;
+        Result: Text;
+    begin
+        Initialize();
+        GlobalLanguage(2057);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2057);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2057', Result);
+        GlobalLanguage(2055);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(2055);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('2055', Result);
+        GlobalLanguage(3079);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(3079);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('3079', Result);
+        GlobalLanguage(1036);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1036);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1036', Result);
+        GlobalLanguage(1043);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1043);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1043', Result);
+        GlobalLanguage(1030);
+        asserterror Evaluate(Value, 'bogus');
+        GlobalLanguage(1030);
+        Result := GetLastErrorText();
+        GlobalLanguage(1033);
+        Observer.Observe('1030', Result);
+#if BC28PLUS // FieldClass has KeyFieldReference from BC 28
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: Normal, FlowField, FlowFilter, KeyFieldReference');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, FlowField, FlowFilter, KeyFieldReference');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, FlowField, FlowFilter, KeyFieldReference');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : Normal, FlowField, FlowFilter, KeyFieldReference');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: Normal, FlowField, FlowFilter, KeyFieldReference');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: Normal, FlowField, FlowFilter, KeyFieldReference');
+#else
+        Observer.Expect('2057', '''bogus'' is not an option. The existing options are: Normal, FlowField, FlowFilter');
+        Observer.Expect('2055', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, FlowField, FlowFilter');
+        Observer.Expect('3079', '''bogus'' ist keine Option. Die vorhandenen Optionen sind: Normal, FlowField, FlowFilter');
+        Observer.Expect('1036', 'bogus n''est pas une option. Les options possibles sont : Normal, FlowField, FlowFilter');
+        Observer.Expect('1043', '''bogus'' is geen optie. De bestaande opties zijn: Normal, FlowField, FlowFilter');
+        Observer.Expect('1030', '''bogus'' er ikke en indstilling. De tilgængelige indstillinger er: Normal, FlowField, FlowFilter');
+#endif
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure FieldClass_Evaluate_ControlCharacters()
+    var
+        Observer: Codeunit "Probe Observer";
+        Value: FieldClass;
+        Number: Integer;
+        Before: Text;
+        After: Text;
+        Alone: Text;
+    begin
+        Initialize();
+        for Number := 1 to 8207 do
+            if Number in [1 .. 31, 127 .. 160, 8192 .. 8207] then begin
+                if Evaluate(Value, Character(Number) + 'FlowFilter') then
+                    Before += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, 'FlowFilter' + Character(Number)) then
+                    After += Format(Number, 0, 9) + ' ';
+                if Evaluate(Value, Character(Number)) then
+                    Alone += Format(Number, 0, 9) + ' ';
+            end;
+        Observer.Observe('read before', Before);
+        Observer.Observe('read after', After);
+        Observer.Observe('read alone', Alone);
+        asserterror Evaluate(Value, 'a' + Character(1) + 'b');
+        Observer.Observe('statement', GetLastErrorText().Replace(Character(1), '{1}'));
+        Observer.Expect('read before', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read after', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+        Observer.Expect('read alone', '9 10 11 12 13 133 160 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202 ');
+#if BC28PLUS // FieldClass has KeyFieldReference from BC 28
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: Normal, FlowField, FlowFilter, KeyFieldReference');
+#else
+        Observer.Expect('statement', '''a{1}b'' is not an option. The existing options are: Normal, FlowField, FlowFilter');
 #endif
         Observer.Verify();
     end;

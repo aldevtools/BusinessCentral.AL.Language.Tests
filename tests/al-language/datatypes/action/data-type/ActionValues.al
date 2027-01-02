@@ -2289,6 +2289,90 @@ codeunit 89976 "DTY Action Values Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Evaluate_VariantThatHoldsALabelOrAPlatformOption_IsRejected()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "DTY Action Values Row";
+        Kind: ObjectType;
+        ALabel: Label 'a', Locked = true;
+    begin
+        Initialize();
+        Kind := ObjectType::Table;
+        Row.Kind := Row.Kind::Second;
+        RejectedVariant(Observer, 'Label', ALabel, 'b');
+        RejectedVariant(Observer, 'ObjectType', Kind, 'Query');
+        RejectedVariant(Observer, 'Option field with a caption', Row.Kind, 'First');
+        Observer.Expect('Label', 'No, kept Yes');
+        Observer.Expect('Label statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('ObjectType', 'No, kept Yes');
+        Observer.Expect('ObjectType statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Option field with a caption', 'No, kept Yes');
+        Observer.Expect('Option field with a caption statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Evaluate_VariantThatHoldsATextConst_IsRejected()
+    var
+        Observer: Codeunit "Probe Observer";
+        AConstant: TextConst ENU = 'a';
+    begin
+        Initialize();
+        RejectedVariant(Observer, 'TextConst', AConstant, 'b');
+        Observer.Expect('TextConst', 'No, kept Yes');
+        Observer.Expect('TextConst statement', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Evaluate_VariantWithAFormatNumber_IsRejected()
+    var
+        Observer: Codeunit "Probe Observer";
+        Held: Variant;
+        FormatNumber: Integer;
+        Ok: Boolean;
+    begin
+        Initialize();
+        foreach FormatNumber in NumbersOfFormats() do begin
+            Held := 5;
+            Ok := Evaluate(Held, '7', FormatNumber);
+            Observer.Observe('Integer ' + Format(FormatNumber), Format(Ok) + '/' + Format(Held));
+            Held := 'a';
+            Ok := Evaluate(Held, 'b', FormatNumber);
+            Observer.Observe('Text ' + Format(FormatNumber), Format(Ok) + '/' + Format(Held));
+            asserterror Evaluate(Held, 'b', FormatNumber);
+            Observer.Observe('statement ' + Format(FormatNumber), GetLastErrorCode() + '|' + GetLastErrorText());
+        end;
+        Observer.Expect('Integer 0', 'No/5');
+        Observer.Expect('Text 0', 'No/a');
+        Observer.Expect('statement 0', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Integer 1', 'No/5');
+        Observer.Expect('Text 1', 'No/a');
+        Observer.Expect('statement 1', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Integer 2', 'No/5');
+        Observer.Expect('Text 2', 'No/a');
+        Observer.Expect('statement 2', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Integer 3', 'No/5');
+        Observer.Expect('Text 3', 'No/a');
+        Observer.Expect('statement 3', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Integer 4', 'No/5');
+        Observer.Expect('Text 4', 'No/a');
+        Observer.Expect('statement 4', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Integer 9', 'No/5');
+        Observer.Expect('Text 9', 'No/a');
+        Observer.Expect('statement 9', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Expect('Integer 10', 'No/5');
+        Observer.Expect('Text 10', 'No/a');
+        Observer.Expect('statement 10', 'NotSupportedType|The type Variant is unknown.');
+        Observer.Verify();
+    end;
+
+    local procedure NumbersOfFormats() Numbers: List of [Integer]
+    begin
+        Numbers.AddRange(0, 1, 2, 3, 4, 9, 10);
+    end;
+
     local procedure Initialize()
     var
         FixtureCleanup: Codeunit ALTFixtureCleanup;
@@ -2707,4 +2791,25 @@ codeunit 89976 "DTY Action Values Tests"
         asserterror Error('formatted [%1]', Format(Action::OK, Length, Txt));
         Observer.Observe(Format(Length) + ' ' + Txt, Outcome());
     end;
+}
+
+// local object: its OptionCaption is under test
+table 89976 "DTY Action Values Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Kind; Option)
+        {
+            OptionMembers = First,Second;
+            OptionCaption = 'One,Two';
+        }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
 }
