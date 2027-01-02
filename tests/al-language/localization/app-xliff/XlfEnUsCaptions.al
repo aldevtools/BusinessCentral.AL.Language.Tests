@@ -36,7 +36,7 @@ codeunit 68985 "XLEU Caption Tests"
     TestPermissions = Disabled;
 
     var
-        Assert: Codeunit "Library Assert";
+        Assert: Codeunit Assert;
 
     local procedure Initialize()
     var
